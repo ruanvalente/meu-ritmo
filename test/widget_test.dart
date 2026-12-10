@@ -51,6 +51,42 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Pular leva à Home mesmo que a escrita falhe', (tester) async {
+    await tester.pumpWidget(
+      MeuRitmoApp(
+        viewModel: OnboardingViewModel(ThrowingFirstRunStore(), seen: false),
+      ),
+    );
+
+    await tester.tap(find.text('Pular'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Home/Biblioteca — a implementar (MR-03).'),
+      findsOneWidget,
+    );
+    expect(find.text('Leia no seu ritmo.'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Começar leva à Home mesmo que a escrita falhe', (tester) async {
+    await tester.pumpWidget(
+      MeuRitmoApp(
+        viewModel: OnboardingViewModel(ThrowingFirstRunStore(), seen: false),
+      ),
+    );
+
+    await tester.tap(find.text('Começar'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Home/Biblioteca — a implementar (MR-03).'),
+      findsOneWidget,
+    );
+    expect(find.text('Leia no seu ritmo.'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Começar leva à Home/Biblioteca', (tester) async {
     await tester.pumpWidget(
       MeuRitmoApp(

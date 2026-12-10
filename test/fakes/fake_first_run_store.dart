@@ -25,3 +25,16 @@ class ThrowingFirstRunStore implements FirstRunStore {
     throw Exception('escrita falhou');
   }
 }
+
+/// Escrita falha, leitura funciona: a flag persistida continua false.
+class FailingWriteFirstRunStore implements FirstRunStore {
+  bool seen = false;
+
+  @override
+  Future<bool> hasSeenOnboarding() async => seen;
+
+  @override
+  Future<void> markOnboardingSeen() async {
+    throw Exception('escrita falhou');
+  }
+}

@@ -19,18 +19,34 @@ void main() {
       expect(notifications, 1);
     });
 
-    test('falha do store não derruba o ViewModel', () async {
-      final viewModel = OnboardingViewModel(
-        ThrowingFirstRunStore(),
-        seen: false,
-      );
-      var notifications = 0;
-      viewModel.addListener(() => notifications++);
+    test(
+      'falha do store não bloqueia a entrada: seen fica true em memória',
+      () async {
+        final viewModel = OnboardingViewModel(
+          ThrowingFirstRunStore(),
+          seen: false,
+        );
+        var notifications = 0;
+        viewModel.addListener(() => notifications++);
 
-      await viewModel.markSeen();
+        await viewModel.markSeen();
 
-      expect(viewModel.seen, isFalse);
-      expect(notifications, 1);
-    });
+        expect(viewModel.seen, isTrue);
+        expect(notifications, 1);
+      },
+    );
+
+    test(
+      'falha da escrita não persiste: a flag continua false no store',
+      () async {
+        final store = FailingWriteFirstRunStore();
+        final viewModel = OnboardingViewModel(store, seen: false);
+
+        await viewModel.markSeen();
+
+        expect(viewModel.seen, isTrue);
+        expect(await store.hasSeenOnboarding(), isFalse);
+      },
+    );
   });
 }

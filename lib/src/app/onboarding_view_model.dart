@@ -16,13 +16,14 @@ class OnboardingViewModel extends ChangeNotifier {
   Future<void> markSeen() async {
     try {
       await _store.markOnboardingSeen();
-      _seen = true;
     } on Exception {
-      // Recuperação definida (T-04): se a escrita falhar, a flag fica
-      // false em memória e o Onboarding reaparece no próximo arranque.
-      // Nunca o inverso — pular sem registar perderia a primeira abertura.
-      _seen = false;
+      // Recuperação definida (T-04 / PLAN §7.1): a falha de escrita não
+      // bloqueia a entrada — o utilizador entra na mesma nesta sessão.
+      // Só a persistência fica por fazer: o store continua com false,
+      // por isso o Onboarding reaparece no próximo arranque enquanto
+      // o armazenamento falhar. Sem estado de erro visível (DESIGN §4.1).
     }
+    _seen = true;
     notifyListeners();
   }
 }
