@@ -1,0 +1,24 @@
+name: meu_ritmo
+description: "Meu Ritmo — terminar um texto, no seu ritmo. Leitor adaptativo com sessão de foco e compreensão leve, em pt-BR, grátis no core e offline-first."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.11.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/texts/
+  # fonts: nenhuma fonte é declarada aqui antes de MR-13 (T-05) verificar
+  # as licenças — ver docs/agents/issue-tracker.md e AGENTS.md §4.
