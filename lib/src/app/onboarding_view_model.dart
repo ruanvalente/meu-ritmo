@@ -5,13 +5,11 @@ import '../core/storage/first_run_store.dart';
 /// Estado da primeira abertura: só se o Onboarding já foi visto.
 /// Sem widget, sem BuildContext, sem rota — só estado e uma ação.
 class OnboardingViewModel extends ChangeNotifier {
-  OnboardingViewModel(this._store, {required bool seen}) {
-    _seen = seen;
-  }
+  OnboardingViewModel(this._store, {required this._seen});
 
   final FirstRunStore _store;
 
-  bool _seen = false;
+  bool _seen;
 
   bool get seen => _seen;
 
