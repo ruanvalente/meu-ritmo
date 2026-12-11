@@ -6,6 +6,11 @@ String _sentence(int words, [String ending = '.']) {
   return List.filled(words, 'palavra').join(' ') + ending;
 }
 
+String _sentenceWithDecimal(int words, String decimal) {
+  final body = List.filled(words - 4, 'palavra').join(' ');
+  return '$body o valor é $decimal.';
+}
+
 int _wordCount(String text) {
   return text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
 }
@@ -57,6 +62,34 @@ void main() {
       expect(blocks.first, paragraph);
     });
 
+    test('decimais permanecem intactos após o split', () {
+      final paragraph =
+          '${_sentenceWithDecimal(60, '3.14')} '
+          '${_sentenceWithDecimal(60, '2.5')} '
+          '${_sentenceWithDecimal(60, '1.000,50')}';
+      final blocks = splitParagraphIntoBlocks(paragraph);
+
+      expect(blocks.length, greaterThan(1));
+      final joined = blocks.join(' ');
+      expect(joined, contains('3.14'));
+      expect(joined, contains('2.5'));
+      expect(joined, contains('1.000,50'));
+      expect(joined, isNot(contains('3. 14')));
+      expect(joined, isNot(contains('2. 5')));
+      expect(joined, isNot(contains('1. 000,50')));
+    });
+
+    test('parágrafo curto com decimal é 1 bloco, sem alteração', () {
+      const paragraph = 'O valor é 3.14 e o outro é 2.5.';
+      expect(splitParagraphIntoBlocks(paragraph), [paragraph]);
+    });
+
+    test('decimal no fim da frase não some com o ponto final', () {
+      final paragraph =
+          '${_sentenceWithDecimal(60, '3.14')} ${_sentence(60)} ${_sentence(60)}';
+      final blocks = splitParagraphIntoBlocks(paragraph);
+      expect(blocks.join(' '), contains('3.14.'));
+    });
     test('parágrafo vazio não gera bloco', () {
       expect(splitParagraphIntoBlocks(''), isEmpty);
       expect(splitParagraphIntoBlocks('   '), isEmpty);

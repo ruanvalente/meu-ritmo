@@ -40,6 +40,10 @@ class AppColorsDark {
   static const Color text = Color(0xFFF2EEE3);
   static const Color textMuted = Color(0xFFC9C2B0);
   static const Color primary = Color(0xFF7FB5A6);
+  // Texto escuro sobre o primário claro: o texto claro sobre este verde
+  // fica em ~2:1, abaixo do mínimo de 4,5:1 (DESIGN.md §7, item 12);
+  // o texto escuro chega a ~6,7:1 sem mudar o primário do modo escuro.
+  static const Color primaryText = AppColors.text;
   static const Color highlight = Color(0xFF5A4D1F);
   static const Color errorText = Color(0xFFE8AFA3);
   static const Color errorBg = Color(0xFF3A2320);

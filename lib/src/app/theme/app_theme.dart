@@ -44,7 +44,7 @@ class AppTheme {
     scaffoldBackgroundColor: AppColorsDark.bg,
     colorScheme: const ColorScheme.dark(
       primary: AppColorsDark.primary,
-      onPrimary: AppColorsDark.text,
+      onPrimary: AppColorsDark.primaryText,
       surface: AppColorsDark.surface,
       onSurface: AppColorsDark.text,
       error: AppColorsDark.errorText,
@@ -60,7 +60,7 @@ class AppTheme {
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColorsDark.primary,
-        foregroundColor: AppColorsDark.text,
+        foregroundColor: AppColorsDark.primaryText,
         minimumSize: const Size.fromHeight(AppTypography.buttonMinHeight),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.button),
