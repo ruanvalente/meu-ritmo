@@ -31,9 +31,7 @@ class OnboardingScreen extends StatelessWidget {
             builder: (context, constraints) {
               return SingleChildScrollView(
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: constraints.maxHeight,
-                  ),
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: IntrinsicHeight(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -41,6 +39,7 @@ class OnboardingScreen extends StatelessWidget {
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
+                            clipBehavior: Clip.none,
                             onPressed: _enter,
                             child: const Text('Pular'),
                           ),
@@ -55,6 +54,7 @@ class OnboardingScreen extends StatelessWidget {
                         const Text('Tudo grátis. Apoiar é opcional.'),
                         const Spacer(),
                         ElevatedButton(
+                          clipBehavior: Clip.none,
                           onPressed: _enter,
                           child: const Text('Começar'),
                         ),
@@ -65,22 +65,6 @@ class OnboardingScreen extends StatelessWidget {
               );
             },
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Marcador temporário da Home/Biblioteca até MR-03 (F-01).
-class HomePlaceholder extends StatelessWidget {
-  const HomePlaceholder({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: Text('Home/Biblioteca — a implementar (MR-03).'),
         ),
       ),
     );

@@ -35,7 +35,25 @@ Nada de nome, idade, diagnóstico ou e-mail em nenhum contrato do MVP.
 
 ### Textos prontos (F-01, MR-03)
 
-~10 textos curtos em pt-BR, de níveis diferentes, em `assets/texts/` — conteúdo de MR-03, não do scaffold; formato a propor pela DEV em MR-03. O diretório existe vazio no scaffold (com `.gitkeep`) porque `pubspec.yaml` o declara como asset.
+Os ~10 textos curtos em pt-BR vivem em `assets/texts/prontos.json`, empacotados com o app (sem rede). Contrato do arquivo:
+
+```json
+{
+  "versao": 1,
+  "textos": [
+    { "id": "identificador-unico", "titulo": "Título", "paragrafos": ["..."] }
+  ]
+}
+```
+
+Regras validadas por `features/library/data/ready_texts_parser.dart` (qualquer desvio lança `FormatException` descritiva):
+
+- `versao` deve ser `1`; `textos` deve existir e não ser vazia.
+- `id` e `titulo` não vazios; `id` único no arquivo.
+- `paragrafos` não vazia, cada parágrafo não vazio.
+- Após a divisão em blocos (D-11), cada bloco tem de 1 a 120 palavras.
+
+Na primeira abertura do banco, o repositório semeia os textos com `origem = 'pronto'` e um bloco por linha de `blocos`, na ordem do arquivo; a ordem de criação preserva a ordem de exibição. O parser não fixa a quantidade de textos — valida o que encontra. O conteúdo aprovado em MR-03 está versionado no próprio JSON, sem cópia em `.dart`.
 
 ### Preferências de leitura (MR-01/MR-05)
 
@@ -44,8 +62,16 @@ Duração (5/10/15, padrão 10), fonte (Padrão / Para dislexia), tamanho (A-/A+
 ## Persistência local
 
 - Entidades, contratos, regras e implementação em `domain/`/`data/` dentro de cada feature; `viewmodels/` consome repositórios e expõe estado; `presentation/` apenas renderiza (ADR-0005).
-- A biblioteca concreta de persistência (banco local + preferências) é escolhida em MR-01 entre as candidatas de `AGENTS.md` §4 — nenhuma dependência entra sem confirmação explícita do Ruan.
-- Testes unitários cobrem a divisão em blocos (D-11), o resumo por extração e o estado dos ViewModels com repositórios falsos.
+- Escolha de MR-03 ([ADR-0007](../adr/0007-banco-local-sqflite.md)): banco local `sqflite ^2.4.6` (Android/iOS/macOS) para os dados estruturados de textos e blocos; preferências simples continuam em `shared_preferences ^2.5.6`. `sqflite_common_ffi ^2.4.7` é dependência **só de teste** (`dev_dependencies`), nunca empacotada.
+- Esquema v1 (`SqfliteTextRepository`), criado na primeira abertura com `PRAGMA foreign_keys = ON`:
+
+| Tabela | Colunas |
+| --- | --- |
+| `textos` | `id TEXT PK`, `titulo TEXT`, `origem TEXT CHECK (pronto/colado/pdf/foto)`, `palavras INT`, `posicao_bloco INT`, `posicao_palavra INT`, `ultima_leitura_em INT NULL`, `criado_em INT`; índice `(origem, criado_em DESC)` |
+| `blocos` | `id TEXT PK` (`textoId#ordem`), `texto_id FK ON DELETE CASCADE`, `ordem INT`, `conteudo TEXT`, `palavras INT`; `UNIQUE (texto_id, ordem)` |
+
+- A base abre no primeiro `loadLibrary()` e só fica cacheada em caso de sucesso; falha de abertura não é cacheada, então "Tentar de novo" tenta outra vez (T-04). Consultas são parametrizadas; listas e contagem de progresso são calculadas na consulta, não na View.
+- Testes unitários cobrem a divisão em blocos (D-11), o parser dos textos prontos, o mapeamento de progresso, o estado dos ViewModels com repositórios falsos e o repositório real contra SQLite via FFI.
 
 ## Transição futura (fora do MVP)
 

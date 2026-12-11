@@ -38,14 +38,14 @@ Dependências apontam para dentro: `presentation/ → viewmodels/ → domain/ �
 ## 5. App e Core
 
 - `app/`: `app.dart`, `theme/` e a tela de Onboarding. Faz o wiring dos ViewModels com os repositórios, configura tema e rotas.
-- `core/`: `design/` (tokens — única fonte de valores no código), `storage/`, `tts/` (adaptador do TTS do sistema), `platform/` (reduced motion, fonte do sistema, partilha). Só entra aqui código genuinamente compartilhado e sem regra de negócio.
+- `core/`: `design/` (tokens — única fonte de valores no código), `storage/`, `text/` (contagem de palavras e estimativa de leitura), `tts/` (adaptador do TTS do sistema), `platform/` (reduced motion, fonte do sistema, partilha). Só entra aqui código genuinamente compartilhado e sem regra de negócio.
 - Um primitivo só sobe para `core/` quando há segundo caso de uso real.
 
 ## 6. Features nas camadas
 
 | Feature | View (`presentation/screens/`) | ViewModel (`viewmodels/`) | Model (`domain/` / `data/`) |
 | --- | --- | --- | --- |
-| Biblioteca (F-01, MR-03) | `library_screen.dart` | `LibraryViewModel` | `Texto`, `TextRepository` |
+| Biblioteca (F-01, MR-03) | `library_screen.dart` | `LibraryViewModel` | `LibraryText`, `LibrarySnapshot`, `TextRepository`; `SqfliteTextRepository` em `data/` |
 | Importação (F-02, MR-04) | `import_screen.dart` | `ImportViewModel` | divisão em blocos (D-11), validação de tipo/tamanho |
 | Leitor (F-03, MR-05) | `reader_screen.dart`, `reading_setup_screen.dart` | `ReaderViewModel` | TTS via `core/tts`, preferências de leitura |
 | Modo foco (F-04, MR-06) | parte da Sessão | parte do `ReaderViewModel` | — |

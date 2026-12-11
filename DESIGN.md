@@ -12,7 +12,7 @@
 **Baixa estimulação, herança Serene Nest do Ninho.** O design não compete com a leitura: ele some para que o texto apareça.
 
 - 1 tarefa por tela.
-- No máximo 3 a 4 cartões ou ações visíveis por vez.
+- Em cada grupo/tela, no máximo 3 a 4 ações principais visíveis por vez; listas mostram até 3 cartões por lista na vista inicial (ver §4.2).
 - No máximo 1 destaque visual por tela.
 - No máximo 2 cores de destaque por tela.
 - Linguagem simples, sem jargão e sem linguagem clínica.
@@ -68,6 +68,7 @@ Nunca preto puro #000000 no escuro. Nunca branco puro #FFFFFF em leitura.
 | `text-dark` | #F2EEE3 | Texto principal no escuro. |
 | `text-muted-dark` | #C9C2B0 | Texto secundário no escuro. |
 | `primary-dark` | #7FB5A6 | Primário no escuro. |
+| `focus-ring-dark` | igual a `primary-dark` | Anel de foco no escuro; alias do primário, sem valor novo. |
 | `highlight-dark` | #5A4D1F | Fundo da palavra lida no escuro, com texto `text-dark` (#F2EEE3). |
 | `error-text-dark` | #E8AFA3 sobre #3A2320 | Texto de erro no escuro. |
 
@@ -142,30 +143,36 @@ Tudo grátis. Apoiar é opcional.
 
 Wireframe textual:
 
-```
-[ Progresso ]            [ Apoie ]
+```text
+[Progresso]                         [Apoie]
 Olá
 
 Continuar de onde parei
-  [ título do texto — 45% — ~8 min ]
+[ Título do texto........ 40% — ~8 min restantes ]
 
 Meus textos
-  [ cartão: título — % — tempo estimado ]
-  [ cartão: título — % — tempo estimado ]
+[ Título A............... 25% — ~4 min restantes ]
+[ Título B..............................  Lido  ]
+[ Título C......................... ~5 min     ]
+[ Ver todos ]
 
 Textos prontos
-  [ cartão: título — ~5 min ]
-  ...
+[ Texto pronto 1................... ~5 min ]
+[ Texto pronto 2................... ~2 min ]
+[ Texto pronto 3................... ~4 min ]
+[ Ver os 10 textos ]
 
 [ + Novo texto ]
 ```
 
-- Conteúdo: saudação neutra "Olá" (sem nome); cartão "Continuar de onde parei" só se houver sessão salva; lista "Meus textos" (título, %, tempo estimado); lista "Textos prontos" (~10 textos curtos em pt-BR); botão primário "+ Novo texto" no rodapé; ícones discretos Progresso e Apoie no topo, com rótulo.
+- Conteúdo: saudação neutra "Olá" (sem nome); cartão "Continuar de onde parei" só se houver sessão salva; lista "Meus textos" (título e estado: `Lido`, ou `X% — ~N min restantes` quando em progresso, ou `~N min` quando não iniciado; nunca `0%`); lista "Textos prontos" (~10 textos curtos em pt-BR, tempo `~N min`); botão primário "+ Novo texto" no rodapé; ações Progresso e Apoie no topo, com ícone discreto e rótulo visível.
+- Listas longas: cada lista mostra no máximo 3 cartões na vista inicial; acima disso, link "Ver todos" (Meus textos) ou "Ver os N textos" (Textos prontos) expande a lista na própria tela, sem nova rota. A tela rola; não há badge, contador punitivo nem paginação.
+- Estado vazio de "Meus textos": mantém o cabeçalho "Meus textos" com a mensagem "Você ainda não tem textos. Que tal começar por um texto pronto?" e mantém a lista "Textos prontos" visível; a saída ("+ Novo texto" e textos prontos) nunca some.
 - Ações: tocar um texto vai para Configurar Leitura; "+ Novo texto" vai para Importar; ícones do topo vão para Progresso/Relatório e Apoie.
 - Estados:
   - Vazio: "Você ainda não tem textos. Que tal começar por um texto pronto?" + lista de textos prontos + convite para importar.
-  - Carregando: skeleton estático, sem pulsar.
-  - Erro (só se o armazenamento local falhar): "Não consegui abrir sua biblioteca. Tente de novo." + botão "Tentar de novo".
+  - Carregando: skeleton estático com paddings, alturas e espaçamentos do layout final, sem pulsar.
+  - Erro (só se o armazenamento local falhar): "Não consegui abrir sua biblioteca. Tente de novo." em `error-bg`/`error-text`, sem título vermelho e sem ícone de alerta + botão "Tentar de novo".
   - Offline: igual ao online — tudo é local.
 
 ### 4.3 Importar (F-02)
@@ -374,14 +381,16 @@ Para cada tela onde se aplica, os estados são: vazio, carregando, erro, sucesso
 ## 6. Acessibilidade — WCAG 2.2 AA
 
 - Contraste: texto normal ≥ 4,5:1; texto grande ≥ 3:1; componentes e foco ≥ 3:1. QA deve medir os pares finais com ferramenta (UX-02; R-UX-02).
-- Foco visível: anel `focus-ring` de 3 px, deslocamento de 2 px, em todo elemento interativo; a ordem de foco segue a ordem visual.
+- Foco visível: anel `focus-ring` de 3 px, deslocamento de 2 px, em todo elemento interativo; no escuro, `focus-ring-dark` (alias de `primary-dark`); a ordem de foco segue a ordem visual.
 - Reduced motion: respeitar o sistema (`MediaQuery.accessibleNavigation` / `disableAnimations`). Com reduced motion ligado: nenhuma transição animada, skeleton sem pulsar, barra de tempo muda por salto discreto. Com desligado: transições de no máximo 200 ms, só opacidade (UX-04).
 - Sem piscar, cintilar ou pulsar. A palavra destacada muda de fundo 1 vez por palavra, sem transição de cor.
 - Som: nenhum som automático. O TTS só começa com toque em Play (ou em "Começar a ler" com a voz ligada, por escolha explícita). Sem som de acerto, erro, conquista ou notificação (UX-05).
 - Texto é texto real, nunca imagem de texto. Botões de ícone têm rótulo em pt-BR (UX-19).
 - Fonte do sistema respeitada até 200%, sem cortar ou sobrepor texto (UX-18).
 - Nenhum gesto obrigatório: tudo tem botão equivalente; sem toque duplo nem pressionar-e-segurar.
-- Cognição: 1 tarefa por tela; no máximo 3 a 4 cartões/ações visíveis por vez; linguagem simples, sem jargão e sem linguagem clínica; ação destrutiva com confirmação em 2 passos.
+- 1 tarefa por tela.
+- Em cada grupo/tela, no máximo 3 a 4 ações principais visíveis por vez; listas (Home/Biblioteca) mostram no máximo 3 cartões por lista na vista inicial e expandem na própria tela (ver §4.2), sem competir com a ação primária.
+- Linguagem simples, sem jargão e sem linguagem clínica; ação destrutiva com confirmação em 2 passos.
 
 ## 7. Anti-padrões — proibição
 

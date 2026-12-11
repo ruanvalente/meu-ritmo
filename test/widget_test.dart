@@ -2,16 +2,30 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:meu_ritmo/src/app/app.dart';
 import 'package:meu_ritmo/src/app/onboarding_view_model.dart';
+import 'package:meu_ritmo/src/core/storage/first_run_store.dart';
+import 'package:meu_ritmo/src/features/library/viewmodels/library_view_model.dart';
 
 import 'fakes/fake_first_run_store.dart';
+import 'fakes/fake_text_repository.dart';
+import 'fakes/library_fixtures.dart';
+
+MeuRitmoApp _app({required bool seen, FirstRunStore? store}) {
+  return MeuRitmoApp(
+    onboardingViewModel: OnboardingViewModel(
+      store ?? FakeFirstRunStore(),
+      seen: seen,
+    ),
+    libraryViewModel: LibraryViewModel(
+      FakeTextRepository(
+        snapshot: librarySnapshot(readyTexts: readyFixtures(1)),
+      ),
+    ),
+  );
+}
 
 void main() {
   testWidgets('flag false abre no Onboarding sem erro', (tester) async {
-    await tester.pumpWidget(
-      MeuRitmoApp(
-        viewModel: OnboardingViewModel(FakeFirstRunStore(), seen: false),
-      ),
-    );
+    await tester.pumpWidget(_app(seen: false));
 
     expect(find.text('Leia no seu ritmo.'), findsOneWidget);
     expect(find.text('Pular'), findsOneWidget);
@@ -20,87 +34,58 @@ void main() {
   });
 
   testWidgets('flag true abre direto na Home/Biblioteca', (tester) async {
-    await tester.pumpWidget(
-      MeuRitmoApp(
-        viewModel: OnboardingViewModel(FakeFirstRunStore(), seen: true),
-      ),
-    );
+    await tester.pumpWidget(_app(seen: true));
+    await tester.pumpAndSettle();
 
-    expect(
-      find.text('Home/Biblioteca — a implementar (MR-03).'),
-      findsOneWidget,
-    );
+    expect(find.text('Olá'), findsOneWidget);
+    expect(find.text('Textos prontos'), findsOneWidget);
     expect(find.text('Leia no seu ritmo.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('Pular leva à Home/Biblioteca', (tester) async {
-    await tester.pumpWidget(
-      MeuRitmoApp(
-        viewModel: OnboardingViewModel(FakeFirstRunStore(), seen: false),
-      ),
-    );
+    await tester.pumpWidget(_app(seen: false));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Pular'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('Home/Biblioteca — a implementar (MR-03).'),
-      findsOneWidget,
-    );
+    expect(find.text('Olá'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('Pular leva à Home mesmo que a escrita falhe', (tester) async {
-    await tester.pumpWidget(
-      MeuRitmoApp(
-        viewModel: OnboardingViewModel(ThrowingFirstRunStore(), seen: false),
-      ),
-    );
+    await tester.pumpWidget(_app(seen: false, store: ThrowingFirstRunStore()));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Pular'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('Home/Biblioteca — a implementar (MR-03).'),
-      findsOneWidget,
-    );
+    expect(find.text('Olá'), findsOneWidget);
     expect(find.text('Leia no seu ritmo.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('Começar leva à Home mesmo que a escrita falhe', (tester) async {
-    await tester.pumpWidget(
-      MeuRitmoApp(
-        viewModel: OnboardingViewModel(ThrowingFirstRunStore(), seen: false),
-      ),
-    );
+    await tester.pumpWidget(_app(seen: false, store: ThrowingFirstRunStore()));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Começar'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('Home/Biblioteca — a implementar (MR-03).'),
-      findsOneWidget,
-    );
+    expect(find.text('Olá'), findsOneWidget);
     expect(find.text('Leia no seu ritmo.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('Começar leva à Home/Biblioteca', (tester) async {
-    await tester.pumpWidget(
-      MeuRitmoApp(
-        viewModel: OnboardingViewModel(FakeFirstRunStore(), seen: false),
-      ),
-    );
+    await tester.pumpWidget(_app(seen: false));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Começar'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('Home/Biblioteca — a implementar (MR-03).'),
-      findsOneWidget,
-    );
+    expect(find.text('Olá'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -4,8 +4,9 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// Fonte padrão: Atkinson Hyperlegible. Fonte opcional para dislexia:
 /// OpenDyslexic — como escolha do usuário, sem promessa de eficácia.
-/// As fontes só são distribuídas com a licença verificada (MR-13, T-05);
-/// nenhuma fonte é declarada em pubspec.yaml antes da verificação.
+/// As licenças das fontes foram verificadas em MR-13 (T-05); o
+/// empacotamento acontece na MR que introduzir a fonte no app (MR-05) ou
+/// na página (MR-12).
 class AppTypography {
   const AppTypography._();
 
@@ -64,16 +65,15 @@ class AppTextStyles {
   static const TextStyle interfaceBody = TextStyle(
     fontFamily: AppTypography.fontFamily,
     fontSize: AppTypography.interfaceBodySize,
-    height: AppTypography.interfaceBodyLineHeight /
-        AppTypography.interfaceBodySize,
+    height:
+        AppTypography.interfaceBodyLineHeight / AppTypography.interfaceBodySize,
     fontWeight: AppTypography.bodyWeight,
   );
 
   static const TextStyle secondary = TextStyle(
     fontFamily: AppTypography.fontFamily,
     fontSize: AppTypography.secondarySize,
-    height:
-        AppTypography.secondaryLineHeight / AppTypography.secondarySize,
+    height: AppTypography.secondaryLineHeight / AppTypography.secondarySize,
     fontWeight: AppTypography.bodyWeight,
   );
 

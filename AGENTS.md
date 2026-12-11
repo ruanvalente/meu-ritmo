@@ -52,6 +52,7 @@ lib/
     core/
       design/        # tokens de DESIGN.md (cores, tipografia, espaçamento) — única fonte no código
       storage/       # acesso ao banco local e a preferências
+      text/          # contagem de palavras e estimativa de tempo de leitura
       tts/           # adaptador do TTS do sistema
       platform/      # reduced motion, fonte do sistema, partilha (share)
       firebase/      # FUTURO, só na demanda futura: inicialização e adaptadores Firebase
@@ -98,7 +99,7 @@ Critério geral para qualquer dependência nova (regra do Ruan, 2026-12-05): bem
 | TTS do sistema — MVP | Adaptador de TTS do sistema (plugin de TTS) | Expõe fronteira de palavra quando o motor permite; sem rede; sem custo |
 | Extração de texto de PDF — MVP | Extrator de texto de PDF | Ordem correta em 1 coluna; falha limpa em PDF só-imagem ou corrompido |
 | OCR on-device — MVP | Reconhecimento de texto on-device (ex.: ML Kit on-device) | Roda no aparelho, sem envio a nuvem; licença e manutenção ativas |
-| Armazenamento local — MVP | Banco local (ex.: Drift/sqflite) + preferências (ex.: SharedPreferences) | Dados estruturados de textos/sessões vs preferências simples; sem rede |
+| Armazenamento local — MVP | Banco local `sqflite` (adotado em MR-03, ADR-0007) + preferências `shared_preferences` (MR-01) | Dados estruturados de textos/sessões vs preferências simples; sem rede |
 | Abrir link externo (Apoie) — MVP | Abridor de URL do sistema | Abre Pix/Apoia.se no navegador; fallback com chave Pix visível se falhar |
 | Partilhar relatório — MVP | Partilha do sistema | Só por toque explícito; nada enviado sozinho |
 | Armazenamento em nuvem — só depois do MVP | Cloud Firestore, via FlutterFire (`cloud_firestore` + `firebase_core`) | Documentos por utilizador, persistência offline nativa, Security Rules por utilizador, manutenção oficial |
@@ -119,6 +120,8 @@ Precisões: (1) nenhuma dependência Firebase entra no MVP — nem `firebase_cor
 Condições da OFL 1.1 que afetam a distribuição: a fonte pode ser usada, estudada, modificada e redistribuída (inclusive em app comercial), desde que não seja vendida sozinha, que o aviso de copyright e o texto da licença acompanhem os arquivos distribuídos, e que uma versão modificada da OpenDyslexic não use o Reserved Font Name "OpenDyslexic". Nenhuma fonte é distribuída nesta MR — o empacotamento acontece na MR que introduzir a fonte no app (MR-05) ou na página (MR-12).
 
 **Avaliação de dependências do MVP — registo datado de MR-01 (2026-12-10), a revalidar na MR que a usará (H-MR01-05):** só entra no `pubspec.yaml` o que o setup usa de fato. Entrou nesta MR: `shared_preferences ^2.5.6` (lock 2.5.6; plugin oficial do Flutter; único uso: persistir a flag `onboarding_seen_v1` do Onboarding) — **dependência nova, pendente de confirmação explícita do Ruan no gate (G-MR01-04)**. `material_ui ^1.11.1` (lock 1.13.0) já estava no scaffold e já confirmada pelo Ruan no gate da MEU-RITMO-02 — não é dependência nova. Avaliadas por `flutter pub add --dry-run` com o SDK canônico (resolvem sob `sdk: ^3.14.0`; piso de plataforma de cada uma não verificado aqui — a revalidar na MR que a usará) e **não** adicionadas ao `pubspec.yaml`: TTS do sistema — `flutter_tts` 4.2.5 (MR-05); extração de texto de PDF — `syncfusion_flutter_pdf` 35.2.17 (MR-04; licença comercial a verificar na MR-04, nada afirmado aqui); OCR on-device — `google_mlkit_text_recognition` 1.0.3 (MR-04); banco local — `drift` 2.36.0 e `sqflite` 2.4.6 (MR-03); abridor de URL — `url_launcher` 6.3.3 (MR-10); partilha do sistema — `share_plus` 13.3.1 (MR-09). Nenhum Firebase em nenhuma hipótese no MVP.
+
+**Avaliação de dependências — registo datado de MR-03 (2026-12-11, issue #3):** entrou no `pubspec.yaml` `sqflite ^2.4.6` (lock 2.4.6; plugin oficial do Flutter; banco local de textos e blocos, ADR-0007) — **dependência aprovada explicitamente pelo Ruan no gate G-MR03-01**. Entrou em `dev_dependencies` `sqflite_common_ffi ^2.4.7` (lock 2.4.7), **só para testes** contra SQLite real, nunca empacotado no app, também aprovada no gate G-MR03-01. `drift` não foi adotado — geração de código e `build_runner` desproporcionais ao esquema de duas tabelas (ADR-0007). Nenhum Firebase, analytics ou dependência de rede. `path_provider` não entrou: o banco usa o caminho padrão do plugin.
 
 ## 5. Convenções de código — a qualidade é gate, não preferência
 
