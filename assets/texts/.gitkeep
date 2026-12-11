@@ -1,0 +1,3 @@
+Diretório reservado para os ~10 textos prontos em pt-BR (F-01, MR-03).
+Nenhum texto entra aqui antes de MR-03 — o diretório existe porque
+pubspec.yaml o declara como asset.

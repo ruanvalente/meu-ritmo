@@ -1,0 +1,119 @@
+name: CI
+
+# NOTE: do not pin flutter-version as a range (e.g. "3.14.x").
+# subosito/flutter-action@v2 resolved "3.14.x" to 3.38.7 and passed
+# that value as the channel, failing with:
+# "The channel '3.38.7' is not a valid channel."
+# Using only channel: stable installs the latest stable SDK.
+# (skill ninho-flutter-ci §2 — lição aprendida no Ninho, herdada aqui.)
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+jobs:
+  analyze-test:
+    name: Analyze & test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+  build-debug:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    needs: analyze-test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build debug APK
+        run: flutter build apk --debug
+
+  build-android:
+    name: Build release APK & App Bundle
+    runs-on: ubuntu-latest
+    needs: analyze-test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # SEM o passo "Validate Fastfile syntax" do Ninho: o Meu Ritmo não tem
+      # fastlane no MVP. Se fastlane for adotado depois, o passo volta por ADR.
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Build release App Bundle
+        run: flutter build appbundle --release
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: meu-ritmo-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
+
+      - name: Upload release App Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: meu-ritmo-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 14
+
+  build-ios:
+    name: Build release iOS (no codesign)
+    runs-on: macos-latest
+    needs: analyze-test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build release iOS app (no codesign)
+        run: flutter build ios --release --no-codesign
+
+      - name: Upload release iOS app
+        uses: actions/upload-artifact@v4
+        with:
+          name: meu-ritmo-release-ios-app
+          path: build/ios/iphoneos/Runner.app
+          retention-days: 14
