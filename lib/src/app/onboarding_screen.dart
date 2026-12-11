@@ -1,19 +1,20 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/design/spacing.dart';
+import 'onboarding_view_model.dart';
 
 /// Onboarding de 1 tela, pulável (DESIGN.md §4.1). Não coleta nada:
 /// sem nome, idade, diagnóstico ou e-mail. Não reaparece depois da
-/// primeira abertura — a persistência dessa flag é de MR-01/MR-03.
+/// primeira abertura — a flag é persistida em MR-01 (FirstRunStore).
 class OnboardingScreen extends StatelessWidget {
-  const OnboardingScreen({super.key});
+  const OnboardingScreen({required this.viewModel, super.key});
 
-  void _enter(BuildContext context) {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => const _HomePlaceholder(),
-      ),
-    );
+  final OnboardingViewModel viewModel;
+
+  void _enter() {
+    unawaited(viewModel.markSeen());
   }
 
   @override
@@ -28,7 +29,7 @@ class OnboardingScreen extends StatelessWidget {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: () => _enter(context),
+                  onPressed: _enter,
                   child: const Text('Pular'),
                 ),
               ),
@@ -42,7 +43,7 @@ class OnboardingScreen extends StatelessWidget {
               const Text('Tudo grátis. Apoiar é opcional.'),
               const Spacer(),
               ElevatedButton(
-                onPressed: () => _enter(context),
+                onPressed: _enter,
                 child: const Text('Começar'),
               ),
             ],
@@ -54,8 +55,8 @@ class OnboardingScreen extends StatelessWidget {
 }
 
 /// Marcador temporário da Home/Biblioteca até MR-03 (F-01).
-class _HomePlaceholder extends StatelessWidget {
-  const _HomePlaceholder();
+class HomePlaceholder extends StatelessWidget {
+  const HomePlaceholder({super.key});
 
   @override
   Widget build(BuildContext context) {
