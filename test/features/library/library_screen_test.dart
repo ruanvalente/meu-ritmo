@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:meu_ritmo/src/app/theme/app_theme.dart';
+import 'package:meu_ritmo/src/core/design/button_styles.dart';
+import 'package:meu_ritmo/src/core/design/spacing.dart';
 import 'package:meu_ritmo/src/features/library/domain/library_snapshot.dart';
 import 'package:meu_ritmo/src/features/library/domain/library_text.dart';
 import 'package:meu_ritmo/src/features/library/domain/text_repository.dart';
@@ -263,6 +266,47 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('viewport rolável preserva as laterais do anel de foco', (
+    tester,
+  ) async {
+    final viewModel = LibraryViewModel(
+      FakeTextRepository(
+        snapshot: librarySnapshot(readyTexts: readyFixtures(10)),
+      ),
+    );
+    addTearDown(viewModel.dispose);
+
+    await tester.pumpWidget(_buildApp(viewModel, _Callbacks()));
+    await tester.pumpAndSettle();
+
+    final scrollable = find.byType(Scrollable);
+    expect(
+      tester.state<ScrollableState>(scrollable).position.maxScrollExtent,
+      greaterThan(0),
+    );
+    for (var index = 0; index < 3; index++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+    }
+
+    final card = find.widgetWithText(TextButton, 'Pronto 0');
+    final ring = find.descendant(
+      of: card,
+      matching: find.byWidgetPredicate(
+        (widget) => widget is CustomPaint && widget.painter is FocusRingPainter,
+      ),
+    );
+    expect(ring, findsOneWidget);
+
+    final viewport = find.ancestor(of: card, matching: find.byType(Viewport));
+    expect(tester.widget<Viewport>(viewport).clipBehavior, Clip.hardEdge);
+    final viewportBounds = tester.getRect(viewport);
+    final ringBounds = tester.getRect(ring);
+    expect(ringBounds.left, greaterThanOrEqualTo(viewportBounds.left));
+    expect(ringBounds.right, lessThanOrEqualTo(viewportBounds.right));
+    expect(tester.getRect(card).left, AppSpacing.marginPhone);
   });
 
   testWidgets('ordem de foco segue a ordem visual', (tester) async {

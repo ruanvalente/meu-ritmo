@@ -127,7 +127,22 @@ class _LibraryScreenState extends State<LibraryScreen> {
       );
     }
 
-    return ListView(children: children);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // O viewport inclui o anel externo, e o padding mantém os cartões alinhados.
+        final viewportWidth = constraints.maxWidth + 2 * focusRingOuterInset;
+        return OverflowBox(
+          minWidth: viewportWidth,
+          maxWidth: viewportWidth,
+          child: ListView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: focusRingOuterInset,
+            ),
+            children: children,
+          ),
+        );
+      },
+    );
   }
 
   void _addCard(
