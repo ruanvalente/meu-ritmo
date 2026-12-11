@@ -21,9 +21,10 @@ class LibrarySkeleton extends StatelessWidget {
     final blockColor = isDark ? AppColorsDark.surface : AppColors.surface2;
     return Semantics(
       label: 'Carregando sua biblioteca…',
-      child: Column(
+      child: ListView(
         key: const Key('library-skeleton'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        padding: EdgeInsets.zero,
+        physics: const NeverScrollableScrollPhysics(),
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.betweenCards),
