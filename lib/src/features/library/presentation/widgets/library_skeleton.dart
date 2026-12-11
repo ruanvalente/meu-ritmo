@@ -32,7 +32,7 @@ class LibrarySkeleton extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: Container(
                 key: const Key('library-skeleton-header'),
-                width: 160,
+                width: LibraryLayout.skeletonHeaderWidth,
                 height: AppTypography.cardTitleLineHeight,
                 decoration: BoxDecoration(
                   color: blockColor,
