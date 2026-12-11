@@ -10,7 +10,7 @@ Landing page estática do Meu Ritmo (MR-12). A página em si ainda não foi impl
 | D-P2-02 | Página estática: HTML + CSS, sem JavaScript obrigatório, sem backend, sem banco de dados, sem formulário, sem scripts de terceiros, sem build. |
 | D-P2-03 | Medição padrão: **nenhuma na página** (sem analytics, sem cookies). Medida de lançamento: instalações nas lojas, via Play Console e App Store Connect. |
 | D-P2-04 | Botões "em breve": sem `href`, desabilitados, fora da ordem de foco, com explicação em texto real. Quando o app for publicado, passam a links reais — a troca é 1 estado, não redesenho. |
-| D-P2-05 | Fonte Atkinson Hyperlegible auto-hospedada, nunca de CDN de fontes. Licença a verificar (T-05) antes de distribuir. |
+| D-P2-05 | Fonte Atkinson Hyperlegible auto-hospedada, nunca de CDN de fontes. Licença verificada em 2026-12-10 (SIL OFL 1.1; ver `AGENTS.md` §4). |
 | D-P2-06 | Página só em modo claro no lançamento. |
 | D-P2-07 | Lançamento no subdomínio gratuito do host. Domínio próprio só por decisão do gate, depois do nome final. |
 | D-P2-08 | CI/build do app: GitHub Actions (plano gratuito, repositório público), cota a confirmar no setup. |
@@ -22,7 +22,7 @@ Landing page estática do Meu Ritmo (MR-12). A página em si ainda não foi impl
 landing/
 ├── index.html   # as 11 seções, HTML semântico (1 h1, 1 h2 por seção, listas reais)
 ├── styles.css   # só os tokens de DESIGN.md §3.1
-├── fonts/       # Atkinson Hyperlegible auto-hospedada — só depois de MR-13 (T-05)
+├── fonts/       # Atkinson Hyperlegible auto-hospedada — licença verificada em 2026-12-10 (SIL OFL 1.1; AGENTS.md §4)
 └── images/      # os 3 quadros do wireframe (Home/Biblioteca, Sessão, Compreensão), com alt
 ```
 
