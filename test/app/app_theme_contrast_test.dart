@@ -10,7 +10,9 @@ const double minContrast = 4.5;
 
 double _linearChannel(int channel) {
   final c = channel / 255;
-  return c <= 0.03928 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4) as double;
+  return c <= 0.03928
+      ? c / 12.92
+      : math.pow((c + 0.055) / 1.055, 2.4) as double;
 }
 
 double _luminance(Color color) {
@@ -28,10 +30,7 @@ double _contrast(Color foreground, Color background) {
 void main() {
   group('contraste do botão primário (DESIGN.md §7, item 12)', () {
     test('modo escuro: texto sobre primary ≥ 4,5:1', () {
-      final ratio = _contrast(
-        AppColorsDark.primaryText,
-        AppColorsDark.primary,
-      );
+      final ratio = _contrast(AppColorsDark.primaryText, AppColorsDark.primary);
       expect(ratio, greaterThanOrEqualTo(minContrast));
     });
 
@@ -43,8 +42,9 @@ void main() {
     test('tema escuro usa o token de texto do primário escuro', () {
       expect(AppTheme.dark.colorScheme.onPrimary, AppColorsDark.primaryText);
       expect(
-        AppTheme.dark.elevatedButtonTheme.style?.foregroundColor
-            ?.resolve(const <WidgetState>{}),
+        AppTheme.dark.elevatedButtonTheme.style?.foregroundColor?.resolve(
+          const <WidgetState>{},
+        ),
         AppColorsDark.primaryText,
       );
     });

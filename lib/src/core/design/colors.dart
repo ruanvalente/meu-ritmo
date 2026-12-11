@@ -40,6 +40,9 @@ class AppColorsDark {
   static const Color text = Color(0xFFF2EEE3);
   static const Color textMuted = Color(0xFFC9C2B0);
   static const Color primary = Color(0xFF7FB5A6);
+
+  /// Anel de foco no escuro (DESIGN.md §3.2): alias do primário, sem valor novo.
+  static const Color focusRing = primary;
   // Texto escuro sobre o primário claro: o texto claro sobre este verde
   // fica em ~2:1, abaixo do mínimo de 4,5:1 (DESIGN.md §7, item 12);
   // o texto escuro chega a ~6,7:1 sem mudar o primário do modo escuro.

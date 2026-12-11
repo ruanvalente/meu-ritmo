@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/design/button_styles.dart';
 import '../../core/design/colors.dart';
 import '../../core/design/radius.dart';
 import '../../core/design/typography.dart';
@@ -34,6 +35,12 @@ class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.button),
         ),
+        backgroundBuilder: focusRingBackgroundBuilder(radius: AppRadius.button),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        backgroundBuilder: focusRingBackgroundBuilder(radius: AppRadius.button),
       ),
     ),
   );
@@ -65,6 +72,12 @@ class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.button),
         ),
+        backgroundBuilder: focusRingBackgroundBuilder(radius: AppRadius.button),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        backgroundBuilder: focusRingBackgroundBuilder(radius: AppRadius.button),
       ),
     ),
   );

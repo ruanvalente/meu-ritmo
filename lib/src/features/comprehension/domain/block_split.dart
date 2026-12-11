@@ -1,3 +1,5 @@
+import '../../../core/text/word_count.dart';
+
 /// Divisão de parágrafo em blocos (D-11, PRODUCT.md §5.2, DESIGN.md §2.1).
 ///
 /// 1 bloco = 1 parágrafo, limitado a [maxWords] palavras (padrão ~120).
@@ -13,7 +15,7 @@ List<String> splitParagraphIntoBlocks(String paragraph, {int maxWords = 120}) {
   }
 
   final sentences = _splitIntoSentences(trimmed);
-  if (_wordCount(trimmed) <= maxWords) {
+  if (countWords(trimmed) <= maxWords) {
     return [trimmed];
   }
 
@@ -22,7 +24,7 @@ List<String> splitParagraphIntoBlocks(String paragraph, {int maxWords = 120}) {
   var currentWords = 0;
 
   for (final sentence in sentences) {
-    final sentenceWords = _wordCount(sentence);
+    final sentenceWords = countWords(sentence);
     if (current.isEmpty) {
       current.add(sentence);
       currentWords = sentenceWords;
@@ -57,8 +59,7 @@ List<String> _splitIntoSentences(String paragraph) {
       continue;
     }
     var end = i;
-    while (end < paragraph.length &&
-        _isSentenceTerminator(paragraph[end])) {
+    while (end < paragraph.length && _isSentenceTerminator(paragraph[end])) {
       end++;
     }
     // Um único ponto entre dígitos é separador decimal/milhar
@@ -89,8 +90,4 @@ bool _isDigit(String text, int index) {
   }
   final char = text[index];
   return char.compareTo('0') >= 0 && char.compareTo('9') <= 0;
-}
-
-int _wordCount(String text) {
-  return text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
 }

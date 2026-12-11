@@ -12,5 +12,27 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let storageChannel = FlutterMethodChannel(
+      name: "com.ruanvalente.meuRitmo/local_storage",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    storageChannel.setMethodCallHandler { call, result in
+      guard call.method == "excludeDatabaseDirectoryFromBackup" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+
+      do {
+        var directory = try FileManager.default.url(
+          for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+        )
+        var resourceValues = URLResourceValues()
+        resourceValues.isExcludedFromBackup = true
+        try directory.setResourceValues(resourceValues)
+        result(nil)
+      } catch {
+        result(FlutterError(code: "storage_backup_exclusion_failed", message: nil, details: nil))
+      }
+    }
   }
 }
