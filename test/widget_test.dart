@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meu_ritmo/src/app/app.dart';
 import 'package:meu_ritmo/src/app/onboarding_view_model.dart';
 import 'package:meu_ritmo/src/core/storage/first_run_store.dart';
+import 'package:meu_ritmo/src/features/import/viewmodels/import_view_model.dart';
 import 'package:meu_ritmo/src/features/library/viewmodels/library_view_model.dart';
 
 import 'fakes/fake_first_run_store.dart';
+import 'fakes/fake_import.dart';
 import 'fakes/fake_text_repository.dart';
 import 'fakes/library_fixtures.dart';
 
@@ -20,6 +22,8 @@ MeuRitmoApp _app({required bool seen, FirstRunStore? store}) {
         snapshot: librarySnapshot(readyTexts: readyFixtures(1)),
       ),
     ),
+    createImportViewModel: () =>
+        ImportViewModel(FakeImportRepository(), FakeImportFiles()),
   );
 }
 

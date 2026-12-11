@@ -4,10 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:meu_ritmo/src/core/text/word_count.dart';
+import 'package:meu_ritmo/src/features/import/domain/import_draft.dart';
 import 'package:meu_ritmo/src/features/library/data/ready_text.dart';
 import 'package:meu_ritmo/src/features/library/data/ready_texts_parser.dart';
 import 'package:meu_ritmo/src/features/library/data/ready_texts_source.dart';
 import 'package:meu_ritmo/src/features/library/data/sqflite_text_repository.dart';
+import 'package:meu_ritmo/src/features/library/domain/text_origin.dart';
 
 class FakeReadyTextsSource implements ReadyTextsSource {
   FakeReadyTextsSource(this.texts, {this.failuresRemaining = 0});
@@ -79,6 +81,94 @@ void main() {
       ),
     );
   }
+
+  group('importação na base v1', () {
+    test('grava as três origens e recupera seus blocos em ordem', () async {
+      final repository = buildRepository(
+        FakeReadyTextsSource(_approvedTexts()),
+      );
+      final origins = [TextOrigin.pasted, TextOrigin.pdf, TextOrigin.photo];
+      final ids = <String>[];
+      for (final origin in origins) {
+        final draft = ImportDraft(
+          body: 'Primeiro parágrafo.\nSegundo parágrafo.',
+          origin: origin,
+          title: origin.name,
+        );
+        ids.add((await repository.saveImport(draft, origin.name)).id);
+      }
+      await repository.close();
+
+      final reopened = buildRepository(FakeReadyTextsSource(_approvedTexts()));
+      addTearDown(reopened.close);
+      final snapshot = await reopened.loadLibrary();
+      expect(
+        snapshot.myTexts.map((text) => text.origem),
+        unorderedEquals(origins),
+      );
+      final db = await openRaw();
+      addTearDown(db.close);
+      for (final id in ids) {
+        final rows = await db.query(
+          'blocos',
+          where: 'texto_id = ?',
+          whereArgs: [id],
+          orderBy: 'ordem',
+        );
+        expect(rows.map((row) => row['conteudo']), [
+          'Primeiro parágrafo.',
+          'Segundo parágrafo.',
+        ]);
+      }
+    });
+
+    test(
+      'renomear texto pronto na confirmação preserva a mesma entrada',
+      () async {
+        final repository = buildRepository(
+          FakeReadyTextsSource(_approvedTexts()),
+        );
+        addTearDown(repository.close);
+        final catalog = await repository.loadReadyTexts();
+        final first = catalog.first;
+        final result = await repository.saveImport(first, 'Novo título');
+        final after = await repository.loadLibrary();
+
+        expect(result, (id: first.readyId, title: 'Novo título'));
+        expect(after.readyTexts.length, catalog.length);
+        expect(after.readyTexts.first.titulo, 'Novo título');
+        expect(after.myTexts, isEmpty);
+      },
+    );
+
+    test('falha na gravação dos blocos reverte o texto inteiro', () async {
+      final repository = buildRepository(
+        FakeReadyTextsSource(_approvedTexts()),
+      );
+      addTearDown(repository.close);
+      await repository.loadLibrary();
+      final db = await openRaw();
+      addTearDown(db.close);
+      await db.execute('''
+        CREATE TRIGGER reject_import BEFORE INSERT ON blocos
+        WHEN NEW.conteudo = 'falhar'
+        BEGIN SELECT RAISE(ABORT, 'falha de teste'); END;
+      ''');
+
+      await expectLater(
+        repository.saveImport(
+          ImportDraft(
+            origin: TextOrigin.pdf,
+            title: 'PDF',
+            body: 'primeiro\nfalhar',
+          ),
+          'PDF',
+        ),
+        throwsA(isA<DatabaseException>()),
+      );
+      expect((await repository.loadLibrary()).myTexts, isEmpty);
+    });
+  });
 
   group('SqfliteTextRepository — primeira abertura', () {
     test('cria o esquema e semeia os 10 textos prontos', () async {
