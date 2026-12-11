@@ -42,6 +42,7 @@ void main() {
         AppColorsDark.text,
         AppColorsDark.textMuted,
         AppColorsDark.primary,
+        AppColorsDark.primaryText,
         AppColorsDark.highlight,
         AppColorsDark.errorText,
         AppColorsDark.errorBg,

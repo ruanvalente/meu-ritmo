@@ -23,30 +23,47 @@ class OnboardingScreen extends StatelessWidget {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.marginPhone),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: _enter,
-                  child: const Text('Pular'),
+          // Rolável sem mudar o layout aprovado: em altura normal o
+          // ConstrainedBox preenche a tela e os Spacer posicionam o
+          // conteúdo como antes; em paisagem com texto ampliado o
+          // conteúdo rola em vez de transbordar e cortar o botão.
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: constraints.maxHeight,
+                  ),
+                  child: IntrinsicHeight(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: _enter,
+                            child: const Text('Pular'),
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          'Leia no seu ritmo.',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: AppSpacing.betweenCards),
+                        const Text('Escolha 5, 10 ou 15 minutos.'),
+                        const Text('Tudo grátis. Apoiar é opcional.'),
+                        const Spacer(),
+                        ElevatedButton(
+                          onPressed: _enter,
+                          child: const Text('Começar'),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              const Spacer(),
-              Text(
-                'Leia no seu ritmo.',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: AppSpacing.betweenCards),
-              const Text('Escolha 5, 10 ou 15 minutos.'),
-              const Text('Tudo grátis. Apoiar é opcional.'),
-              const Spacer(),
-              ElevatedButton(
-                onPressed: _enter,
-                child: const Text('Começar'),
-              ),
-            ],
+              );
+            },
           ),
         ),
       ),
