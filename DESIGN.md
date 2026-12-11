@@ -77,7 +77,7 @@ O modo escuro segue o sistema ou é opção em Configurar Leitura — decisão d
 
 Fonte padrão: **Atkinson Hyperlegible**. Fonte opcional para dislexia: **OpenDyslexic** — como escolha do usuário, sem promessa de eficácia (a literatura sobre a eficácia de fontes para dislexia não é conclusiva; a escolha existe porque a pessoa pode preferir ler com ela, não porque o app garanta resultado).
 
-**Licenças de fonte (T-05): a licença de cada fonte deve ser verificada antes da distribuição do app.** Este documento não afirma gratuidade nem termos de licença de nenhuma fonte. Verificar a licença da Atkinson Hyperlegible e da OpenDyslexic no primeiro setup do projeto e registrar o resultado em `AGENTS.md` antes de distribuir. Não distribuir fonte cuja licença não tenha sido verificada.
+**Licenças de fonte (T-05): verificadas em 2026-12-10 (MR-01), nas fontes oficiais (OFL.txt nos repositórios oficiais); o registro completo está em `AGENTS.md` §4.** A Atkinson Hyperlegible e a OpenDyslexic estão sob SIL Open Font License 1.1; a distribuição é permitida nas condições da licença — o aviso de copyright e o texto da licença acompanham os arquivos distribuídos, e uma versão modificada da OpenDyslexic não usa o Reserved Font Name "OpenDyslexic". Nenhuma fonte é distribuída sem cumprir estas condições; o empacotamento acontece na MR que introduzir a fonte no app (MR-05) ou na página (MR-12).
 
 Escala em sp no Flutter (respeita a fonte do sistema):
 
@@ -457,7 +457,7 @@ A landing page é o app, em formato de página: usa os mesmos tokens, a mesma ti
 
 - **Só os tokens de §3.1.** Fundo da página `bg`; cartões e painéis `surface` com borda 1 px `border` e raio 16 px; fundo secundário `surface-2`; texto `text`; secundário `text-muted`; botão primário `primary` com texto `primary-text`; anel de foco `focus-ring`, 3 px. O único amarelo da página é o `highlight` — e só dentro do quadro da Sessão, na palavra lida. Nada de vermelho vivo, laranja de urgência ou verde neon (anti-padrão 1).
 - **Modo claro só no lançamento (D-P2-06).** O modo escuro suave de §3.2 existe no app; na página, 1 versão, modo claro — a mesma decisão do wireframe PDF. Modo escuro na página é adendo posterior, por decisão do gate (C-P2-04).
-- **Fonte: Atkinson Hyperlegible em toda a página.** A fonte opcional OpenDyslexic não se aplica à página — é escolha de leitura dentro do app. A licença da fonte deve ser verificada antes da distribuição (T-05); este arquivo não afirma gratuidade nem termos de licença de nenhuma fonte.
+- **Fonte: Atkinson Hyperlegible em toda a página.** A fonte opcional OpenDyslexic não se aplica à página — é escolha de leitura dentro do app. Licença verificada em 2026-12-10 (SIL OFL 1.1; ver §3.3 e `AGENTS.md` §4); a fonte só é distribuída cumprindo as condições da licença.
 - **Escala da página (web, a partir de §3.3 — a página pode ser maior que o app, a hierarquia não muda):** título do Hero 32 px / peso 600; título de seção 24 px / peso 600; título de cartão 18 px / peso 600; corpo de interface 17 px / peso 400, altura de linha 1,5; texto secundário 15 px / peso 400. Linha com no máximo ~65 caracteres. Parágrafos nunca justificados, nunca itálico longo, nunca caixa alta em frase inteira (anti-padrão 6).
 
 ### 12.2 As 11 seções — regras de desenho
