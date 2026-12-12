@@ -8,7 +8,7 @@
 - **Não inferir condição clínica** a partir de sessões, tempo ou respostas.
 - **Progresso é participação**: "Minutos lidos nesta semana", nunca melhora clínica (`PRODUCT.md` §14, AC-05).
 - **Sem ranking nem comparação** entre pessoas (`DESIGN.md` §7, anti-padrões 4 e 14).
-- **LGPD**: minimização, sem nome/idade/diagnóstico/e-mail em nenhum contrato; "Apagar meus dados" em 2 passos (`AGENTS.md` §6).
+- **LGPD**: minimização, sem idade/diagnóstico/e-mail em nenhum contrato e nome/apelido opcional só como preferência local da saudação (D-06); "Apagar meus dados" em 2 passos (`AGENTS.md` §6).
 - Campos de data/hora em UTC; durações em minutos de forma consistente.
 
 ## Entidades
@@ -20,7 +20,7 @@
 | `Sessao` | `texto`, `duracaoEscolhida`, `minutosLidos`, `paragrafoPalavraDeParada`, `terminadaOuInterrompida` | `duracaoEscolhida` ∈ 5 / 10 / 15 min |
 | `Progresso` | `minutosNaSemana`, `textosTerminados`, `contagemPorResposta` | read model agregado a partir das sessões salvas; não é fonte de verdade |
 
-Nada de nome, idade, diagnóstico ou e-mail em nenhum contrato do MVP.
+Nada de idade, diagnóstico ou e-mail em nenhum contrato do MVP. O nome/apelido opcional da saudação (D-06) é preferência local isolada (`greeting_name_v1`), fora de qualquer contrato sincronizável e do relatório.
 
 ### Definição de bloco (D-11)
 

@@ -66,6 +66,10 @@ void main() {
         AppColors.primary,
       ),
       'claro error-text/error-bg': (AppColors.errorText, AppColors.errorBg),
+      'claro success-text/success-bg': (
+        AppColors.successText,
+        AppColors.successBg,
+      ),
       'escuro text/bg': (AppColorsDark.text, AppColorsDark.bg),
       'escuro text/surface': (AppColorsDark.text, AppColorsDark.surface),
       'escuro text/surface-2 (chip)': (
@@ -93,6 +97,13 @@ void main() {
         AppColorsDark.errorBg,
       ),
     };
+
+    test('escuro focus-ring/bg ≥ 3:1 (componente, campo do nome)', () {
+      expect(
+        _contrast(AppColorsDark.focusRing, AppColorsDark.bg),
+        greaterThanOrEqualTo(3),
+      );
+    });
 
     for (final entry in pairs.entries) {
       test('${entry.key} ≥ 4,5:1', () {

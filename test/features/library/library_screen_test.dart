@@ -327,7 +327,7 @@ void main() {
 
     final progresso = tester.getTopLeft(find.text('Progresso'));
     final apoie = tester.getTopLeft(find.text('Apoie'));
-    final ola = tester.getTopLeft(find.text('Olá'));
+    final ola = tester.getTopLeft(find.text('Olá.'));
     final primeiroCartao = tester.getTopLeft(find.text('Pronto 0'));
     final novoTexto = tester.getTopLeft(find.text('+ Novo texto'));
 
@@ -373,8 +373,8 @@ void main() {
       await tester.pumpWidget(_buildApp(richViewModel(), _Callbacks()));
       await tester.pumpAndSettle();
 
-      expect(find.text('Olá'), findsOneWidget);
-      expect(find.text('O que você quer ler hoje?'), findsOneWidget);
+      expect(find.text('Olá.'), findsOneWidget);
+      expect(find.textContaining('O que você quer ler hoje?'), findsOneWidget);
       expect(find.text('Buscar nos meus textos'), findsOneWidget);
       for (final chip in [
         'Todos',

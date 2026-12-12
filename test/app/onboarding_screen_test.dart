@@ -68,16 +68,21 @@ void main() {
       expect(find.text('Pular'), findsOneWidget);
 
       await _advance(tester);
-      expect(find.text('Tudo grátis, sem conta.'), findsOneWidget);
+      expect(find.text('Como posso te chamar?'), findsOneWidget);
+      expect(
+        find.text('Se quiser, eu te chamo pelo nome aqui no app. É opcional.'),
+        findsOneWidget,
+      );
+      expect(find.text('Nome ou apelido (opcional)'), findsOneWidget);
       expect(
         find.text(
-          'Sem assinatura e sem anúncio. Apoiar é opcional, '
-          'e nada muda se você não apoiar.',
+          'Fica só neste aparelho, sem conta e sem envio. '
+          'Você pode apagar quando quiser.',
         ),
         findsOneWidget,
       );
       expect(find.bySemanticsLabel('Passo 3 de 3'), findsOneWidget);
-      expect(find.text('Pular'), findsOneWidget);
+      expect(find.text('Prefiro não dizer'), findsOneWidget);
       expect(find.text('Começar'), findsOneWidget);
 
       await tester.tap(find.text('Começar'));
@@ -99,7 +104,7 @@ void main() {
         for (var index = 0; index < step; index++) {
           await _advance(tester);
         }
-        await tester.tap(find.text('Pular'));
+        await tester.tap(find.text(step == 2 ? 'Prefiro não dizer' : 'Pular'));
         await tester.pumpAndSettle();
 
         expect(viewModel.seen, isTrue);
@@ -214,7 +219,7 @@ void main() {
     await _advance(tester);
 
     expect(find.text('Começar'), findsOneWidget);
-    expect(find.text('Pular'), findsOneWidget);
+    expect(find.text('Prefiro não dizer'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -33,9 +33,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final greeting = tester.getSemantics(find.text('Olá.'));
+    expect(greeting.getSemanticsData().flagsCollection.isHeader, isTrue);
     expect(
-      tester.getSemantics(find.text('Olá')),
-      isSemantics(isHeader: true, label: 'Olá'),
+      greeting.label,
+      matches(
+        RegExp(
+          r'^Olá\. (Bom dia|Boa tarde|Boa noite)\. '
+          r'O que você quer ler hoje\?$',
+        ),
+      ),
     );
     expect(
       tester.getSemantics(find.text('Textos prontos').last),

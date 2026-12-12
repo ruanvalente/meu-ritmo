@@ -122,21 +122,21 @@ Escala em sp no Flutter (respeita a fonte do sistema):
 
 ### 4.1 Onboarding
 
-**Objetivo:** dizer em 3 passos curtos o que o app faz, sem coletar nada e sem obrigar tutorial (G-NI-01). Mesma anatomia nos três passos: elemento visual calmo, título centrado, subtítulo centrado de largura estreita e linha de controles fixa no rodapé ("Pular" à esquerda, indicadores de passo ao centro, botão de avançar à direita). Textos exatos:
+**Objetivo:** dizer em 3 passos curtos o que o app faz, sem cadastro, sem coleta obrigatória e sem obrigar tutorial (G-NI-01; exceção estreita do nome opcional local aprovada pelo Ruan em 2026-12-12 — D-06). Passos 1–2: elemento visual calmo, título centrado, subtítulo centrado de largura estreita e linha de controles fixa no rodapé ("Pular" à esquerda, indicadores de passo ao centro, botão de avançar à direita). Passo 3 adaptado: convite opcional ao nome/apelido da saudação (anatomia abaixo). Textos exatos:
 
 | Passo | Elemento visual calmo | Título | Subtítulo |
 |---|---|---|---|
 | 1 de 3 | Livro aberto | "Leia no seu ritmo." | "Escolha um texto e leia por 5, 10 ou 15 minutos, sem pressa." |
 | 2 de 3 | Livro aberto com dois arcos de som | "Ouça e acompanhe." | "A voz lê em português e destaca cada palavra. Você pode pausar quando quiser." |
-| 3 de 3 | Prateleira com 3 livros | "Tudo grátis, sem conta." | "Sem assinatura e sem anúncio. Apoiar é opcional, e nada muda se você não apoiar." |
+| 3 de 3 | Prateleira com 3 livros (menor) | "Como posso te chamar?" | "Se quiser, eu te chamo pelo nome aqui no app. É opcional." |
 
-- "Pular" visível e funcional em todos os passos (alvo ≥ 48×48 dp, contraste de interface), levando direto à Home/Biblioteca. Avançar é botão grande de 56×56 dp (raio 16 dp, `primary`, seta centrada nos dois eixos, rótulo de acessibilidade "Avançar") nos passos 1–2; no passo 3 vira pílula larga nomeada "Começar" (+ seta), rótulos centrados. "Pular" continua visível no passo 3.
+- "Pular" visível e funcional nos passos 1–2 (alvo ≥ 48×48 dp, contraste de interface), levando direto à Home/Biblioteca. Avançar é botão grande de 56×56 dp (raio 16 dp, `primary`, seta centrada nos dois eixos, rótulo de acessibilidade "Avançar") nos passos 1–2. **Passo 3 adaptado (nome opcional):** abaixo do subtítulo, bloco de formulário alinhado à margem de 20 dp — rótulo "Nome ou apelido (opcional)" (15 sp, `text-muted`, nome acessível do campo), campo de 56 dp (fundo `surface`, borda `border`, raio 12 dp, placeholder "Ex.: Maria" em `text-muted`, texto digitado 17 sp `text` como foi escrito), linha de privacidade "Fica só neste aparelho, sem conta e sem envio. Você pode apagar quando quiser." (15 sp, `text-muted`, contraste ≥ 4,5:1) e espaço reservado da frase do limite. Saída "Prefiro não dizer" em fileira própria ≥ 48 dp acima do botão, com indicadores à direita; "Começar" em largura total, 56 dp, rótulo + seta centrados nos dois eixos. Com o teclado aberto e a fonte a 200%, o conteúdo rola e saída/indicadores/"Começar" ficam fixos acima do teclado, sem cobrir nem sobrepor controles.
 - Indicadores de passo discretos: passo atual em pílula alongada `primary`, demais pontos esmaecidos; sem pulsar/comemorar; só visuais (não são alvo de toque) e o passo também é dito em texto para leitor de tela ("Passo 1 de 3" etc.).
 - Elemento visual calmo (G-NI-05): formas simples desenhadas só com tokens (bolha `surface-2`, objeto em traço `primary` com preenchimento `surface`, no máximo 1 detalhe em `highlight`), sem pessoas, sem texto embutido, decorativo para leitor de tela (fora da ordem de foco). Nenhum asset externo e nenhuma dependência nova sem gate explícito do Ruan.
-- Só na primeira abertura: pular ou concluir marca a flag existente `onboarding_seen_v1` pelo mesmo caminho atual; falha de escrita da flag não bloqueia a entrada nem mostra erro. Sem nome, idade, diagnóstico ou e-mail — nada é coletado antes da primeira leitura; sem cadastro, sem tutorial obrigatório.
+- Só na primeira abertura: pular, "Prefiro não dizer" ou concluir marca a flag existente `onboarding_seen_v1` pelo mesmo caminho atual; falha de escrita da flag não bloqueia a entrada nem mostra erro. Sem idade, diagnóstico ou e-mail, sem cadastro e sem tutorial obrigatório. O nome/apelido é o único dado opcional antes da primeira leitura (D-06): campo vazio ou só espaços + "Começar" entra sem nome, sem erro, e o app nunca volta a pedir; limite de 30 caracteres percebidos (grafemas), ao atingir aparece em tom calmo, sem vermelho e sem contador, "Pode usar um nome mais curto, se quiser." (região viva); espaços das pontas ignorados e repetidos no meio viram um só; acentos, hífen, apóstrofo e capitalização preservados; sem quebra de linha/caractere de controle, sem autocorreção, sugestões, capitalização automática ou autofill (não importar nome da conta do aparelho); tecla de ação do teclado fecha sem avançar sozinha. O nome fica só no aparelho (chave local `greeting_name_v1`, ausência = sem nome, pular não grava vazio/sentinela), fora de backup/transferência do sistema operacional, sem conta/envio/analytics; falha de leitura = sem nome e o app abre; falha de gravação no "Começar" nunca bloqueia nem mostra erro. Editar/apagar em Progresso/Relatório fica pendente da MR-09, sem tela nova nem caminho temporário (decisão do Ruan em 2026-12-12: implementar já nesta branch).
 - Gesto de deslizar, se existir, é atalho extra — nunca o único caminho; os botões bastam. Transição entre passos só de opacidade, no máximo 200 ms, e nenhuma com reduced motion.
 - Estados: não há carregamento nem erro. Fonte do sistema a 200% sem sobrepor a linha de controles (o conteúdo rola/empurra a zona visual).
-- Anti-padrão aplicado: onboarding com mais de 3 passos, tutorial obrigatório e coleta de dados antes da primeira leitura são proibidos (anti-padrão 13).
+- Anti-padrão aplicado: onboarding com mais de 3 passos, tutorial obrigatório e coleta de dados antes da primeira leitura são proibidos (anti-padrão 13), com a única exceção estreita do nome/apelido opcional local acima.
 
 ### 4.2 Home/Biblioteca (F-01)
 
@@ -146,8 +146,8 @@ Wireframe textual:
 
 ```text
 [Progresso]                         [Apoie]
-Olá
-O que você quer ler hoje?
+Olá, Maria.  (ou "Olá." sem nome)
+Bom dia. O que você quer ler hoje?  (período pelo horário local)
 [ Buscar nos meus textos                ]
 (Todos) (Continuar lendo) (Meus textos) (Textos prontos)
 
@@ -165,7 +165,7 @@ Textos prontos
 [ + Novo texto ]
 ```
 
-- Topo: saudação "Olá" (sem nome/foto — sem conta) + "O que você quer ler hoje?" em texto secundário; atalhos "Progresso"/"Apoie" com ícone e rótulo em pt-BR, alvo ≥ 48 dp.
+- Topo: saudação em duas linhas — linha 1 "Olá, <nome>." (22 sp/600, `text`) ou "Olá." sem nome informado, sem substituto genérico e sem foto/avatar/sino; linha 2 "{Bom dia|Boa tarde|Boa noite}. O que você quer ler hoje?" (15 sp, `text-muted`), período pelo relógio local do aparelho (Bom dia 05:00–11:59, Boa tarde 12:00–17:59, Boa noite 18:00–04:59; madrugada é "Boa noite", sem comentário). Nome inteiro como digitado, sem truncar nem reduzir a fonte: quebra em até 2 linhas na escala normal e quantas precisar a 200%, empurrando busca/prateleiras. Atualização silenciosa ao mostrar/retomar a Home — sem Timer/polling, som, animação ou escurecer a tela ("Boa noite" não muda o tema); saudação nunca falada em voz alta. O nome só aparece nesta saudação: nenhuma outra tela, nenhum relatório, nenhum toque/link escondido para editar. Atalhos "Progresso"/"Apoie" com ícone e rótulo em pt-BR, alvo ≥ 48 dp.
 - Busca local por título (G-NI-03, extensão declarada de F-01): campo em pílula de 56 dp, placeholder e rótulo de acessibilidade "Buscar nos meus textos", só nos textos do aparelho (Meus textos + Textos prontos, e Continuar lendo quando o título corresponde), sem histórico, sem sugestões, sem rede. Filtra ao digitar, insensível a maiúsculas e acentos, combinando com o chip selecionado. Limpar restaura as prateleiras do chip atual; a busca não persiste entre aberturas.
 - Chips de filtro por situação (G-NI-04): Todos / Continuar lendo / Meus textos / Textos prontos, altura 48 dp, rótulo centrado e nunca truncado (a fileira rola na horizontal se não couber, inclusive a 200% de fonte); selecionado em `primary`/`primary-text`, não selecionado em `surface-2`/`text`; estado selecionado dito em texto para leitor de tela, nunca só pela cor. "Todos" mostra as prateleiras aplicáveis; chip específico mostra só aquela prateleira (não rola até a seção).
 - Prateleiras por situação, nesta ordem, sem categorias temáticas: 1) "Continuar lendo" (renomeia o antigo "Continuar de onde parei") só se houver sessão/progresso salvo, em cartão grande de retomada em largura total (painel calmo à esquerda, título até 2 linhas, linha "45% · ~8 min restantes" com valores reais e barra de progresso — número + barra, nunca só número); com o chip "Continuar lendo" selecionado e sem retomada, mensagem calma "Quando você começar um texto, ele aparece aqui para continuar." 2) "Meus textos" e 3) "Textos prontos" em fileira horizontal de cartões verticais grandes (2 cartões inteiros + espiada do próximo sem texto cortado, em 360 dp), preservando a expansão existente ("Ver todos" / "Ver os N textos" alinhado à margem direita, alvo ≥ 48 dp; N é a quantidade real de textos prontos). Expandido ou com busca ativa, os cartões viram coluna vertical de cartões largos — nenhum texto fica inalcançável por depender de gesto horizontal; chips, expandir e ordem de foco (= ordem visual) alcançam tudo.
@@ -345,7 +345,7 @@ Dias com leitura: ● ● ○ ● ○ ○ ○
 ```
 
 - Conteúdo: minutos lidos na semana, textos terminados, contagem por resposta (Entendi / Mais ou menos / Não entendi / Sem resposta), dias com leitura sem marca negativa.
-- Ações: "Compartilhar relatório simples" (só por toque explícito; nada é enviado sozinho) e "Apagar meus dados" (sempre visível, confirmação em 2 passos com o texto do que será apagado, apaga os dados locais — UX-20).
+- Ações: "Compartilhar relatório simples" (só por toque explícito; nada é enviado sozinho; o nome da saudação não vai no relatório) e "Apagar meus dados" (sempre visível, confirmação em 2 passos com o texto do que será apagado, apaga os dados locais — UX-20). **Pendente da MR-09:** seção "Como posso te chamar" acima do "Apagar meus dados" para editar/apagar o nome opcional (mesmo campo do Onboarding; "Apagar o nome" com confirmação em 2 passos; "Apagar meus dados" apaga o nome junto e diz isso) — desenhada no protótipo v2 aprovado em 2026-12-12, ainda sem código porque esta tela é PendingScreen; sem tela nova nem caminho temporário até lá.
 - Estados:
   - Vazio: "Você ainda não terminou nenhuma sessão. Quando terminar a primeira, ela aparece aqui."
   - Falha no compartilhamento: "Não consegui abrir o compartilhamento. Tente de novo."
@@ -411,7 +411,7 @@ Os 15 itens abaixo são proibição em `DESIGN.md`. Qualquer item presente em pr
 10. Linguagem clínica ("seu TDAH", "déficit", "sintoma", "tratamento", "terapia", "paciente") — usar "sua leitura", "seu ritmo", "seu foco".
 11. Mais de 2 cores de destaque por tela, gradiente colorido em fundo de leitura.
 12. Imagem de texto, contraste menor que 4,5:1, texto cinza-claro sobre creme.
-13. Onboarding com mais de 3 passos, tutorial obrigatório, coleta de dados antes da primeira leitura.
+13. Onboarding com mais de 3 passos, tutorial obrigatório, coleta de dados antes da primeira leitura — única exceção: o nome/apelido opcional local da saudação no passo 3 (D-06), pulável sem custo, só no aparelho, sem conta/envio; qualquer outro dado, ou nome obrigatório, continua proibido.
 14. Notificação ou lembrete com cobrança ("Você ainda não leu hoje!") ou badge vermelho — fora do MVP.
 15. Esmaecimento que esconda por completo o resto do texto no modo foco.
 
@@ -432,7 +432,7 @@ Os 15 itens abaixo são proibição em `DESIGN.md`. Qualquer item presente em pr
 - **UX-13** Apoie nunca é pop-up nem aparece ao fim de sessão.
 - **UX-14** Apoiar não desbloqueia função nem selo.
 - **UX-15** Progresso sem vermelho, sem "falhou" e sem zerar por dia sem leitura.
-- **UX-16** Nenhuma tela pede nome, idade, diagnóstico ou e-mail antes da primeira leitura.
+- **UX-16** Nenhuma tela pede idade, diagnóstico ou e-mail antes da primeira leitura; o único pedido permitido é o nome/apelido opcional local do passo 3 do Onboarding (D-06), com "Prefiro não dizer" sempre visível, vazio entrando sem nome e sem pergunta repetida.
 - **UX-17** Os estados da seção 5 existem para cada tela onde se aplicam.
 - **UX-18** Fonte do sistema a 200% sem cortar ou sobrepor.
 - **UX-19** Botão de ícone com rótulo em pt-BR; texto real.

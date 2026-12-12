@@ -6,6 +6,8 @@ import '../core/design/button_styles.dart';
 import '../core/design/calm_visual.dart';
 import '../core/design/palette.dart';
 import '../core/design/spacing.dart';
+import 'greeting_name_field.dart';
+import 'greeting_name_view_model.dart';
 import 'onboarding_view_model.dart';
 import 'onboarding_visual.dart';
 
@@ -31,20 +33,26 @@ const _steps = [
   ),
   _OnboardingStep(
     CalmVisualKind.shelf,
-    'Tudo grátis, sem conta.',
-    'Sem assinatura e sem anúncio. Apoiar é opcional, '
-        'e nada muda se você não apoiar.',
+    'Como posso te chamar?',
+    'Se quiser, eu te chamo pelo nome aqui no app. É opcional.',
   ),
 ];
 
 /// Onboarding em 3 passos curtos, pulável em qualquer passo
-/// (DESIGN.md §4.1, G-NI-01). Não coleta nada: sem nome, idade,
-/// diagnóstico ou e-mail. Não reaparece depois da primeira abertura —
-/// a flag `onboarding_seen_v1` é a mesma de MR-01.
+/// (DESIGN.md §4.1, G-NI-01). Sem cadastro nem coleta obrigatória: o
+/// passo 3 só convida ao nome/apelido opcional local da saudação
+/// (D-06), com "Prefiro não dizer" sempre visível. Não reaparece
+/// depois da primeira abertura — a flag `onboarding_seen_v1` é a
+/// mesma de MR-01.
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({required this.viewModel, super.key});
+  const OnboardingScreen({
+    required this.viewModel,
+    this.greetingNameViewModel,
+    super.key,
+  });
 
   final OnboardingViewModel viewModel;
+  final GreetingNameViewModel? greetingNameViewModel;
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -53,17 +61,34 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   static const double _subtitleMaxWidth = 280;
 
+  final _nameController = TextEditingController();
+
   int _step = 0;
+  bool _entering = false;
 
   bool get _isLastStep => _step == _steps.length - 1;
 
-  void _enter() {
-    unawaited(widget.viewModel.markSeen());
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  /// Pular/"Prefiro não dizer" nunca escreve o nome; "Começar" guarda
+  /// o nome informado (se houver) antes de entrar, sem bloquear a
+  /// entrada se a gravação falhar.
+  Future<void> _enter({required bool withName}) async {
+    if (_entering) return;
+    _entering = true;
+    if (withName) {
+      await widget.greetingNameViewModel?.saveName(_nameController.text);
+    }
+    await widget.viewModel.markSeen();
   }
 
   void _advance() {
     if (_isLastStep) {
-      _enter();
+      unawaited(_enter(withName: true));
       return;
     }
     setState(() => _step++);
@@ -103,6 +128,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               stepIndex: _step,
                               stepCount: _steps.length,
                               subtitleMaxWidth: _subtitleMaxWidth,
+                              nameController: _isLastStep
+                                  ? _nameController
+                                  : null,
                             ),
                           ),
                         ),
@@ -116,7 +144,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 stepIndex: _step,
                 stepCount: _steps.length,
                 isLastStep: _isLastStep,
-                onSkip: _enter,
+                onSkip: () => unawaited(_enter(withName: false)),
                 onAdvance: _advance,
               ),
             ],
@@ -133,6 +161,7 @@ class _StepContent extends StatelessWidget {
     required this.stepIndex,
     required this.stepCount,
     required this.subtitleMaxWidth,
+    required this.nameController,
     super.key,
   });
 
@@ -140,6 +169,7 @@ class _StepContent extends StatelessWidget {
   final int stepIndex;
   final int stepCount;
   final double subtitleMaxWidth;
+  final TextEditingController? nameController;
 
   @override
   Widget build(BuildContext context) {
@@ -153,7 +183,11 @@ class _StepContent extends StatelessWidget {
           liveRegion: true,
           child: const SizedBox(width: 1, height: 1),
         ),
-        OnboardingVisual(kind: step.kind),
+        OnboardingVisual(
+          kind: step.kind,
+          height: nameController == null ? null : 150,
+          maxWidth: nameController == null ? null : 200,
+        ),
         const SizedBox(height: AppSpacing.betweenSections),
         Text(
           step.title,
@@ -171,6 +205,10 @@ class _StepContent extends StatelessWidget {
             ),
           ),
         ),
+        if (nameController != null) ...[
+          const SizedBox(height: AppSpacing.betweenSections),
+          GreetingNameField(controller: nameController!),
+        ],
       ],
     );
   }
@@ -194,15 +232,41 @@ class _Controls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final indicators = _StepIndicators(
+      stepIndex: stepIndex,
+      stepCount: stepCount,
+    );
+    if (isLastStep) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Flexible(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    style: onboardingSkipStyle(theme),
+                    clipBehavior: Clip.none,
+                    onPressed: onSkip,
+                    child: const Text('Prefiro não dizer'),
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.minGapBetweenTargets),
+              indicators,
+            ],
+          ),
+          const SizedBox(height: AppSpacing.grid),
+          _advanceButton(theme),
+        ],
+      );
+    }
     final skip = TextButton(
       style: onboardingSkipStyle(theme),
       clipBehavior: Clip.none,
       onPressed: onSkip,
       child: const Text('Pular'),
-    );
-    final indicators = _StepIndicators(
-      stepIndex: stepIndex,
-      stepCount: stepCount,
     );
     final advance = _advanceButton(theme);
     return LayoutBuilder(
@@ -241,7 +305,7 @@ class _Controls extends StatelessWidget {
         clipBehavior: Clip.none,
         onPressed: onAdvance,
         child: const Row(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Flexible(child: Text('Começar', textAlign: TextAlign.center)),
             SizedBox(width: AppSpacing.grid),

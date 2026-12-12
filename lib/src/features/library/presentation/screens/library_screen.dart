@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:flutter/foundation.dart';
+
 import '../../../../core/design/library_layout.dart';
 import '../../../../core/design/spacing.dart';
 import '../../domain/library_filter.dart';
@@ -20,6 +22,9 @@ class LibraryScreen extends StatefulWidget {
     required this.onOpenText,
     required this.onOpenProgress,
     required this.onOpenSupport,
+    this.greetingName,
+    this.clock = DateTime.now,
+    this.routeObserver,
     super.key,
   });
 
@@ -28,6 +33,9 @@ class LibraryScreen extends StatefulWidget {
   final ValueChanged<LibraryText> onOpenText;
   final VoidCallback onOpenProgress;
   final VoidCallback onOpenSupport;
+  final ValueListenable<String?>? greetingName;
+  final DateTime Function() clock;
+  final RouteObserver<PageRoute<dynamic>>? routeObserver;
 
   @override
   State<LibraryScreen> createState() => _LibraryScreenState();
@@ -116,10 +124,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             AppSpacing.marginPhone,
             0,
           ),
-          child: LibraryHeader(
-            onOpenProgress: widget.onOpenProgress,
-            onOpenSupport: widget.onOpenSupport,
-          ),
+          child: _header(),
         ),
         if (viewModel.status == LibraryStatus.ready) ...[
           Padding(
@@ -143,6 +148,28 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
         ],
       ],
+    );
+  }
+
+  Widget _header() {
+    final nameViewModel = widget.greetingName;
+    if (nameViewModel == null) {
+      return LibraryHeader(
+        onOpenProgress: widget.onOpenProgress,
+        onOpenSupport: widget.onOpenSupport,
+        clock: widget.clock,
+        routeObserver: widget.routeObserver,
+      );
+    }
+    return ListenableBuilder(
+      listenable: nameViewModel,
+      builder: (context, _) => LibraryHeader(
+        onOpenProgress: widget.onOpenProgress,
+        onOpenSupport: widget.onOpenSupport,
+        greetingName: nameViewModel.value,
+        clock: widget.clock,
+        routeObserver: widget.routeObserver,
+      ),
     );
   }
 
