@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/design/calm_visual.dart';
 import '../../../core/design/palette.dart';
 import '../../../core/design/radius.dart';
+import '../../../core/design/reader_layout.dart';
 import '../../../core/design/spacing.dart';
+import '../../../core/design/text_scale.dart';
 import '../../../core/design/typography.dart';
 import '../../library/domain/reading_progress.dart';
 import '../../settings/domain/reading_preferences.dart';
@@ -83,7 +85,7 @@ class _ConfigureReadingScreenState extends State<ConfigureReadingScreen> {
           ),
           child: Text('← Voltar', style: interfaceStyle(palette)),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.grid),
         Expanded(
           child: Semantics(
             header: true,
@@ -126,13 +128,13 @@ class _ConfigureReadingScreenState extends State<ConfigureReadingScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _topBar(context),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.cardPadding),
           const ErrorMessageBox(
             message:
                 'Não foi possível abrir este texto. '
                 'Ele continua na sua biblioteca.',
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.cardPadding),
           PrimaryReaderButton(
             label: 'Voltar para a biblioteca',
             onPressed: () => Navigator.of(context).pop(),
@@ -150,14 +152,19 @@ class _ConfigureReadingScreenState extends State<ConfigureReadingScreen> {
       children: [
         Expanded(
           child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(margin, 0, margin, 24),
+            padding: EdgeInsets.fromLTRB(
+              margin,
+              0,
+              margin,
+              AppSpacing.betweenSections,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _topBar(context),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.cardPadding),
                 _TextCard(text: viewModel.text!),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.cardPadding),
                 ReaderChipGroup<int>(
                   label: 'Duração',
                   options: const [
@@ -168,7 +175,7 @@ class _ConfigureReadingScreenState extends State<ConfigureReadingScreen> {
                   selected: viewModel.preferences.durationMinutes,
                   onSelected: viewModel.selectDuration,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.cardPadding),
                 ReaderChipGroup<ReadingFont>(
                   label: 'Fonte',
                   options: const [
@@ -178,9 +185,9 @@ class _ConfigureReadingScreenState extends State<ConfigureReadingScreen> {
                   selected: viewModel.preferences.font,
                   onSelected: viewModel.selectFont,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.cardPadding),
                 _SizeGroup(viewModel: viewModel),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.cardPadding),
                 ReaderChipGroup<ReadingSpacing>(
                   label: 'Espaçamento',
                   options: const [
@@ -190,7 +197,7 @@ class _ConfigureReadingScreenState extends State<ConfigureReadingScreen> {
                   selected: viewModel.preferences.spacing,
                   onSelected: viewModel.selectSpacing,
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.betweenSections),
                 ReaderSwitchRow(
                   label: 'Ler em voz alta',
                   // Sem voz no aparelho o interruptor aparece desligado
@@ -203,14 +210,14 @@ class _ConfigureReadingScreenState extends State<ConfigureReadingScreen> {
                       : null,
                 ),
                 if (!viewModel.voiceAvailable) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: AppSpacing.betweenCards),
                   const CalmMessageBox(
                     message:
                         'A voz do aparelho não está disponível. '
                         'Você pode ler sem voz.',
                   ),
                 ],
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.cardPadding),
                 ReaderChipGroup<double>(
                   label: 'Velocidade',
                   options: const [
@@ -224,14 +231,14 @@ class _ConfigureReadingScreenState extends State<ConfigureReadingScreen> {
                   chipHeight: AppSpacing.minTouchTarget,
                   twoByTwo: true,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.cardPadding),
                 ReaderSwitchRow(
                   label: 'Mostrar só um parágrafo por vez.',
                   value: viewModel.preferences.focusMode,
                   onChanged: viewModel.setFocusMode,
                 ),
                 if (viewModel.hasSavedPreferences) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.grid),
                   TextButton(
                     onPressed: () {
                       viewModel.applySavedPreferences();
@@ -260,7 +267,12 @@ class _ConfigureReadingScreenState extends State<ConfigureReadingScreen> {
         ),
         Container(
           color: palette.bg,
-          padding: EdgeInsets.fromLTRB(margin, 8, margin, 16),
+          padding: EdgeInsets.fromLTRB(
+            margin,
+            AppSpacing.grid,
+            margin,
+            AppSpacing.cardPadding,
+          ),
           child: PrimaryReaderButton(
             label: 'Começar a ler',
             onPressed: () async {
@@ -286,7 +298,7 @@ class _TextCard extends StatelessWidget {
     final palette = AppPalette.of(context);
     final progress = text.progress;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.cardPadding),
       decoration: BoxDecoration(
         color: palette.surface,
         border: Border.all(color: palette.border),
@@ -297,17 +309,17 @@ class _TextCard extends StatelessWidget {
         children: [
           ExcludeSemantics(
             child: Container(
-              width: 56,
-              height: 72,
+              width: ReaderLayout.textPanelWidth,
+              height: ReaderLayout.textPanelHeight,
               decoration: BoxDecoration(
                 color: palette.surface2,
                 borderRadius: BorderRadius.circular(AppRadius.panel),
               ),
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(AppSpacing.grid),
               child: const CalmVisual(kind: CalmVisualKind.book),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: AppSpacing.cardPadding),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,7 +328,7 @@ class _TextCard extends StatelessWidget {
                   text.title,
                   style: AppTextStyles.cardTitle.copyWith(color: palette.text),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: ReaderLayout.titleGap),
                 Semantics(
                   label: configureSemanticPhrase(text),
                   child: ExcludeSemantics(
@@ -327,11 +339,11 @@ class _TextCard extends StatelessWidget {
                   ),
                 ),
                 if (progress.showBar) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpacing.grid),
                   ReaderProgressBar(
                     fraction: progress.fraction,
-                    height: 8,
-                    minimumFill: 12,
+                    height: AppSpacing.grid,
+                    minimumFill: AppSpacing.betweenCards,
                     capBeforeFull:
                         progress.state == ReadingProgressState.inProgress,
                   ),
@@ -354,10 +366,10 @@ class _SizeGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final preferences = viewModel.preferences;
-    final largeText = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
+    final largeText = AppTextScale.isLarge(context);
     final preview = Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpacing.betweenCards),
       decoration: BoxDecoration(
         color: palette.surface,
         border: Border.all(color: palette.border),
@@ -398,14 +410,14 @@ class _SizeGroup extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.grid),
         if (largeText) ...[
           preview,
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.betweenCards),
           Row(
             children: [
               Expanded(child: decrease),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.betweenCards),
               Expanded(child: increase),
             ],
           ),
@@ -414,9 +426,9 @@ class _SizeGroup extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               decrease,
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.betweenCards),
               Expanded(child: preview),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.betweenCards),
               increase,
             ],
           ),
@@ -441,32 +453,26 @@ class _SizeButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    return Semantics(
-      button: true,
+    return SemanticReaderButton(
+      semanticLabel: semanticLabel,
       enabled: enabled,
-      label: semanticLabel,
-      onTap: enabled ? onPressed : null,
-      child: ExcludeSemantics(
-        child: ElevatedButton(
-          onPressed: enabled ? onPressed : null,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: palette.surface2,
-            foregroundColor: enabled ? palette.text : palette.textMuted,
-            disabledBackgroundColor: palette.surface2,
-            disabledForegroundColor: palette.textMuted,
-            elevation: 0,
-            minimumSize: const Size(
-              AppSpacing.primaryButtonMinHeight,
-              AppSpacing.primaryButtonMinHeight,
-            ),
-            padding: EdgeInsets.zero,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.button),
-            ),
-          ),
-          child: Text(label, style: AppTextStyles.button),
+      onPressed: onPressed,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: palette.surface2,
+        foregroundColor: enabled ? palette.text : palette.textMuted,
+        disabledBackgroundColor: palette.surface2,
+        disabledForegroundColor: palette.textMuted,
+        elevation: 0,
+        minimumSize: const Size(
+          AppSpacing.primaryButtonMinHeight,
+          AppSpacing.primaryButtonMinHeight,
+        ),
+        padding: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.button),
         ),
       ),
+      child: Text(label, style: AppTextStyles.button),
     );
   }
 }

@@ -233,6 +233,26 @@ void main() {
       );
     });
 
+    testWidgets('botão central fala o trecho atual e pausa', (tester) async {
+      final speech = FakeSpeechEngine();
+      await tester.pumpWidget(_app(_session(speech: speech)));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.bySemanticsLabel('Ouvir'));
+      await tester.pumpAndSettle();
+      expect(
+        speech.spoken.single.text,
+        'Primeiro trecho com algumas palavras.',
+      );
+      expect(speech.spoken.single.baseOffset, 0);
+      expect(find.bySemanticsLabel('Pausar a voz'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Pausar a voz'));
+      await tester.pumpAndSettle();
+      expect(speech.stops, 1);
+      expect(find.bySemanticsLabel('Ouvir'), findsOneWidget);
+    });
+
     testWidgets('sem voz: botão central calmo e avanço por trecho', (
       tester,
     ) async {

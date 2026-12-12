@@ -5,6 +5,7 @@ import '../../../../core/design/colors.dart';
 import '../../../../core/design/palette.dart';
 import '../../../../core/design/radius.dart';
 import '../../../../core/design/spacing.dart';
+import '../../../../core/design/text_scale.dart';
 import '../../../../core/design/typography.dart';
 
 double readerMargin(BuildContext context) {
@@ -96,6 +97,42 @@ class SecondaryReaderButton extends StatelessWidget {
   }
 }
 
+/// Botão com nó semântico próprio: o leitor de tela anuncia rótulo e
+/// estado, e o filho visual não duplica o texto.
+class SemanticReaderButton extends StatelessWidget {
+  const SemanticReaderButton({
+    required this.semanticLabel,
+    required this.enabled,
+    required this.onPressed,
+    required this.style,
+    required this.child,
+    super.key,
+  });
+
+  final String semanticLabel;
+  final bool enabled;
+  final VoidCallback onPressed;
+  final ButtonStyle style;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: semanticLabel,
+      onTap: enabled ? onPressed : null,
+      child: ExcludeSemantics(
+        child: ElevatedButton(
+          onPressed: enabled ? onPressed : null,
+          style: style,
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
 /// Caixa calma dentro do fluxo: nunca modal, nunca alerta vermelho.
 class CalmMessageBox extends StatelessWidget {
   const CalmMessageBox({required this.message, this.action, super.key});
@@ -110,7 +147,7 @@ class CalmMessageBox extends StatelessWidget {
       liveRegion: true,
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.cardPadding),
         decoration: BoxDecoration(
           color: palette.surface2,
           border: Border.all(color: palette.border),
@@ -120,7 +157,10 @@ class CalmMessageBox extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(message, style: interfaceStyle(palette)),
-            if (action != null) ...[const SizedBox(height: 8), action!],
+            if (action != null) ...[
+              const SizedBox(height: AppSpacing.grid),
+              action!,
+            ],
           ],
         ),
       ),
@@ -138,7 +178,7 @@ class ErrorMessageBox extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.cardPadding),
       decoration: BoxDecoration(
         color: dark ? AppColorsDark.errorBg : AppColors.errorBg,
         borderRadius: BorderRadius.circular(AppRadius.panel),
@@ -178,8 +218,8 @@ class ReaderProgressBar extends StatelessWidget {
           final total = constraints.maxWidth;
           var fill = total * fraction.clamp(0.0, 1.0).toDouble();
           if (fraction > 0 && fill < minimumFill) fill = minimumFill;
-          if (capBeforeFull && fraction < 1 && fill > total - 8) {
-            fill = total - 8;
+          if (capBeforeFull && fraction < 1 && fill > total - AppSpacing.grid) {
+            fill = total - AppSpacing.grid;
           }
           return Container(
             height: height,
@@ -233,8 +273,7 @@ class ReaderChipGroup<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final textScaler = MediaQuery.textScalerOf(context);
-    final largeText = textScaler.scale(1) >= 1.6;
+    final largeText = AppTextScale.isLarge(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -246,7 +285,7 @@ class ReaderChipGroup<T> extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.grid),
         if (twoByTwo && largeText)
           _grid(context)
         else if (largeText && options.length > 2)
@@ -255,7 +294,7 @@ class ReaderChipGroup<T> extends StatelessWidget {
           Row(
             children: [
               for (var index = 0; index < options.length; index++) ...[
-                if (index > 0) const SizedBox(width: 8),
+                if (index > 0) const SizedBox(width: AppSpacing.grid),
                 Expanded(child: _chip(context, options[index])),
               ],
             ],
@@ -268,11 +307,11 @@ class ReaderChipGroup<T> extends StatelessWidget {
     return Column(
       children: [
         for (var row = 0; row < options.length; row += 2) ...[
-          if (row > 0) const SizedBox(height: 8),
+          if (row > 0) const SizedBox(height: AppSpacing.grid),
           Row(
             children: [
               Expanded(child: _chip(context, options[row])),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.grid),
               Expanded(
                 child: row + 1 < options.length
                     ? _chip(context, options[row + 1])
@@ -290,7 +329,7 @@ class ReaderChipGroup<T> extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var index = 0; index < options.length; index++) ...[
-          if (index > 0) const SizedBox(height: 8),
+          if (index > 0) const SizedBox(height: AppSpacing.grid),
           _chip(context, options[index]),
         ],
       ],
@@ -313,7 +352,10 @@ class ReaderChipGroup<T> extends StatelessWidget {
             foregroundColor: isSelected ? palette.primaryText : palette.text,
             elevation: 0,
             minimumSize: Size.fromHeight(chipHeight),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.grid,
+              vertical: AppSpacing.grid,
+            ),
             shape: const StadiumBorder(),
             side: BorderSide(
               color: isSelected ? palette.primary : palette.border,
@@ -356,7 +398,7 @@ class ReaderSwitchRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(child: Text(label, style: interfaceStyle(palette))),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.betweenCards),
           Switch(
             value: value,
             onChanged: onChanged,

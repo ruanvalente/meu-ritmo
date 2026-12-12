@@ -7,6 +7,7 @@ class AppSpacing {
   static const double marginTablet = 24;
   static const double betweenSections = 24;
   static const double betweenCards = 12;
+  static const double cardPadding = 16;
   static const double minTouchTarget = 48;
   static const double primaryButtonMinHeight = 56;
   static const double iconArea = 48;
