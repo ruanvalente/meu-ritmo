@@ -39,6 +39,8 @@ void main() {
       for (final color in <Color>[
         AppColorsDark.bg,
         AppColorsDark.surface,
+        AppColorsDark.surface2,
+        AppColorsDark.border,
         AppColorsDark.text,
         AppColorsDark.textMuted,
         AppColorsDark.primary,
@@ -49,6 +51,12 @@ void main() {
       ]) {
         expect(color.a, 1.0);
       }
+    });
+
+    test('border-dark é alias de surface-2-dark (DESIGN.md §3.2)', () {
+      expect(AppColorsDark.border, AppColorsDark.surface2);
+      expect(AppColorsDark.surface2, isNot(AppColorsDark.bg));
+      expect(AppColorsDark.surface2, isNot(AppColorsDark.surface));
     });
 
     test('modo claro e escuro usam fundos diferentes', () {
@@ -100,6 +108,8 @@ void main() {
       expect(AppRadius.field, greaterThan(0));
       expect(AppRadius.wordHighlight, greaterThan(0));
       expect(AppRadius.timeBar, greaterThan(0));
+      expect(AppRadius.panel, 12);
+      expect(AppRadius.pill, greaterThan(AppRadius.card));
     });
   });
 }

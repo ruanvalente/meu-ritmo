@@ -4,13 +4,177 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meu_ritmo/src/app/onboarding_screen.dart';
 import 'package:meu_ritmo/src/app/onboarding_view_model.dart';
 import 'package:meu_ritmo/src/app/theme/app_theme.dart';
+import 'package:meu_ritmo/src/core/design/spacing.dart';
 
 import '../fakes/fake_first_run_store.dart';
 
+Widget _buildApp(
+  OnboardingViewModel viewModel, {
+  double textScale = 1,
+  bool disableAnimations = false,
+}) {
+  return MaterialApp(
+    theme: AppTheme.light,
+    builder: (context, child) {
+      return MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(textScale),
+          disableAnimations: disableAnimations,
+        ),
+        child: child!,
+      );
+    },
+    home: OnboardingScreen(viewModel: viewModel),
+  );
+}
+
+Future<void> _advance(WidgetTester tester) async {
+  await tester.tap(find.bySemanticsLabel('Avançar'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  group('Onboarding em 3 passos (DESIGN.md §4.1, G-NI-01)', () {
+    testWidgets('passos com textos exatos, avançar até Começar marca seen', (
+      tester,
+    ) async {
+      final store = FakeFirstRunStore();
+      final viewModel = OnboardingViewModel(store, seen: false);
+      await tester.pumpWidget(_buildApp(viewModel));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Leia no seu ritmo.'), findsOneWidget);
+      expect(
+        find.text(
+          'Escolha um texto e leia por 5, 10 ou 15 minutos, sem pressa.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Passo 1 de 3'), findsOneWidget);
+      expect(find.text('Pular'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      expect(viewModel.seen, isFalse);
+
+      await _advance(tester);
+      expect(find.text('Ouça e acompanhe.'), findsOneWidget);
+      expect(
+        find.text(
+          'A voz lê em português e destaca cada palavra. '
+          'Você pode pausar quando quiser.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Passo 2 de 3'), findsOneWidget);
+      expect(find.text('Pular'), findsOneWidget);
+
+      await _advance(tester);
+      expect(find.text('Tudo grátis, sem conta.'), findsOneWidget);
+      expect(
+        find.text(
+          'Sem assinatura e sem anúncio. Apoiar é opcional, '
+          'e nada muda se você não apoiar.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Passo 3 de 3'), findsOneWidget);
+      expect(find.text('Pular'), findsOneWidget);
+      expect(find.text('Começar'), findsOneWidget);
+
+      await tester.tap(find.text('Começar'));
+      await tester.pumpAndSettle();
+
+      expect(viewModel.seen, isTrue);
+      expect(store.seen, isTrue);
+    });
+
+    for (var step = 0; step < 3; step++) {
+      testWidgets('Pular no passo ${step + 1} marca seen direto', (
+        tester,
+      ) async {
+        final store = FakeFirstRunStore();
+        final viewModel = OnboardingViewModel(store, seen: false);
+        await tester.pumpWidget(_buildApp(viewModel));
+        await tester.pumpAndSettle();
+
+        for (var index = 0; index < step; index++) {
+          await _advance(tester);
+        }
+        await tester.tap(find.text('Pular'));
+        await tester.pumpAndSettle();
+
+        expect(viewModel.seen, isTrue);
+        expect(store.seen, isTrue);
+      });
+    }
+
+    testWidgets('falha de escrita da flag não bloqueia a entrada', (
+      tester,
+    ) async {
+      final viewModel = OnboardingViewModel(
+        FailingWriteFirstRunStore(),
+        seen: false,
+      );
+      await tester.pumpWidget(_buildApp(viewModel));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Pular'));
+      await tester.pumpAndSettle();
+
+      expect(viewModel.seen, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('alvos: Pular ≥ 48, avançar 56×56, Começar ≥ 56 de altura', (
+      tester,
+    ) async {
+      final viewModel = OnboardingViewModel(FakeFirstRunStore(), seen: false);
+      await tester.pumpWidget(_buildApp(viewModel));
+      await tester.pumpAndSettle();
+
+      final skip = tester.getSize(find.widgetWithText(TextButton, 'Pular'));
+      expect(skip.width, greaterThanOrEqualTo(AppSpacing.minTouchTarget));
+      expect(skip.height, greaterThanOrEqualTo(AppSpacing.minTouchTarget));
+
+      final advance = tester.getSize(
+        find.ancestor(
+          of: find.byIcon(Icons.arrow_forward),
+          matching: find.byType(ElevatedButton),
+        ),
+      );
+      expect(advance.width, AppSpacing.primaryButtonMinHeight);
+      expect(advance.height, AppSpacing.primaryButtonMinHeight);
+
+      await _advance(tester);
+      await _advance(tester);
+      final start = tester.getSize(
+        find.widgetWithText(ElevatedButton, 'Começar'),
+      );
+      expect(start.height, greaterThanOrEqualTo(56));
+      final labelCenter = tester.getCenter(find.text('Começar'));
+      final buttonCenter = tester.getCenter(
+        find.widgetWithText(ElevatedButton, 'Começar'),
+      );
+      expect((labelCenter.dy - buttonCenter.dy).abs(), lessThanOrEqualTo(1));
+    });
+
+    testWidgets('reduced motion: troca de passo sem animação pendente', (
+      tester,
+    ) async {
+      final viewModel = OnboardingViewModel(FakeFirstRunStore(), seen: false);
+      await tester.pumpWidget(_buildApp(viewModel, disableAnimations: true));
+      await tester.pump();
+
+      await tester.tap(find.bySemanticsLabel('Avançar'));
+      await tester.pump();
+
+      expect(find.text('Ouça e acompanhe.'), findsOneWidget);
+      expect(find.text('Leia no seu ritmo.'), findsNothing);
+    });
+  });
+
   group('Onboarding rolável (DESIGN.md §6, UX-18)', () {
     testWidgets(
-      'paisagem com texto a 200%: rola e o botão Começar é alcançável',
+      'paisagem com texto a 200%: rola e os controles são alcançáveis',
       (tester) async {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -18,22 +182,16 @@ void main() {
         tester.view.devicePixelRatio = 1;
 
         final viewModel = OnboardingViewModel(FakeFirstRunStore(), seen: false);
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.light,
-            builder: (context, child) {
-              return MediaQuery(
-                data: MediaQuery.of(context)
-                    .copyWith(textScaler: const TextScaler.linear(2)),
-                child: child!,
-              );
-            },
-            home: OnboardingScreen(viewModel: viewModel),
-          ),
-        );
+        await tester.pumpWidget(_buildApp(viewModel, textScale: 2));
         await tester.pumpAndSettle();
 
-        await tester.scrollUntilVisible(find.text('Começar'), 100);
+        expect(find.text('Pular'), findsOneWidget);
+        expect(find.bySemanticsLabel('Avançar'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await _advance(tester);
+        await _advance(tester);
+        expect(find.text('Começar'), findsOneWidget);
         await tester.tap(find.text('Começar'));
         await tester.pumpAndSettle();
 
@@ -41,5 +199,22 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+  });
+
+  testWidgets('360 dp a 200% no passo 3 sem transbordar', (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+
+    final viewModel = OnboardingViewModel(FakeFirstRunStore(), seen: false);
+    await tester.pumpWidget(_buildApp(viewModel, textScale: 2));
+    await tester.pumpAndSettle();
+    await _advance(tester);
+    await _advance(tester);
+
+    expect(find.text('Começar'), findsOneWidget);
+    expect(find.text('Pular'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

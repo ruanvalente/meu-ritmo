@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:meu_ritmo/src/features/library/domain/library_filter.dart';
 import 'package:meu_ritmo/src/features/library/viewmodels/library_view_model.dart';
 
 import '../../fakes/fake_text_repository.dart';
@@ -131,6 +132,112 @@ void main() {
       viewModel.expandMyTexts();
 
       expect(notifications, 0);
+    });
+  });
+
+  group('busca local e chips (G-NI-03/G-NI-04)', () {
+    Future<LibraryViewModel> loadedViewModel() async {
+      final viewModel = LibraryViewModel(
+        FakeTextRepository(
+          snapshot: librarySnapshot(
+            myTexts: [
+              libraryText(id: 'meu-1', titulo: 'O pão na cozinha'),
+              libraryText(id: 'meu-2', titulo: 'Meu diário'),
+              libraryText(id: 'meu-3', titulo: 'Pão de queijo'),
+              libraryText(id: 'meu-4', titulo: 'Pão caseiro'),
+              libraryText(id: 'meu-5', titulo: 'Pão integral'),
+            ],
+            readyTexts: [
+              libraryText(id: 'pronto-1', titulo: 'A Cigarra e a Formiga'),
+              libraryText(id: 'pronto-2', titulo: 'A Tartaruga'),
+            ],
+            continueText: libraryText(
+              id: 'continuar',
+              titulo: 'A Cigarra e a Formiga',
+              percentual: 45,
+              minutosRestantes: 8,
+            ),
+          ),
+        ),
+      );
+      await viewModel.load();
+      return viewModel;
+    }
+
+    test('busca filtra as três prateleiras, sem acento nem caixa', () async {
+      final viewModel = await loadedViewModel();
+
+      viewModel.setSearchQuery('PAO');
+      expect(viewModel.filteredMyTexts, hasLength(4));
+      expect(viewModel.filteredReadyTexts, isEmpty);
+      expect(viewModel.filteredContinueText, isNull);
+
+      viewModel.setSearchQuery('cigarra');
+      expect(viewModel.filteredReadyTexts, hasLength(1));
+      expect(viewModel.filteredContinueText?.id, 'continuar');
+      expect(viewModel.hasNoSearchResults, isFalse);
+    });
+
+    test('com busca, o teto de expansão não esconde resultado', () async {
+      final viewModel = await loadedViewModel();
+      expect(viewModel.visibleMyTexts, hasLength(3));
+
+      viewModel.setSearchQuery('pão');
+      expect(viewModel.visibleMyTexts, hasLength(4));
+
+      viewModel.clearSearch();
+      expect(viewModel.visibleMyTexts, hasLength(3));
+      expect(viewModel.searchQuery, '');
+    });
+
+    test('limpar restaura a expansão anterior', () async {
+      final viewModel = await loadedViewModel();
+      viewModel.expandMyTexts();
+      viewModel.setSearchQuery('diário');
+      expect(viewModel.visibleMyTexts, hasLength(1));
+
+      viewModel.clearSearch();
+      expect(viewModel.showAllMyTexts, isTrue);
+      expect(viewModel.visibleMyTexts, hasLength(5));
+    });
+
+    test('busca e chip combinam; nada encontrado é dentro do chip', () async {
+      final viewModel = await loadedViewModel();
+
+      viewModel.selectFilter(LibraryFilter.myTexts);
+      viewModel.setSearchQuery('cigarra');
+      expect(viewModel.hasNoSearchResults, isTrue);
+
+      viewModel.selectFilter(LibraryFilter.all);
+      expect(viewModel.hasNoSearchResults, isFalse);
+
+      viewModel.setSearchQuery('inexistente');
+      expect(viewModel.hasNoSearchResults, isTrue);
+    });
+
+    test('load limpa busca e volta o chip para Todos', () async {
+      final viewModel = await loadedViewModel();
+      viewModel.selectFilter(LibraryFilter.readyTexts);
+      viewModel.setSearchQuery('cigarra');
+
+      await viewModel.load();
+
+      expect(viewModel.searchQuery, '');
+      expect(viewModel.filter, LibraryFilter.all);
+      expect(viewModel.visibleReadyTexts, hasLength(2));
+    });
+
+    test('mesma busca ou mesmo chip não notifica de novo', () async {
+      final viewModel = await loadedViewModel();
+      var notifications = 0;
+      viewModel.addListener(() => notifications++);
+
+      viewModel.setSearchQuery('pão');
+      viewModel.setSearchQuery('pão');
+      viewModel.selectFilter(LibraryFilter.myTexts);
+      viewModel.selectFilter(LibraryFilter.myTexts);
+
+      expect(notifications, 2);
     });
   });
 }

@@ -38,7 +38,7 @@ void main() {
       isSemantics(isHeader: true, label: 'Olá'),
     );
     expect(
-      tester.getSemantics(find.text('Textos prontos')),
+      tester.getSemantics(find.text('Textos prontos').last),
       isSemantics(isHeader: true, label: 'Textos prontos'),
     );
     expect(
@@ -52,6 +52,14 @@ void main() {
     expect(
       tester.getSemantics(find.widgetWithText(TextButton, 'Pronto 0')),
       isSemantics(isButton: true),
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Todos')),
+      isSemantics(isButton: true, isSelected: true, label: 'Todos'),
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Meus textos').first),
+      isSemantics(isButton: true, isSelected: false, label: 'Meus textos'),
     );
 
     handle.dispose();
@@ -105,5 +113,42 @@ void main() {
       await tester.tap(button);
     }
     expect(opened, ['Progresso', 'Apoie']);
+  });
+
+  testWidgets('360 dp a 200% e modo escuro sem transbordar', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final viewModel = LibraryViewModel(
+      FakeTextRepository(
+        snapshot: librarySnapshot(
+          myTexts: myFixtures(5),
+          readyTexts: readyFixtures(10),
+        ),
+      ),
+    );
+    addTearDown(viewModel.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: LibraryScreen(
+          viewModel: viewModel,
+          onNewText: () {},
+          onOpenText: (_) {},
+          onOpenProgress: () {},
+          onOpenSupport: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
   });
 }

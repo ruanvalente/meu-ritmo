@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/button_styles.dart';
+import '../../../../core/design/palette.dart';
 import '../../../../core/design/spacing.dart';
 
 /// Topo fixo da Home/Biblioteca: ações com ícone e rótulo visível, e a
-/// saudação neutra sem nome.
+/// saudação neutra sem nome (DESIGN.md §4.2, G-NI-02).
 class LibraryHeader extends StatelessWidget {
   const LibraryHeader({
     required this.onOpenProgress,
@@ -18,6 +19,7 @@ class LibraryHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -44,7 +46,14 @@ class LibraryHeader extends StatelessWidget {
         ),
         Semantics(
           header: true,
-          child: Text('Olá', style: theme.textTheme.titleLarge),
+          child: Text(
+            'Olá',
+            style: theme.textTheme.titleLarge?.copyWith(color: palette.text),
+          ),
+        ),
+        Text(
+          'O que você quer ler hoje?',
+          style: theme.textTheme.bodySmall?.copyWith(color: palette.textMuted),
         ),
       ],
     );

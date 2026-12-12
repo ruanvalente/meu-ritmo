@@ -326,7 +326,7 @@ void main() {
     });
 
     test(
-      'Continuar de onde parei usa a última leitura não terminada',
+      'Continuar lendo usa a última leitura não terminada',
       () async {
         final repository = buildRepository(
           FakeReadyTextsSource(_approvedTexts()),
@@ -358,7 +358,7 @@ void main() {
       },
     );
 
-    test('texto terminado não aparece em Continuar de onde parei', () async {
+    test('texto terminado não aparece em Continuar lendo', () async {
       final repository = buildRepository(
         FakeReadyTextsSource(_approvedTexts()),
       );

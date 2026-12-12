@@ -29,6 +29,18 @@ void main() {
     await tester.pumpWidget(_buildApp());
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('Pronto 0'),
+      100,
+      scrollable: find
+          .byWidgetPredicate(
+            (widget) =>
+                widget is Scrollable &&
+                widget.axisDirection == AxisDirection.down,
+          )
+          .last,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Pronto 0'));
     await tester.pumpAndSettle();
 
@@ -85,6 +97,18 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('Pronto 0'),
+      100,
+      scrollable: find
+          .byWidgetPredicate(
+            (widget) =>
+                widget is Scrollable &&
+                widget.axisDirection == AxisDirection.down,
+          )
+          .last,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Pronto 0'));
     await tester.pump();
     final placeholder = find.text(

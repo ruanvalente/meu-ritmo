@@ -49,4 +49,58 @@ void main() {
       );
     });
   });
+
+  group('contraste das telas refeitas (AC-12, claro e escuro)', () {
+    final pairs = <String, (Color, Color)>{
+      'claro text/bg': (AppColors.text, AppColors.bg),
+      'claro text/surface': (AppColors.text, AppColors.surface),
+      'claro text/surface-2 (chip)': (AppColors.text, AppColors.surface2),
+      'claro text-muted/bg (pergunta)': (AppColors.textMuted, AppColors.bg),
+      'claro text-muted/surface (placeholder/cartão)': (
+        AppColors.textMuted,
+        AppColors.surface,
+      ),
+      'claro text-muted/surface-2': (AppColors.textMuted, AppColors.surface2),
+      'claro primary-text/primary (chip/botão)': (
+        AppColors.primaryText,
+        AppColors.primary,
+      ),
+      'claro error-text/error-bg': (AppColors.errorText, AppColors.errorBg),
+      'escuro text/bg': (AppColorsDark.text, AppColorsDark.bg),
+      'escuro text/surface': (AppColorsDark.text, AppColorsDark.surface),
+      'escuro text/surface-2 (chip)': (
+        AppColorsDark.text,
+        AppColorsDark.surface2,
+      ),
+      'escuro text-muted/bg (pergunta)': (
+        AppColorsDark.textMuted,
+        AppColorsDark.bg,
+      ),
+      'escuro text-muted/surface (placeholder/cartão)': (
+        AppColorsDark.textMuted,
+        AppColorsDark.surface,
+      ),
+      'escuro text-muted/surface-2': (
+        AppColorsDark.textMuted,
+        AppColorsDark.surface2,
+      ),
+      'escuro primary-text/primary (chip/botão)': (
+        AppColorsDark.primaryText,
+        AppColorsDark.primary,
+      ),
+      'escuro error-text/error-bg': (
+        AppColorsDark.errorText,
+        AppColorsDark.errorBg,
+      ),
+    };
+
+    for (final entry in pairs.entries) {
+      test('${entry.key} ≥ 4,5:1', () {
+        expect(
+          _contrast(entry.value.$1, entry.value.$2),
+          greaterThanOrEqualTo(minContrast),
+        );
+      });
+    }
+  });
 }

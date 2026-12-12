@@ -85,7 +85,7 @@ Qualquer texto do app, do site ou da loja que sugira diagnóstico, tratamento, c
 
 | ID | Funcionalidade | Regra mínima |
 |---|---|---|
-| F-01 | Biblioteca | Lista de textos importados + 10 textos prontos curtos em pt-BR, de níveis diferentes. |
+| F-01 | Biblioteca | Textos importados + 10 textos prontos curtos em pt-BR, de níveis diferentes, organizados em prateleiras por situação (Continuar lendo / Meus textos / Textos prontos) com chips de filtro e busca local por título — só nos textos do aparelho, sem histórico, sem sugestões e sem rede (G-NI-03/G-NI-04). Sem categorias temáticas no MVP. |
 | F-02 | Importação | Texto colado, PDF, foto da página com OCR básico do celular. |
 | F-03 | Leitor adaptativo | TTS do sistema em pt-BR, destaque palavra a palavra, velocidade ajustável, fonte para dislexia, espaçamento maior, fundo creme e modo escuro suave. |
 | F-04 | Modo foco | 1 parágrafo visível por vez, resto escurecido — esmaecido, nunca escondido por completo. |
@@ -133,9 +133,9 @@ Jornada fixa, mesma grafia nos 3 arquivos:
 
 **Home/Biblioteca → Importar → Configurar Leitura → Sessão → Compreensão → Pausa → Progresso/Relatório → Apoie**
 
-A primeira abertura mostra ainda a tela **Onboarding** (1 tela, pulável — ver `DESIGN.md`). Não há tela de login no MVP.
+A primeira abertura mostra ainda o **Onboarding** em 3 passos curtos, pulável em qualquer passo (G-NI-01 — ver `DESIGN.md`). A **Splash** é só abertura transitória, fora da jornada e da lista de telas fixas (G-NI-08); não é uma tela fixa do MVP. Não há tela de login no MVP, não há navegação inferior/abas (G-NI-02) e não há tela de visão geral do texto (G-NI-07) — tocar num cartão vai direto para Configurar Leitura.
 
-- **Home/Biblioteca:** a pessoa vê os textos que já tem, continua de onde parou ou escolhe um texto pronto.
+- **Home/Biblioteca:** saudação "Olá" + "O que você quer ler hoje?", busca local por título, chips Todos / Continuar lendo / Meus textos / Textos prontos e prateleiras por situação nessa ordem; a pessoa retoma pela prateleira "Continuar lendo", vê os textos que já tem ou escolhe um texto pronto. Cartões grandes com painel calmo igual para todos, sem capa comercial (G-NI-06). Sem navegação inferior: "Progresso" e "Apoie" discretos no topo e "+ Novo texto" fixo no rodapé (G-NI-02).
 - **Importar:** cola um texto, abre um PDF ou fotografa uma página.
 - **Configurar Leitura:** escolhe duração (5/10/15 min), fonte, tamanho, espaçamento, voz e modo foco — com prévia ao vivo.
 - **Sessão:** lê com destaque palavra a palavra e barra de tempo visível. Sair no meio salva a posição; voltar retoma no mesmo ponto.
@@ -145,6 +145,8 @@ A primeira abertura mostra ainda a tela **Onboarding** (1 tela, pulável — ver
 - **Apoie:** acessível da Home/Biblioteca e do Progresso/Relatório, nunca como pop-up e nunca ao fim de sessão.
 
 Fluxos alternativos: retorno com sessão salva (Home/Biblioteca → continuar → Configurar Leitura → Sessão); texto pronto (pula Importar); leitura sem voz (destaque desligado, avanço por parágrafo via botão); responsável consulta o Progresso/Relatório sem passar pela Sessão. O detalhe de cada tela, com wireframe textual, conteúdo, ações e estados, está em `DESIGN.md`.
+
+**Decisões da nova interface (G-NI-01..09, issue #19, registradas antes da implementação — G-NI-09):** G-NI-01 Onboarding em 3 passos puláveis, sem coleta/cadastro; G-NI-02 sem navegação inferior, jornada linear mantida; G-NI-03 busca local por título como extensão declarada de F-01; G-NI-04 prateleiras e chips por situação, sem categorias temáticas; G-NI-05 ilustrações calmas simples, na paleta atual, decorativas para leitor de tela; G-NI-06 cartões com painel calmo, sem capa comercial; G-NI-07 sem tela de visão geral do texto; G-NI-08 Splash só como abertura transitória registrada, fora da jornada/lista de telas fixas; G-NI-09 estas decisões registradas em `PRODUCT.md`/`DESIGN.md`/`AGENTS.md` antes de implementar. Paleta creme/verde e Atkinson Hyperlegible mantidas.
 
 ## 7. Modelo free + contribuição voluntária
 
@@ -202,7 +204,7 @@ Riscos técnicos (T-01..T-06) estão no plano do Arquiteto e resumidos em `AGENT
 - **D-03 TTS do sistema**, pt-BR, sem servidor de voz. Destaque palavra a palavra é karaokê sincronizado quando o motor expõe fronteira de palavra; sem ela, fallback é avanço por parágrafo, sem travar.
 - **D-04 Importação** de texto colado, PDF e foto com OCR básico on-device. Descartado: OCR em nuvem; OCR "perfeito" (não existe no MVP).
 - **D-05 Firebase só depois do MVP**, só plano gratuito Spark, só conta opcional/backup/sincronização (Firestore; Firebase Auth opcional; Cloud Storage só se aplicável). Fora do MVP.
-- **D-06 Sem login obrigatório**, sem coleta antes da primeira leitura. Onboarding de 1 tela, pulável, sem nome/idade/diagnóstico/e-mail.
+- **D-06 Sem login obrigatório**, sem coleta antes da primeira leitura. Onboarding em 3 passos curtos, pulável em qualquer passo, só na primeira abertura, sem nome/idade/diagnóstico/e-mail, sem cadastro e sem tutorial obrigatório (G-NI-01; reescrita na issue #19 — mudam só os passos, as travas ficam).
 - **D-07 Resumo por extração, sem IA no MVP** (2 a 3 linhas das primeiras frases do bloco; sem resumo pronto, só a pergunta, sem inventar texto).
 - **D-08 Sem pagamento/assinatura no MVP.** Contribuição voluntária fora do app (Pix/Apoia.se, valor livre, pagamento único, sem SDK, sem paywall, sem desbloqueio).
 - **D-09 Sem ads, sem venda de dados, sem analytics de terceiros no MVP.** Sem SDK de ads/analytics.
@@ -292,7 +294,7 @@ A landing page é a primeira impressão do app: um lugar calmo onde quem nunca o
 - **C-P2-02 — 5ª limitação na página.** Resolvido pela correção UX-P2-F01 (5º item acrescentado à seção 9). Se o Ruan decidir que o resumo não é limitação a comunicar na página, registra-se como exceção explícita na seção 8 — e a Luna não assina sem teste. Decisão do gate.
 - **C-P2-03 — Nomes fixos na página.** Resolvido pela correção UX-P2-F03 (nomes fixos `Home/Biblioteca` e `Progresso/Relatório` na seção 5). Decisão do gate.
 - **C-P2-04 — Modo escuro na página.** Proposta: só modo claro no lançamento (D-P2-06). Se o Ruan quiser modo escuro na página, é adendo posterior com os tokens de `DESIGN.md` §3.2. Decisão do gate.
-- **C-P2-05 — Onboarding e Splash fora da seção 5.** Proposta da Luna: omitir deliberadamente (telas transitórias) e acrescentar 1 linha na seção 5, sem quadro: "Ao abrir pela primeira vez, uma tela só explica o app — sem cadastro." A Splash não é citada. Decisão do gate.
+- **C-P2-05 — Onboarding e Splash fora da seção 5.** Proposta da Luna: omitir deliberadamente (telas transitórias) e acrescentar 1 linha na seção 5, sem quadro: "Ao abrir pela primeira vez, 3 passos curtos explicam o app — sem cadastro." A Splash não é citada na página (G-NI-08). Decisão do gate.
 - **C-P2-06 — "Avise-me quando lançar" × sem coleta de dados.** Proposta: nenhum formulário, nenhum e-mail coletado; se o Ruan quiser um "avise-me", é nova demanda com base LGPD e tratamento definidos. Decisão do gate.
 - **P-01 — 1 linha de dor por público na seção 3.** Decidida pelo Ruan no gate da fase 2 (2026-12-10 15:28 UTC) — aplicada por este adendo; as linhas estão em `factory/PO-P01-ADDENDUM.md` §1. Proposta da pesquisa da Luna (ex.: "Se você larga o PDF no meio, não é falta de esforço."); antes, anotada só na legenda do wireframe da página — agora as 3 linhas estão nos 3 cartões da seção 3.
 - **Outras decisões do gate da fase 2** (`factory/ARCHITECT-PHASE2-PLAN.md` §9): confirmar o host (GitHub Pages ou Cloudflare Pages); subdomínio gratuito ou domínio próprio; publicar nas duas lojas, em uma só, ou em nenhuma neste primeiro lançamento; tipo de conta em cada loja (pessoal ou organização); canal e endereço de contato (L-06); links de apoio entram na página já ou só quando o app for publicado; manter nenhuma medição na página ou autorizar medição sem cookies; URL da política de privacidade das lojas (a própria landing page, seção 8, ou página separada).

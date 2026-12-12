@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'colors.dart';
 import 'library_layout.dart';
+import 'palette.dart';
 import 'radius.dart';
 import 'spacing.dart';
 
@@ -43,11 +44,15 @@ RRect focusRingRRect(Rect componentRect, double radius) {
 /// A pintura fora do layout não altera o tamanho do componente, então focar
 /// não gera salto de layout. O anel é desenhado sobre uma geometria
 /// [focusRingRRect] e pintado por [FocusRingPainter].
-ButtonLayerBuilder focusRingBackgroundBuilder({required double radius}) {
+ButtonLayerBuilder focusRingBackgroundBuilder({
+  required double radius,
+  Alignment alignment = Alignment.center,
+}) {
   return (context, states, child) {
     return _FocusRingBackground(
       showRing: states.contains(WidgetState.focused),
       radius: radius,
+      alignment: alignment,
       color: focusRingColor(Theme.of(context).brightness),
       child: child,
     );
@@ -101,7 +106,117 @@ ButtonStyle libraryCardStyle(ThemeData theme) {
       ),
     ),
     side: WidgetStatePropertyAll<BorderSide?>(restingBorder),
-    backgroundBuilder: focusRingBackgroundBuilder(radius: AppRadius.card),
+    backgroundBuilder: focusRingBackgroundBuilder(
+      radius: AppRadius.card,
+      alignment: Alignment.centerLeft,
+    ),
+  );
+}
+
+/// Estilo do chip de filtro da Home/Biblioteca (DESIGN.md §4.2).
+ButtonStyle libraryChipStyle(ThemeData theme, {required bool selected}) {
+  final palette = AppPalette.forBrightness(theme.brightness);
+  return ButtonStyle(
+    backgroundColor: WidgetStatePropertyAll<Color>(
+      selected ? palette.primary : palette.surface2,
+    ),
+    foregroundColor: WidgetStatePropertyAll<Color>(
+      selected ? palette.primaryText : palette.text,
+    ),
+    alignment: Alignment.center,
+    minimumSize: const WidgetStatePropertyAll<Size>(
+      Size(AppSpacing.minTouchTarget, AppSpacing.minTouchTarget),
+    ),
+    padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
+      EdgeInsets.symmetric(
+        horizontal: AppSpacing.grid * 2,
+        vertical: AppSpacing.grid,
+      ),
+    ),
+    shape: const WidgetStatePropertyAll<OutlinedBorder>(StadiumBorder()),
+    side: WidgetStatePropertyAll<BorderSide?>(
+      BorderSide(
+        color: selected ? palette.primary : palette.border,
+        width: _cardBorderWidth,
+      ),
+    ),
+    backgroundBuilder: focusRingBackgroundBuilder(radius: AppRadius.pill),
+  );
+}
+
+/// Estilo do cartão de prateleira da Home/Biblioteca (DESIGN.md §4.2).
+///
+/// Ao lado de [libraryCardStyle] sem mudar a semântica dele, que a
+/// Importar também usa.
+ButtonStyle libraryShelfCardStyle(ThemeData theme) {
+  final palette = AppPalette.forBrightness(theme.brightness);
+  return ButtonStyle(
+    backgroundColor: WidgetStatePropertyAll<Color>(palette.surface),
+    foregroundColor: WidgetStatePropertyAll<Color>(palette.text),
+    alignment: Alignment.topLeft,
+    minimumSize: const WidgetStatePropertyAll<Size>(
+      Size(0, LibraryLayout.cardMinHeight),
+    ),
+    padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
+      EdgeInsets.all(LibraryLayout.cardPadding),
+    ),
+    shape: WidgetStatePropertyAll<OutlinedBorder>(
+      RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
+    ),
+    side: WidgetStatePropertyAll<BorderSide?>(
+      BorderSide(color: palette.border, width: _cardBorderWidth),
+    ),
+    backgroundBuilder: focusRingBackgroundBuilder(
+      radius: AppRadius.card,
+      alignment: Alignment.topLeft,
+    ),
+  );
+}
+
+/// "Ver todos" / "Ver os N textos": alvo ≥ 48 dp encostado na margem.
+ButtonStyle libraryExpandButtonStyle() {
+  return TextButton.styleFrom(
+    minimumSize: const Size(
+      AppSpacing.minTouchTarget,
+      AppSpacing.minTouchTarget,
+    ),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.grid),
+    backgroundBuilder: focusRingBackgroundBuilder(radius: AppRadius.button),
+  );
+}
+
+/// "Pular" do Onboarding: contraste de interface, alvo ≥ 48×48 dp.
+ButtonStyle onboardingSkipStyle(ThemeData theme) {
+  final palette = AppPalette.forBrightness(theme.brightness);
+  return TextButton.styleFrom(
+    foregroundColor: palette.text,
+    minimumSize: const Size(
+      AppSpacing.minTouchTarget,
+      AppSpacing.minTouchTarget,
+    ),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.grid * 2),
+    backgroundBuilder: focusRingBackgroundBuilder(radius: AppRadius.button),
+  );
+}
+
+/// Avançar (56×56 dp) e "Começar" (pílula larga) do Onboarding.
+ButtonStyle onboardingAdvanceStyle(ThemeData theme, {required bool pill}) {
+  final palette = AppPalette.forBrightness(theme.brightness);
+  final radius = pill ? AppRadius.pill : AppRadius.card;
+  return ElevatedButton.styleFrom(
+    backgroundColor: palette.primary,
+    foregroundColor: palette.primaryText,
+    minimumSize: const Size(
+      AppSpacing.primaryButtonMinHeight,
+      AppSpacing.primaryButtonMinHeight,
+    ),
+    padding: EdgeInsets.symmetric(
+      horizontal: pill ? AppSpacing.betweenSections : 0,
+    ),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+    backgroundBuilder: focusRingBackgroundBuilder(radius: radius),
   );
 }
 
@@ -109,12 +224,14 @@ class _FocusRingBackground extends StatelessWidget {
   const _FocusRingBackground({
     required this.showRing,
     required this.radius,
+    required this.alignment,
     required this.color,
     required this.child,
   });
 
   final bool showRing;
   final double radius;
+  final Alignment alignment;
   final Color color;
   final Widget? child;
 
@@ -122,6 +239,7 @@ class _FocusRingBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(
       clipBehavior: Clip.none,
+      alignment: alignment,
       children: [
         ?child,
         if (showRing)

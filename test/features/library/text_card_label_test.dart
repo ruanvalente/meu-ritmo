@@ -12,7 +12,18 @@ void main() {
           libraryText(percentual: 45, minutosRestantes: 8),
           showProgress: true,
         ),
-        '45% — ~8 min restantes',
+        '45% · ~8 min restantes',
+      );
+    });
+
+    test('compacto do cartão de prateleira omite "restantes"', () {
+      expect(
+        textCardLabel(
+          libraryText(percentual: 65, minutosRestantes: 6),
+          showProgress: true,
+          compact: true,
+        ),
+        '65% · ~6 min',
       );
     });
 

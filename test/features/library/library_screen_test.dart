@@ -83,8 +83,8 @@ void main() {
     await tester.pumpWidget(_buildApp(viewModel, _Callbacks()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Continuar de onde parei'), findsNothing);
-    expect(find.text('Meus textos'), findsOneWidget);
+    expect(find.text('Continuar lendo'), findsOneWidget);
+    expect(find.text('Meus textos'), findsNWidgets(2));
     expect(
       find.text(
         'Você ainda não tem textos. Que tal começar por um texto pronto?',
@@ -202,7 +202,7 @@ void main() {
       find.text('Não consegui abrir sua biblioteca. Tente de novo.'),
       findsNothing,
     );
-    expect(find.text('Textos prontos'), findsOneWidget);
+    expect(find.text('Textos prontos'), findsNWidgets(2));
   });
 
   testWidgets('botões interativos usam o anel de foco sem recorte', (
@@ -281,15 +281,14 @@ void main() {
     await tester.pumpWidget(_buildApp(viewModel, _Callbacks()));
     await tester.pumpAndSettle();
 
-    final scrollable = find.byType(Scrollable);
+    final scrollable = find.byWidgetPredicate(
+      (widget) =>
+          widget is Scrollable && widget.axisDirection == AxisDirection.down,
+    );
     expect(
-      tester.state<ScrollableState>(scrollable).position.maxScrollExtent,
+      tester.state<ScrollableState>(scrollable.last).position.maxScrollExtent,
       greaterThan(0),
     );
-    for (var index = 0; index < 3; index++) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
-    }
 
     final card = find.widgetWithText(TextButton, 'Pronto 0');
     final ring = find.descendant(
@@ -298,10 +297,16 @@ void main() {
         (widget) => widget is CustomPaint && widget.painter is FocusRingPainter,
       ),
     );
+    for (var index = 0; index < 20 && ring.evaluate().isEmpty; index++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+    }
     expect(ring, findsOneWidget);
 
-    final viewport = find.ancestor(of: card, matching: find.byType(Viewport));
-    expect(tester.widget<Viewport>(viewport).clipBehavior, Clip.hardEdge);
+    final viewport = find
+        .ancestor(of: card, matching: find.byType(Viewport))
+        .first;
+    expect(tester.widget<Viewport>(viewport).clipBehavior, Clip.none);
     final viewportBounds = tester.getRect(viewport);
     final ringBounds = tester.getRect(ring);
     expect(ringBounds.left, greaterThanOrEqualTo(viewportBounds.left));
@@ -310,6 +315,7 @@ void main() {
   });
 
   testWidgets('ordem de foco segue a ordem visual', (tester) async {
+    _useTallSurface(tester);
     final viewModel = LibraryViewModel(
       FakeTextRepository(
         snapshot: librarySnapshot(readyTexts: readyFixtures(2)),
@@ -329,5 +335,217 @@ void main() {
     expect(apoie.dy, lessThan(ola.dy));
     expect(ola.dy, lessThan(primeiroCartao.dy));
     expect(primeiroCartao.dy, lessThan(novoTexto.dy));
+  });
+
+  group('Home em formato biblioteca (issue #19)', () {
+    LibraryViewModel richViewModel() {
+      return LibraryViewModel(
+        FakeTextRepository(
+          snapshot: librarySnapshot(
+            myTexts: [
+              libraryText(
+                id: 'meu-1',
+                titulo: 'O pão na cozinha',
+                percentual: 65,
+                minutosRestantes: 6,
+              ),
+              libraryText(id: 'meu-2', titulo: 'Meu diário'),
+            ],
+            readyTexts: [
+              libraryText(id: 'pronto-1', titulo: 'A Cigarra e a Formiga'),
+              libraryText(id: 'pronto-2', titulo: 'A Tartaruga'),
+            ],
+            continueText: libraryText(
+              id: 'continuar',
+              titulo: 'A Cigarra e a Formiga',
+              percentual: 45,
+              minutosRestantes: 8,
+            ),
+          ),
+        ),
+      );
+    }
+
+    testWidgets('saudação, pergunta, busca, chips e sem navegação inferior', (
+      tester,
+    ) async {
+      _useTallSurface(tester);
+      await tester.pumpWidget(_buildApp(richViewModel(), _Callbacks()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Olá'), findsOneWidget);
+      expect(find.text('O que você quer ler hoje?'), findsOneWidget);
+      expect(find.text('Buscar nos meus textos'), findsOneWidget);
+      for (final chip in [
+        'Todos',
+        'Continuar lendo',
+        'Meus textos',
+        'Textos prontos',
+      ]) {
+        expect(find.widgetWithText(TextButton, chip), findsOneWidget);
+      }
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(BottomNavigationBar), findsNothing);
+      expect(find.text('45% · ~8 min restantes'), findsOneWidget);
+      expect(find.text('65% · ~6 min'), findsOneWidget);
+    });
+
+    testWidgets('prateleiras na ordem Continuar, Meus, Prontos', (
+      tester,
+    ) async {
+      _useTallSurface(tester);
+      await tester.pumpWidget(_buildApp(richViewModel(), _Callbacks()));
+      await tester.pumpAndSettle();
+
+      final continuar = tester.getTopLeft(find.text('Continuar lendo').last);
+      final meus = tester.getTopLeft(find.text('Meus textos').last);
+      final prontos = tester.getTopLeft(find.text('Textos prontos').last);
+      expect(continuar.dy, lessThan(meus.dy));
+      expect(meus.dy, lessThan(prontos.dy));
+    });
+
+    testWidgets('busca filtra sem perder foco e limpar restaura', (
+      tester,
+    ) async {
+      _useTallSurface(tester);
+      final viewModel = richViewModel();
+      await tester.pumpWidget(_buildApp(viewModel, _Callbacks()));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'pao');
+      await tester.pumpAndSettle();
+
+      expect(find.text('O pão na cozinha'), findsOneWidget);
+      expect(find.text('A Tartaruga'), findsNothing);
+      expect(viewModel.searchQuery, 'pao');
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.focusNode?.hasFocus, isTrue);
+      expect(field.controller?.text, 'pao');
+
+      await tester.tap(find.byTooltip('Limpar busca'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('A Tartaruga'), findsOneWidget);
+      expect(viewModel.searchQuery, '');
+    });
+
+    testWidgets('busca sem resultado mostra caminho de volta', (tester) async {
+      _useTallSurface(tester);
+      await tester.pumpWidget(_buildApp(richViewModel(), _Callbacks()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(TextButton, 'Meus textos'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'cigarra');
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Não encontrei esse texto. Tente outro nome ou veja os '
+          'textos prontos.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Voltar a Todos'), findsOneWidget);
+
+      await tester.tap(find.text('Voltar a Todos'));
+      await tester.pumpAndSettle();
+      expect(find.text('A Cigarra e a Formiga'), findsWidgets);
+
+      await tester.enterText(find.byType(TextField), 'inexistente');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Limpar busca'));
+      await tester.pumpAndSettle();
+      expect(find.text('O pão na cozinha'), findsOneWidget);
+    });
+
+    testWidgets('chip filtra prateleira e Continuar sem retomada avisa', (
+      tester,
+    ) async {
+      _useTallSurface(tester);
+      final viewModel = LibraryViewModel(
+        FakeTextRepository(
+          snapshot: librarySnapshot(
+            myTexts: myFixtures(1),
+            readyTexts: readyFixtures(1),
+          ),
+        ),
+      );
+      await tester.pumpWidget(_buildApp(viewModel, _Callbacks()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(TextButton, 'Continuar lendo'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Quando você começar um texto, ele aparece aqui para continuar.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Meu 0'), findsNothing);
+
+      await tester.ensureVisible(
+        find.widgetWithText(TextButton, 'Textos prontos'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Textos prontos'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pronto 0'), findsOneWidget);
+      expect(find.text('Meu 0'), findsNothing);
+    });
+
+    testWidgets('geometria: margem 20, primário 56 centrado, chips ≥ 48', (
+      tester,
+    ) async {
+      _useTallSurface(tester);
+      await tester.pumpWidget(_buildApp(richViewModel(), _Callbacks()));
+      await tester.pumpAndSettle();
+
+      final novoTexto = find.widgetWithText(ElevatedButton, '+ Novo texto');
+      expect(tester.getSize(novoTexto).height, 56);
+      expect(tester.getRect(novoTexto).left, AppSpacing.marginPhone);
+      final labelCenter = tester.getCenter(find.text('+ Novo texto'));
+      final buttonCenter = tester.getCenter(novoTexto);
+      expect((labelCenter.dx - buttonCenter.dx).abs(), lessThanOrEqualTo(1));
+      expect((labelCenter.dy - buttonCenter.dy).abs(), lessThanOrEqualTo(1));
+
+      expect(
+        tester.getRect(find.byType(TextField)).left,
+        AppSpacing.marginPhone,
+      );
+      expect(
+        tester.getRect(find.text('Meus textos').last).left,
+        AppSpacing.marginPhone,
+      );
+      final chip = find.widgetWithText(TextButton, 'Todos');
+      expect(tester.getSize(chip).height, greaterThanOrEqualTo(48));
+      expect(tester.getRect(chip).left, AppSpacing.marginPhone);
+    });
+
+    testWidgets('em 360 dp: 2 cartões inteiros e espiada sem texto cortado', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final viewModel = LibraryViewModel(
+        FakeTextRepository(snapshot: librarySnapshot(myTexts: myFixtures(3))),
+      );
+      await tester.pumpWidget(_buildApp(viewModel, _Callbacks()));
+      await tester.pumpAndSettle();
+
+      final first = tester.getRect(find.widgetWithText(TextButton, 'Meu 0'));
+      final second = tester.getRect(find.widgetWithText(TextButton, 'Meu 1'));
+      final third = tester.getRect(find.widgetWithText(TextButton, 'Meu 2'));
+      expect(first.left, AppSpacing.marginPhone);
+      expect(second.right, lessThanOrEqualTo(360));
+      expect(third.left, lessThan(360));
+      expect(third.right, greaterThan(360));
+      expect(
+        tester.getRect(find.text('Meu 2')).left,
+        greaterThanOrEqualTo(360),
+      );
+    });
   });
 }

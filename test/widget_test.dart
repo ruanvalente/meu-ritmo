@@ -33,7 +33,8 @@ void main() {
 
     expect(find.text('Leia no seu ritmo.'), findsOneWidget);
     expect(find.text('Pular'), findsOneWidget);
-    expect(find.text('Começar'), findsOneWidget);
+    expect(find.bySemanticsLabel('Avançar'), findsOneWidget);
+    expect(find.text('Começar'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -42,7 +43,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Olá'), findsOneWidget);
-    expect(find.text('Textos prontos'), findsOneWidget);
+    expect(find.text('Textos prontos'), findsNWidgets(2));
     expect(find.text('Leia no seu ritmo.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -74,6 +75,10 @@ void main() {
     await tester.pumpWidget(_app(seen: false, store: ThrowingFirstRunStore()));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.bySemanticsLabel('Avançar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Avançar'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Começar'));
     await tester.pumpAndSettle();
 
@@ -86,6 +91,10 @@ void main() {
     await tester.pumpWidget(_app(seen: false));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.bySemanticsLabel('Avançar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Avançar'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Começar'));
     await tester.pumpAndSettle();
 
