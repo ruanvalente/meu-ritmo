@@ -9,6 +9,7 @@ import 'package:meu_ritmo/src/core/tts/speech_engine.dart';
 class _FakeFlutterTts extends FlutterTts {
   void Function()? cancelCallback;
   void Function()? completionCallback;
+  void Function(dynamic)? errorCallback;
   Completer<dynamic>? setVoiceGate;
   Completer<dynamic>? speakGate;
   final List<String> spoken = [];
@@ -25,7 +26,8 @@ class _FakeFlutterTts extends FlutterTts {
   void setProgressHandler(void Function(String, int, int, String) callback) {}
 
   @override
-  void setErrorHandler(void Function(dynamic) handler) {}
+  void setErrorHandler(void Function(dynamic) handler) =>
+      errorCallback = handler;
 
   @override
   Future<dynamic> get getVoices async => [
@@ -318,6 +320,90 @@ void main() {
           ),
           isTrue,
         );
+        tts.cancelCallback!();
+        await Future<void>.delayed(Duration.zero);
+
+        expect(events.whereType<SpeechFailed>().single.generation, 2);
+        await subscription.cancel();
+      },
+    );
+
+    test(
+      'conclusão da fala parada não engole o cancelamento genuíno seguinte',
+      () async {
+        final tts = _FakeFlutterTts();
+        final engine = FlutterTtsSpeechEngine(tts: tts);
+        final events = <SpeechEvent>[];
+        final subscription = engine.events.listen(events.add);
+        expect(await engine.probe(), isTrue);
+
+        expect(
+          await engine.speak(
+            text: 'Primeiro.',
+            baseOffset: 0,
+            rate: 1,
+            generation: 1,
+          ),
+          isTrue,
+        );
+        await engine.stop();
+        // O motor reporta a conclusão da fala parada, não o cancelamento.
+        tts.completionCallback!();
+        await Future<void>.delayed(Duration.zero);
+        expect(events, isEmpty);
+
+        expect(
+          await engine.speak(
+            text: 'Segundo.',
+            baseOffset: 0,
+            rate: 1,
+            generation: 2,
+          ),
+          isTrue,
+        );
+        // Cancelamento externo da fala corrente: não é resíduo do stop().
+        tts.cancelCallback!();
+        await Future<void>.delayed(Duration.zero);
+
+        expect(events.whereType<SpeechFailed>().single.generation, 2);
+        await subscription.cancel();
+      },
+    );
+
+    test(
+      'erro da fala parada não engole o cancelamento genuíno seguinte',
+      () async {
+        final tts = _FakeFlutterTts();
+        final engine = FlutterTtsSpeechEngine(tts: tts);
+        final events = <SpeechEvent>[];
+        final subscription = engine.events.listen(events.add);
+        expect(await engine.probe(), isTrue);
+
+        expect(
+          await engine.speak(
+            text: 'Primeiro.',
+            baseOffset: 0,
+            rate: 1,
+            generation: 1,
+          ),
+          isTrue,
+        );
+        await engine.stop();
+        // O motor reporta o erro da fala parada, não o cancelamento.
+        tts.errorCallback!('erro do motor');
+        await Future<void>.delayed(Duration.zero);
+        expect(events, isEmpty);
+
+        expect(
+          await engine.speak(
+            text: 'Segundo.',
+            baseOffset: 0,
+            rate: 1,
+            generation: 2,
+          ),
+          isTrue,
+        );
+        // Cancelamento externo da fala corrente: não é resíduo do stop().
         tts.cancelCallback!();
         await Future<void>.delayed(Duration.zero);
 

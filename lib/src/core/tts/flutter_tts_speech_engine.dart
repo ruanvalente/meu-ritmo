@@ -249,9 +249,22 @@ class FlutterTtsSpeechEngine implements SpeechEngine {
     _events.add(SpeechWordBoundary(_generation, offset + start, offset + end));
   }
 
+  // O motor pode reportar a conclusão ou o erro da fala já parada
+  // em vez do cancelamento: esse reporte quita o cancelamento
+  // esperado, senão o resíduo engoliria o próximo cancelamento
+  // genuíno e a fala seguinte ficaria tocando sem nunca falhar.
+  bool _consumeExpectedCancel() {
+    if (_expectedCancels == 0) return false;
+    _expectedCancels--;
+    return true;
+  }
+
   void _onPartCompleted() {
     if (_activeUtterances > 0) _activeUtterances--;
-    if (!_speaking || _generation < 0) return;
+    if (!_speaking || _generation < 0) {
+      _consumeExpectedCancel();
+      return;
+    }
     if (_partIndex + 1 < _parts.length) {
       _partIndex++;
       final epoch = _epoch;
@@ -272,7 +285,10 @@ class FlutterTtsSpeechEngine implements SpeechEngine {
 
   void _onError(dynamic message) {
     if (_activeUtterances > 0) _activeUtterances--;
-    if (!_speaking || _generation < 0) return;
+    if (!_speaking || _generation < 0) {
+      _consumeExpectedCancel();
+      return;
+    }
     _speaking = false;
     _available = null;
     _events.add(SpeechFailed(_generation));
@@ -280,10 +296,9 @@ class FlutterTtsSpeechEngine implements SpeechEngine {
 
   void _onCancel() {
     if (_activeUtterances > 0) _activeUtterances--;
-    if (_expectedCancels > 0) {
+    if (_consumeExpectedCancel()) {
       // Cancelamento do nosso próprio stop(), possivelmente tardio:
       // não derruba a fala nova que já começou.
-      _expectedCancels--;
       return;
     }
     if (!_speaking || _generation < 0) return;
