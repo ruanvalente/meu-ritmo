@@ -412,4 +412,83 @@ void main() {
       },
     );
   });
+
+  group('FlutterTtsSpeechEngine terminal tardio (F1)', () {
+    test('conclusão tardia da fala parada não conclui a fala nova', () async {
+      final tts = _FakeFlutterTts();
+      final engine = FlutterTtsSpeechEngine(tts: tts);
+      final events = <SpeechEvent>[];
+      final subscription = engine.events.listen(events.add);
+      expect(await engine.probe(), isTrue);
+
+      expect(
+        await engine.speak(
+          text: 'Primeiro.',
+          baseOffset: 0,
+          rate: 1,
+          generation: 1,
+        ),
+        isTrue,
+      );
+      await engine.stop();
+      expect(
+        await engine.speak(
+          text: 'Segundo.',
+          baseOffset: 0,
+          rate: 1,
+          generation: 2,
+        ),
+        isTrue,
+      );
+      // A conclusão da fala parada só chega agora, com a fala nova tocando:
+      // não pode ser atribuída à geração nova.
+      tts.completionCallback!();
+      await Future<void>.delayed(Duration.zero);
+      expect(events, isEmpty);
+
+      // A conclusão genuína da fala nova continua valendo.
+      tts.completionCallback!();
+      await Future<void>.delayed(Duration.zero);
+      expect(events.whereType<SpeechCompleted>().single.generation, 2);
+      await subscription.cancel();
+    });
+
+    test('erro tardio da fala parada não falha a fala nova', () async {
+      final tts = _FakeFlutterTts();
+      final engine = FlutterTtsSpeechEngine(tts: tts);
+      final events = <SpeechEvent>[];
+      final subscription = engine.events.listen(events.add);
+      expect(await engine.probe(), isTrue);
+
+      expect(
+        await engine.speak(
+          text: 'Primeiro.',
+          baseOffset: 0,
+          rate: 1,
+          generation: 1,
+        ),
+        isTrue,
+      );
+      await engine.stop();
+      expect(
+        await engine.speak(
+          text: 'Segundo.',
+          baseOffset: 0,
+          rate: 1,
+          generation: 2,
+        ),
+        isTrue,
+      );
+      // O erro da fala parada só chega agora, com a fala nova tocando.
+      tts.errorCallback!('erro do motor');
+      await Future<void>.delayed(Duration.zero);
+      expect(events, isEmpty);
+
+      // O erro genuíno da fala nova continua virando falha.
+      tts.errorCallback!('erro do motor');
+      await Future<void>.delayed(Duration.zero);
+      expect(events.whereType<SpeechFailed>().single.generation, 2);
+      await subscription.cancel();
+    });
+  });
 }

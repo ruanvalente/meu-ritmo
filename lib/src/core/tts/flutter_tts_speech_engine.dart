@@ -267,10 +267,12 @@ class FlutterTtsSpeechEngine implements SpeechEngine {
 
   void _onPartCompleted() {
     _releaseUtterance();
-    if (!_speaking || _generation < 0) {
-      _consumeExpectedCancel();
-      return;
-    }
+    // O terminal da fala parada pode chegar só depois de a fala nova
+    // começar: quita o cancelamento esperado antes de atribuir a
+    // conclusão à geração corrente, senão a fala nova seria dada
+    // como concluída sem ter terminado.
+    if (_consumeExpectedCancel()) return;
+    if (!_speaking || _generation < 0) return;
     if (_partIndex + 1 < _parts.length) {
       _partIndex++;
       final epoch = _epoch;
@@ -291,10 +293,8 @@ class FlutterTtsSpeechEngine implements SpeechEngine {
 
   void _onError(dynamic message) {
     _releaseUtterance();
-    if (!_speaking || _generation < 0) {
-      _consumeExpectedCancel();
-      return;
-    }
+    if (_consumeExpectedCancel()) return;
+    if (!_speaking || _generation < 0) return;
     _speaking = false;
     _available = null;
     _events.add(SpeechFailed(_generation));
