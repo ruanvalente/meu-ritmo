@@ -229,13 +229,16 @@ class SessionViewModel extends ChangeNotifier {
   /// Voltar nunca recomeça o som sozinho.
   Future<void> onAppBackgrounded() async {
     _retryEpoch++;
+    // Pausa antes de esperar o motor: se a pessoa voltar ao app durante
+    // a parada, `onAppResumed()` retoma a contagem e esta continuação
+    // não pode pausá-la de novo, nem contar a espera como leitura.
+    _timer.pause();
     if (_mode == SessionMode.speaking) {
       final generation = ++_generation;
       await _speechEngine.stop();
       if (!_isCurrent(generation)) return;
       _mode = SessionMode.paused;
     }
-    _timer.pause();
     _scheduleSave();
     await _flushSaves();
     _notify();

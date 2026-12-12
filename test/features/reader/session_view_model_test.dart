@@ -543,6 +543,38 @@ void main() {
       harness.viewModel.dispose();
     });
 
+    test('voltar durante a parada retoma o timer e não conta a espera', () async {
+      var now = Duration.zero;
+      final timer = SessionTimer(
+        duration: const Duration(minutes: 10),
+        clock: () => now,
+        tickInterval: const Duration(days: 1),
+      );
+      final harness = _Harness(timer: timer);
+      await harness.viewModel.start(autoSpeak: true);
+      final remainingBefore = timer.remaining;
+
+      final gate = Completer<void>();
+      harness.speech.stopGate = gate;
+      final backgrounding = harness.viewModel.onAppBackgrounded();
+      await harness.settle();
+      expect(timer.running, isFalse);
+
+      now += const Duration(minutes: 3);
+      harness.viewModel.onAppResumed();
+      expect(timer.running, isTrue);
+      now += const Duration(minutes: 2);
+
+      gate.complete();
+      await backgrounding;
+      await harness.settle();
+
+      expect(timer.running, isTrue);
+      expect(timer.remaining, remainingBefore - const Duration(minutes: 2));
+      expect(harness.viewModel.mode, SessionMode.paused);
+      harness.viewModel.dispose();
+    });
+
     test('tempo esgotado durante a pausa não volta para pausado', () async {
       final setup = await expiringTimer();
       final harness = _Harness(timer: setup.timer);
