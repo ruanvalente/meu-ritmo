@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../core/design/palette.dart';
 import '../core/design/radius.dart';
 import '../core/design/spacing.dart';
+import '../core/design/typography.dart';
 import '../core/text/greeting.dart';
 
 /// Campo do nome/apelido opcional (DESIGN.md §4.1): rótulo real acima,
@@ -47,7 +48,11 @@ class _GreetingNameFieldState extends State<GreetingNameField> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Nome ou apelido (opcional)', style: secondaryStyle),
+        // Rótulo visível fora da semântica: o nome acessível é o do
+        // campo abaixo, anunciado uma vez só.
+        ExcludeSemantics(
+          child: Text('Nome ou apelido (opcional)', style: secondaryStyle),
+        ),
         const SizedBox(height: AppSpacing.grid),
         Semantics(
           label: 'Nome ou apelido (opcional)',
@@ -84,9 +89,15 @@ class _GreetingNameFieldState extends State<GreetingNameField> {
               constraints: const BoxConstraints(
                 minHeight: AppSpacing.primaryButtonMinHeight,
               ),
+              // Respiro vertical derivado dos tokens para a caixa medir
+              // exatamente 56 dp a 100% (linha de 26 + 2 × 15) e crescer
+              // com a fonte a 200% (DESIGN.md §4.1).
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.grid * 2,
-                vertical: AppSpacing.grid * 2,
+                vertical:
+                    (AppSpacing.primaryButtonMinHeight -
+                        AppTypography.interfaceBodyLineHeight) /
+                    2,
               ),
               border: _border(palette.border),
               enabledBorder: _border(palette.border),

@@ -255,11 +255,8 @@ void main() {
 
       final field = tester.widget<TextField>(find.byType(TextField));
       expect(field.controller!.text, 'Maria Clara');
-      // Altura mínima desenhada de 56 dp, sem crescer com a quebra.
-      expect(
-        tester.getSize(find.byType(TextField)).height,
-        greaterThanOrEqualTo(56),
-      );
+      // Altura desenhada de 56 dp exatos a 100%, sem crescer com a quebra.
+      expect(tester.getSize(find.byType(TextField)).height, 56);
 
       await tester.enterText(find.byType(TextField), 'Maria\t\u0001Clara');
       await tester.pumpAndSettle();
@@ -289,6 +286,55 @@ void main() {
       );
     });
 
+    // QA-19-NS-02: campo de 320×56 dp exatos a 100% em 360 dp
+    // (margem única de 20 dp), como DESIGN.md §4.1 desenha.
+    testWidgets('campo mede 320×56 exatos a 100% em 360 dp', (tester) async {
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+
+      final harness = _Harness();
+      await tester.pumpWidget(harness.app());
+      await _toNameStep(tester);
+
+      final fieldRect = tester.getRect(find.byType(TextField));
+      expect(fieldRect.left, AppSpacing.marginPhone);
+      expect(fieldRect.size, const Size(320, 56));
+      expect(tester.takeException(), isNull);
+    });
+
+    // QA-19-NS-03: o rótulo visível não duplica o nome acessível do
+    // campo; placeholder continua só placeholder.
+    testWidgets('rótulo anunciado uma vez, no campo identificável', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final harness = _Harness();
+      await tester.pumpWidget(harness.app());
+      await _toNameStep(tester);
+
+      expect(find.text('Nome ou apelido (opcional)'), findsOneWidget);
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.decoration!.hintText, 'Ex.: Maria');
+      expect(field.decoration!.labelText, isNull);
+
+      final labeled = find.bySemanticsLabel('Nome ou apelido (opcional)');
+      expect(labeled, findsOneWidget);
+      expect(
+        tester
+            .getSemantics(labeled)
+            .getSemanticsData()
+            .flagsCollection
+            .isTextField,
+        isTrue,
+      );
+
+      await tester.enterText(find.byType(TextField), 'Maria');
+      expect(field.controller!.text, 'Maria');
+      handle.dispose();
+    });
+
     testWidgets('teclado aberto e fonte a 200% sem cobrir os controles', (
       tester,
     ) async {
@@ -306,6 +352,8 @@ void main() {
 
       expect(find.text('Prefiro não dizer'), findsOneWidget);
       expect(find.text('Começar'), findsOneWidget);
+      // A caixa cresce com a fonte em vez de cortar o texto a 200%.
+      expect(tester.getSize(find.byType(TextField)).height, greaterThan(56));
       final startBottom = tester
           .getBottomLeft(find.widgetWithText(ElevatedButton, 'Começar'))
           .dy;

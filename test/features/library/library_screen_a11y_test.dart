@@ -122,6 +122,192 @@ void main() {
     expect(opened, ['Progresso', 'Apoie']);
   });
 
+  // QA-19-NS-01: rolagem vertical única — a saudação cresce a 200%
+  // empurrando busca/chips/prateleiras, sem corte nem scroll aninhado;
+  // só o "+ Novo texto" fica fixo.
+  for (final name in <String?>['Maria Clara de Souza', null]) {
+    testWidgets(
+      '360×800 a 200% ${name == null ? 'sem nome' : 'com nome longo'}: '
+      'saudação inteira, busca e chips alcançáveis na rolagem principal',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final viewModel = LibraryViewModel(
+          FakeTextRepository(
+            snapshot: librarySnapshot(
+              continueText: libraryText(
+                id: 'continuar',
+                titulo: 'A Cigarra e a Formiga',
+                percentual: 45,
+                minutosRestantes: 8,
+              ),
+              myTexts: myFixtures(2),
+              readyTexts: readyFixtures(2),
+            ),
+          ),
+        );
+        addTearDown(viewModel.dispose);
+        var newText = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(2)),
+              child: child!,
+            ),
+            home: LibraryScreen(
+              viewModel: viewModel,
+              greetingName: ValueNotifier<String?>(name),
+              clock: () => DateTime(2026, 12, 12, 15),
+              onNewText: () => newText++,
+              onOpenText: (_) {},
+              onOpenProgress: () {},
+              onOpenSupport: () {},
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        final verticalScrollables = find.byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.down,
+        );
+        expect(verticalScrollables, findsOneWidget);
+
+        final firstLine = tester.getRect(
+          find.text(name == null ? 'Olá.' : 'Olá, Maria Clara de Souza.'),
+        );
+        final secondLine = tester.getRect(
+          find.text('Boa tarde. O que você quer ler hoje?'),
+        );
+        final search = tester.getRect(find.byType(TextField));
+        final chip = tester.getRect(find.widgetWithText(TextButton, 'Todos'));
+        final shelf = tester.getRect(find.text('Continuar lendo').last);
+        final novoTexto = find.widgetWithText(ElevatedButton, '+ Novo texto');
+        final novoRect = tester.getRect(novoTexto);
+
+        // Sem corte nem sobreposição: cada bloco começa depois do
+        // anterior, a saudação inteira cabe acima do botão fixo e a
+        // busca já aparece (a fonte de teste é mais larga que a
+        // Atkinson do aparelho, onde busca/chips cabem de início).
+        expect(secondLine.top, greaterThanOrEqualTo(firstLine.bottom));
+        expect(search.top, greaterThanOrEqualTo(secondLine.bottom));
+        expect(chip.top, greaterThanOrEqualTo(search.bottom));
+        expect(shelf.top, greaterThanOrEqualTo(chip.bottom));
+        expect(secondLine.bottom, lessThanOrEqualTo(novoRect.top));
+        expect(search.top, lessThan(novoRect.top));
+        expect(
+          novoRect.height,
+          greaterThanOrEqualTo(AppSpacing.primaryButtonMinHeight),
+        );
+
+        // Busca e chips alcançáveis rolando a região principal e
+        // tocáveis quando visíveis, sem scroll aninhado.
+        await tester.scrollUntilVisible(
+          find.byType(TextField),
+          100,
+          scrollable: verticalScrollables,
+        );
+        await tester.pumpAndSettle();
+        final visibleSearch = tester.getRect(find.byType(TextField));
+        expect(visibleSearch.top, greaterThanOrEqualTo(0));
+        expect(visibleSearch.bottom, lessThanOrEqualTo(novoRect.top));
+        await tester.scrollUntilVisible(
+          find.widgetWithText(TextButton, 'Todos'),
+          100,
+          scrollable: verticalScrollables,
+        );
+        await tester.pumpAndSettle();
+        final visibleChip = tester.getRect(
+          find.widgetWithText(TextButton, 'Todos'),
+        );
+        expect(visibleChip.top, greaterThanOrEqualTo(0));
+        expect(visibleChip.bottom, lessThanOrEqualTo(novoRect.top));
+        await tester.tap(find.widgetWithText(TextButton, 'Todos'));
+        await tester.pumpAndSettle();
+
+        // Prateleiras alcançáveis na mesma rolagem, com o
+        // "+ Novo texto" parado no mesmo lugar e tocável.
+        await tester.scrollUntilVisible(
+          find.text('Textos prontos').last,
+          200,
+          scrollable: verticalScrollables,
+        );
+        await tester.pumpAndSettle();
+        final readyShelf = tester.getRect(find.text('Textos prontos').last);
+        expect(readyShelf.top, lessThan(novoRect.top));
+        expect(readyShelf.bottom, greaterThan(0));
+        expect(tester.getRect(novoTexto), novoRect);
+        await tester.tap(novoTexto);
+        expect(newText, 1);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('360×800 a 100%: layout normal preservado e botão fixo', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final viewModel = LibraryViewModel(
+      FakeTextRepository(
+        snapshot: librarySnapshot(
+          continueText: libraryText(
+            id: 'continuar',
+            titulo: 'A Cigarra e a Formiga',
+            percentual: 45,
+            minutosRestantes: 8,
+          ),
+          myTexts: myFixtures(2),
+          readyTexts: readyFixtures(2),
+        ),
+      ),
+    );
+    addTearDown(viewModel.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: LibraryScreen(
+          viewModel: viewModel,
+          greetingName: ValueNotifier<String?>('Maria'),
+          clock: () => DateTime(2026, 12, 12, 9),
+          onNewText: () {},
+          onOpenText: (_) {},
+          onOpenProgress: () {},
+          onOpenSupport: () {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final greeting = tester.getRect(find.text('Olá, Maria.'));
+    final search = tester.getRect(find.byType(TextField));
+    final chip = tester.getRect(find.widgetWithText(TextButton, 'Todos'));
+    final shelf = tester.getRect(find.text('Continuar lendo').last);
+    final novoRect = tester.getRect(
+      find.widgetWithText(ElevatedButton, '+ Novo texto'),
+    );
+    expect(greeting.left, AppSpacing.marginPhone);
+    expect(search.left, AppSpacing.marginPhone);
+    expect(search.top, greaterThan(greeting.bottom));
+    expect(chip.top, greaterThanOrEqualTo(search.bottom));
+    expect(shelf.top, greaterThanOrEqualTo(chip.bottom));
+    expect(shelf.bottom, lessThanOrEqualTo(novoRect.top));
+    expect(novoRect.height, AppSpacing.primaryButtonMinHeight);
+    expect(novoRect.bottom, 800 - AppSpacing.marginPhone);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('360 dp a 200% e modo escuro sem transbordar', (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;

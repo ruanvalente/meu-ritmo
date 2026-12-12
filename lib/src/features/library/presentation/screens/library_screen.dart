@@ -79,18 +79,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Flexible(
-              child: SingleChildScrollView(
-                child: ListenableBuilder(
-                  listenable: widget.viewModel,
-                  builder: (context, _) => _buildTop(),
-                ),
-              ),
-            ),
+            // Rolagem vertical única do topo às prateleiras: a saudação
+            // cresce a 200% empurrando busca/chips/conteúdo, sem área
+            // fracionada que corte texto nem scroll aninhado. Só o
+            // "+ Novo texto" fica fixo no rodapé (AC-16, DESIGN §4.2).
             Expanded(
               child: ListenableBuilder(
                 listenable: widget.viewModel,
-                builder: (context, _) => _buildContent(),
+                builder: (context, _) => SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [_buildTop(), _buildContent()],
+                  ),
+                ),
               ),
             ),
             Padding(
@@ -176,7 +177,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           child: LibrarySkeleton(),
         );
       case LibraryStatus.error:
-        return SingleChildScrollView(
+        return Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.marginPhone,
             AppSpacing.betweenSections,
@@ -192,7 +193,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
   Widget _buildShelves(LibraryViewModel viewModel) {
     if (viewModel.hasNoSearchResults) {
-      return SingleChildScrollView(
+      return Padding(
         padding: const EdgeInsets.only(top: AppSpacing.grid),
         child: LibraryNoResults(
           onClearSearch: _clearSearch,
@@ -207,12 +208,15 @@ class _LibraryScreenState extends State<LibraryScreen> {
     _addMyTextsShelf(children, viewModel);
     _addReadyTextsShelf(children, viewModel);
 
-    return ListView(
+    return Padding(
       padding: const EdgeInsets.only(
         top: AppSpacing.grid,
         bottom: AppSpacing.betweenSections,
       ),
-      children: children,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
     );
   }
 

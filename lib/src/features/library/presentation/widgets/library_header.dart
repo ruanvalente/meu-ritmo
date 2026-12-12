@@ -5,7 +5,7 @@ import '../../../../core/design/palette.dart';
 import '../../../../core/design/spacing.dart';
 import '../../../../core/text/greeting.dart';
 
-/// Topo fixo da Home/Biblioteca: ações com ícone e rótulo visível e a
+/// Topo da Home/Biblioteca: ações com ícone e rótulo visível e a
 /// saudação em duas linhas — "Olá, nome." (ou "Olá.") e o período do
 /// dia pelo relógio local (DESIGN.md §4.2, G-NI-02, D-06).
 class LibraryHeader extends StatefulWidget {

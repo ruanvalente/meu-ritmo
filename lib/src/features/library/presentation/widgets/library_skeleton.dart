@@ -45,55 +45,57 @@ class LibrarySkeleton extends StatelessWidget {
 
     return Semantics(
       label: 'Carregando sua biblioteca…',
-      child: ListView(
+      child: Padding(
         key: const Key('library-skeleton'),
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.marginPhone),
-        physics: const NeverScrollableScrollPhysics(),
-        children: [
-          block(
-            key: const Key('library-skeleton-search'),
-            height: AppSpacing.primaryButtonMinHeight,
-            radius: AppRadius.pill,
-          ),
-          const SizedBox(height: AppSpacing.betweenCards),
-          scrollRow([
-            for (var index = 0; index < 3; index++) ...[
-              if (index > 0)
-                const SizedBox(width: AppSpacing.minGapBetweenTargets),
-              block(
-                width: LibraryLayout.skeletonHeaderWidth * 0.6,
-                height: AppSpacing.minTouchTarget,
-                radius: AppRadius.pill,
-              ),
-            ],
-          ]),
-          const SizedBox(height: AppSpacing.betweenSections),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: block(
-              key: const Key('library-skeleton-header'),
-              width: LibraryLayout.skeletonHeaderWidth,
-              height: AppTypography.cardTitleLineHeight,
-              radius: AppRadius.wordHighlight,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            block(
+              key: const Key('library-skeleton-search'),
+              height: AppSpacing.primaryButtonMinHeight,
+              radius: AppRadius.pill,
             ),
-          ),
-          const SizedBox(height: AppSpacing.betweenCards),
-          scrollRow([
-            for (
-              var index = 0;
-              index < LibraryLayout.maxCardsPerList;
-              index++
-            ) ...[
-              if (index > 0) const SizedBox(width: AppSpacing.betweenCards),
-              block(
-                key: Key('library-skeleton-card-$index'),
-                width: LibraryLayout.shelfCardWidth,
-                height: LibraryLayout.shelfCardHeight(1),
-                radius: AppRadius.card,
+            const SizedBox(height: AppSpacing.betweenCards),
+            scrollRow([
+              for (var index = 0; index < 3; index++) ...[
+                if (index > 0)
+                  const SizedBox(width: AppSpacing.minGapBetweenTargets),
+                block(
+                  width: LibraryLayout.skeletonHeaderWidth * 0.6,
+                  height: AppSpacing.minTouchTarget,
+                  radius: AppRadius.pill,
+                ),
+              ],
+            ]),
+            const SizedBox(height: AppSpacing.betweenSections),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: block(
+                key: const Key('library-skeleton-header'),
+                width: LibraryLayout.skeletonHeaderWidth,
+                height: AppTypography.cardTitleLineHeight,
+                radius: AppRadius.wordHighlight,
               ),
-            ],
-          ]),
-        ],
+            ),
+            const SizedBox(height: AppSpacing.betweenCards),
+            scrollRow([
+              for (
+                var index = 0;
+                index < LibraryLayout.maxCardsPerList;
+                index++
+              ) ...[
+                if (index > 0) const SizedBox(width: AppSpacing.betweenCards),
+                block(
+                  key: Key('library-skeleton-card-$index'),
+                  width: LibraryLayout.shelfCardWidth,
+                  height: LibraryLayout.shelfCardHeight(1),
+                  radius: AppRadius.card,
+                ),
+              ],
+            ]),
+          ],
+        ),
       ),
     );
   }
