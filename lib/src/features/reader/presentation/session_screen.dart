@@ -35,6 +35,9 @@ class SessionScreen extends StatefulWidget {
 class _SessionScreenState extends State<SessionScreen>
     with WidgetsBindingObserver {
   bool _exiting = false;
+  final ScrollController _scrollController = ScrollController();
+  final GlobalKey _currentBlockKey = GlobalKey();
+  int _lastBlockIndex = 0;
 
   SessionViewModel get viewModel => widget.viewModel;
 
@@ -42,14 +45,50 @@ class _SessionScreenState extends State<SessionScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _lastBlockIndex = viewModel.blockIndex;
+    viewModel.addListener(_handleBlockChange);
     viewModel.start(autoSpeak: widget.autoSpeak);
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _revealCurrentBlock(animate: false),
+    );
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    viewModel.removeListener(_handleBlockChange);
+    _scrollController.dispose();
     viewModel.dispose();
     super.dispose();
+  }
+
+  /// Troca de trecho (manual ou pela voz) recoloca o viewport no trecho
+  /// atual: com o trecho anterior mais alto que a área de leitura, o
+  /// atual ficaria inteiro fora da vista. Os vizinhos continuam acima
+  /// e abaixo, acessíveis por rolagem.
+  void _handleBlockChange() {
+    final blockIndex = viewModel.blockIndex;
+    if (blockIndex == _lastBlockIndex) return;
+    _lastBlockIndex = blockIndex;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _revealCurrentBlock(animate: true),
+    );
+  }
+
+  void _revealCurrentBlock({required bool animate}) {
+    final blockContext = _currentBlockKey.currentContext;
+    if (blockContext == null) return;
+    final media = MediaQuery.of(blockContext);
+    final reduceMotion = media.disableAnimations || media.accessibleNavigation;
+    unawaited(
+      Scrollable.ensureVisible(
+        blockContext,
+        alignment: 0,
+        duration: animate && !reduceMotion
+            ? const Duration(milliseconds: 200)
+            : Duration.zero,
+      ),
+    );
   }
 
   @override
@@ -265,6 +304,7 @@ class _SessionScreenState extends State<SessionScreen>
             maxWidth: ReaderLayout.contentMaxWidth,
           ),
           child: SingleChildScrollView(
+            controller: _scrollController,
             padding: const EdgeInsets.all(ReaderLayout.readingCardPadding),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -273,7 +313,7 @@ class _SessionScreenState extends State<SessionScreen>
                   _neighborText(context, viewModel.previousBlock!, focus),
                   const SizedBox(height: AppSpacing.cardPadding),
                 ],
-                _currentText(context),
+                SizedBox(key: _currentBlockKey, child: _currentText(context)),
                 if (viewModel.nextBlock != null) ...[
                   const SizedBox(height: AppSpacing.cardPadding),
                   _neighborText(context, viewModel.nextBlock!, focus),

@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:meu_ritmo/src/app/theme/app_theme.dart';
+import 'package:meu_ritmo/src/features/reader/domain/reading_text.dart';
 import 'package:meu_ritmo/src/features/reader/presentation/configure_reading_screen.dart';
 import 'package:meu_ritmo/src/features/reader/presentation/session_screen.dart';
 import 'package:meu_ritmo/src/features/reader/viewmodels/configure_reading_view_model.dart';
@@ -12,6 +14,19 @@ import 'package:meu_ritmo/src/features/settings/domain/reading_preferences.dart'
 
 import '../../fakes/fake_reader.dart';
 import '../../fakes/fake_text_repository.dart';
+
+/// Segura o salvamento até o teste liberar, para simular a janela em que
+/// "Começar a ler" ainda está em andamento.
+class _GatedPreferencesStore extends FakeReadingPreferencesStore {
+  final Completer<void> gate = Completer<void>();
+
+  @override
+  Future<void> save(ReadingPreferences preferences) async {
+    saves++;
+    await gate.future;
+    saved = preferences;
+  }
+}
 
 Widget _app(Widget home, {double textScale = 1, bool dark = false}) {
   return MaterialApp(
@@ -48,11 +63,12 @@ SessionScreen _session({
   bool voiceAvailable = true,
   bool autoSpeak = false,
   VoidCallback? onExit,
+  ReadingText? text,
 }) {
   return SessionScreen(
     viewModel: SessionViewModel(
       opening: SessionOpening(
-        text: readingTextFixture(),
+        text: text ?? readingTextFixture(),
         preferences: preferences,
         voiceAvailable: voiceAvailable,
         preferencesSaveFailed: false,
@@ -266,6 +282,37 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Próximo parágrafo'));
       await tester.pumpAndSettle();
       expect(find.text('Trecho 2 de 3'), findsOneWidget);
+    });
+
+    testWidgets('trecho atual fica visível ao avançar de um trecho longo', (
+      tester,
+    ) async {
+      final longBlock = List.filled(160, 'palavra').join(' ');
+      const nextBlock = 'Trecho curto depois do longo.';
+      await tester.pumpWidget(
+        _app(
+          _session(
+            preferences: const ReadingPreferences(voiceEnabled: false),
+            text: readingTextFixture(blocks: [longBlock, nextBlock]),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.bySemanticsLabel('Próximo parágrafo'));
+      await tester.pumpAndSettle();
+
+      final viewport = tester.getRect(find.byType(SingleChildScrollView));
+      final current = tester.getRect(find.text(nextBlock));
+      expect(current.top, greaterThanOrEqualTo(viewport.top - 1));
+      expect(current.bottom, lessThanOrEqualTo(viewport.bottom + 1));
+      final scrollable = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.byType(SingleChildScrollView),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(scrollable.position.pixels, greaterThan(0));
     });
 
     testWidgets('último trecho sem voz oferece Terminar a leitura', (
