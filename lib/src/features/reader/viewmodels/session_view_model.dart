@@ -133,8 +133,9 @@ class SessionViewModel extends ChangeNotifier {
   Future<void> toggleVoice() async {
     if (!_voiceUsable) return;
     if (_mode == SessionMode.speaking) {
-      _generation++;
+      final generation = ++_generation;
       await _speechEngine.stop();
+      if (!_isCurrent(generation)) return;
       _mode = SessionMode.paused;
       _scheduleSave();
       _notify();
@@ -158,8 +159,12 @@ class SessionViewModel extends ChangeNotifier {
   Future<void> _moveTo(int block, {required bool completing}) async {
     final wasSpeaking = _mode == SessionMode.speaking;
     if (completing && block > _watermark) _watermark = block;
-    _generation++;
+    final generation = ++_generation;
     await _speechEngine.stop();
+    // O tempo pode esgotar, o app ir para segundo plano ou a pessoa sair
+    // enquanto o motor para: a troca não pode então sobrescrever o modo
+    // nem retomar a voz por cima do que interrompeu a sessão.
+    if (!_isCurrent(generation)) return;
     _enterBlock(block, token: 0);
     if (_mode == SessionMode.voiceFailed) {
       _scheduleSave();
@@ -225,8 +230,9 @@ class SessionViewModel extends ChangeNotifier {
   Future<void> onAppBackgrounded() async {
     _retryEpoch++;
     if (_mode == SessionMode.speaking) {
-      _generation++;
+      final generation = ++_generation;
       await _speechEngine.stop();
+      if (!_isCurrent(generation)) return;
       _mode = SessionMode.paused;
     }
     _timer.pause();
@@ -396,6 +402,10 @@ class SessionViewModel extends ChangeNotifier {
   }
 
   Future<void> _flushSaves() => _saver.flush();
+
+  /// Uma continuação assíncrona só pode mexer na sessão se nada a
+  /// interrompeu depois do `await` (fim do tempo, segundo plano, saída).
+  bool _isCurrent(int generation) => !_disposed && generation == _generation;
 
   void _notify() {
     _highlightedToken.value = highlightedToken;

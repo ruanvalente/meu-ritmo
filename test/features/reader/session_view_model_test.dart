@@ -493,6 +493,78 @@ void main() {
       harness.viewModel.dispose();
     });
 
+    test('tempo esgotado durante a parada não troca o trecho nem retoma a voz', () async {
+      final setup = await expiringTimer();
+      final harness = _Harness(timer: setup.timer);
+      await harness.viewModel.start(autoSpeak: true);
+      expect(harness.viewModel.mode, SessionMode.speaking);
+      final spokenBefore = harness.speech.spoken.length;
+
+      final gate = Completer<void>();
+      harness.speech.stopGate = gate;
+      final moving = harness.viewModel.nextBlockAction();
+      await harness.settle();
+      expect(harness.viewModel.blockIndex, 0);
+
+      setup.expire();
+      await harness.settle();
+      expect(harness.viewModel.mode, SessionMode.timeUp);
+
+      gate.complete();
+      await moving;
+      await harness.settle();
+
+      expect(harness.viewModel.mode, SessionMode.timeUp);
+      expect(harness.viewModel.blockIndex, 0);
+      expect(harness.speech.spoken.length, spokenBefore);
+      harness.viewModel.dispose();
+    });
+
+    test('segundo plano durante a parada não troca o trecho nem retoma a voz', () async {
+      final harness = _Harness();
+      await harness.viewModel.start(autoSpeak: true);
+      final spokenBefore = harness.speech.spoken.length;
+
+      final gate = Completer<void>();
+      harness.speech.stopGate = gate;
+      final moving = harness.viewModel.nextBlockAction();
+      await harness.settle();
+
+      await harness.viewModel.onAppBackgrounded();
+      expect(harness.viewModel.mode, SessionMode.paused);
+
+      gate.complete();
+      await moving;
+      await harness.settle();
+
+      expect(harness.viewModel.mode, SessionMode.paused);
+      expect(harness.viewModel.blockIndex, 0);
+      expect(harness.speech.spoken.length, spokenBefore);
+      harness.viewModel.dispose();
+    });
+
+    test('tempo esgotado durante a pausa não volta para pausado', () async {
+      final setup = await expiringTimer();
+      final harness = _Harness(timer: setup.timer);
+      await harness.viewModel.start(autoSpeak: true);
+
+      final gate = Completer<void>();
+      harness.speech.stopGate = gate;
+      final pausing = harness.viewModel.toggleVoice();
+      await harness.settle();
+
+      setup.expire();
+      await harness.settle();
+      expect(harness.viewModel.mode, SessionMode.timeUp);
+
+      gate.complete();
+      await pausing;
+      await harness.settle();
+
+      expect(harness.viewModel.mode, SessionMode.timeUp);
+      harness.viewModel.dispose();
+    });
+
     test('texto longo abre e avança sem desenhar tudo', () async {
       final harness = _Harness(
         text: readingTextFixture(

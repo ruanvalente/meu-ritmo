@@ -92,6 +92,10 @@ class FakeSpeechEngine implements SpeechEngine {
   /// Quando posto, a próxima fala só "começa" quando o teste liberar:
   /// reproduz a pausa durante o setup assíncrono do motor.
   Completer<bool>? speakGate;
+
+  /// Quando posto, a próxima parada só conclui quando o teste liberar:
+  /// reproduz o motor demorando a parar (`stop()` pendente).
+  Completer<void>? stopGate;
   final List<({String text, int baseOffset, double rate, int generation})>
   spoken = [];
 
@@ -138,6 +142,11 @@ class FakeSpeechEngine implements SpeechEngine {
   @override
   Future<void> stop() async {
     stops++;
+    final gate = stopGate;
+    if (gate != null) {
+      stopGate = null;
+      await gate.future;
+    }
   }
 
   void emitBoundary(int start, int end, {int? generation}) {
