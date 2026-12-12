@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Use a câmera para fotografar uma página e ler o texto no aparelho.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>O Meu Ritmo usa a foto tirada na importação de uma página para ler o texto no aparelho.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

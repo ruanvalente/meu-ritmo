@@ -123,6 +123,8 @@ Condições da OFL 1.1 que afetam a distribuição: a fonte pode ser usada, estu
 
 **Avaliação de dependências — registo datado de MR-03 (2026-12-11, issue #3):** entrou no `pubspec.yaml` `sqflite ^2.4.6` (lock 2.4.6; plugin oficial do Flutter; banco local de textos e blocos, ADR-0007) — **dependência aprovada explicitamente pelo Ruan no gate G-MR03-01**. Entrou em `dev_dependencies` `sqflite_common_ffi ^2.4.7` (lock 2.4.7), **só para testes** contra SQLite real, nunca empacotado no app, também aprovada no gate G-MR03-01. `drift` não foi adotado — geração de código e `build_runner` desproporcionais ao esquema de duas tabelas (ADR-0007). Nenhum Firebase, analytics ou dependência de rede. `path_provider` não entrou: o banco usa o caminho padrão do plugin.
 
+**Avaliação de dependências de Importar — MR-04 (2026-12-11, issue #4):** Ruan aprovou explicitamente `pdfrx ^3.7.0` (PDFium local, Chromium 8125), `image_picker ^1.2.4` (câmera do sistema) e Tesseract4Android 4.9.0 com modelo português tessdata_fast 4.1.0. No iOS, o OCR usa Vision, do sistema. O seletor de PDF usa APIs do sistema com leitura limitada em ambas as plataformas. A extração usa somente bytes locais e os arquivos originais ficam fora do banco. ML Kit foi descartado por enviar métricas de utilização. As licenças nativas são empacotadas em `assets/licenses/pdfium/`, `android/app/src/main/assets/licenses/tesseract/` e `android/app/src/main/assets/tessdata/`. A aprovação das dependências não substitui o gate do diff.
+
 ## 5. Convenções de código — a qualidade é gate, não preferência
 
 Regras da factory (ver `factory/SKILL.md` — seção "Code quality"), válidas para cada linha que a factory escrever:

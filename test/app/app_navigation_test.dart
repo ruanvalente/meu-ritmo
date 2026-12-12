@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:meu_ritmo/src/app/app.dart';
 import 'package:meu_ritmo/src/app/onboarding_view_model.dart';
+import 'package:meu_ritmo/src/features/import/viewmodels/import_view_model.dart';
 import 'package:meu_ritmo/src/features/library/viewmodels/library_view_model.dart';
 
 import '../fakes/fake_first_run_store.dart';
+import '../fakes/fake_import.dart';
 import '../fakes/fake_text_repository.dart';
 import '../fakes/library_fixtures.dart';
 
@@ -17,6 +19,8 @@ MeuRitmoApp _buildApp() {
         snapshot: librarySnapshot(readyTexts: readyFixtures(2)),
       ),
     ),
+    createImportViewModel: () =>
+        ImportViewModel(FakeImportRepository(), FakeImportFiles()),
   );
 }
 
@@ -41,7 +45,11 @@ void main() {
     await tester.tap(find.text('+ Novo texto'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Importar — a implementar (MR-04).'), findsOneWidget);
+    expect(find.text('Importar'), findsOneWidget);
+    expect(find.text('Colar texto'), findsOneWidget);
+    expect(find.text('Abrir PDF'), findsOneWidget);
+    expect(find.text('Foto da página'), findsOneWidget);
+    expect(find.text('Texto pronto'), findsOneWidget);
   });
 
   testWidgets('"Progresso" abre Progresso/Relatório (MR-09)', (tester) async {

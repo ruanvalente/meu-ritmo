@@ -1,7 +1,11 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
 
 import '../../../core/text/word_count.dart';
+import '../../import/domain/import_draft.dart';
+import '../../import/domain/import_repository.dart';
 import '../domain/library_snapshot.dart';
 import '../domain/text_origin.dart';
 import '../domain/text_repository.dart';
@@ -29,7 +33,7 @@ FROM textos t
 /// A base é aberta no primeiro [loadLibrary] e só é cacheada em caso de
 /// sucesso; uma falha de abertura não fica cacheada, então a próxima
 /// tentativa tenta de novo.
-class SqfliteTextRepository implements TextRepository {
+class SqfliteTextRepository implements TextRepository, ImportRepository {
   SqfliteTextRepository({
     required this.readyTextsSource,
     this.databaseFactory,
@@ -109,28 +113,110 @@ class SqfliteTextRepository implements TextRepository {
     for (var index = 0; index < readyTexts.length; index++) {
       final text = readyTexts[index];
       final createdAt = now - (readyTexts.length - 1 - index) * 1000;
-      batch.insert('textos', {
-        'id': text.id,
-        'titulo': text.titulo,
-        'origem': _readyOriginValue,
-        'palavras': text.palavras,
-        'posicao_bloco': 0,
-        'posicao_palavra': 0,
-        'ultima_leitura_em': null,
-        'criado_em': createdAt,
-      });
-      for (var order = 0; order < text.blocos.length; order++) {
-        final block = text.blocos[order];
-        batch.insert('blocos', {
-          'id': '${text.id}#$order',
-          'texto_id': text.id,
-          'ordem': order,
-          'conteudo': block,
-          'palavras': countWords(block),
-        });
-      }
+      _insertText(
+        batch,
+        id: text.id,
+        title: text.titulo,
+        origin: _readyOriginValue,
+        blocks: text.blocos,
+        words: text.palavras,
+        createdAt: createdAt,
+      );
     }
     await batch.commit(noResult: true);
+  }
+
+  void _insertText(
+    sqflite.Batch batch, {
+    required String id,
+    required String title,
+    required String origin,
+    required List<String> blocks,
+    required int words,
+    required int createdAt,
+  }) {
+    batch.insert('textos', {
+      'id': id,
+      'titulo': title,
+      'origem': origin,
+      'palavras': words,
+      'criado_em': createdAt,
+    });
+    for (var order = 0; order < blocks.length; order++) {
+      final block = blocks[order];
+      batch.insert('blocos', {
+        'id': '$id#$order',
+        'texto_id': id,
+        'ordem': order,
+        'conteudo': block,
+        'palavras': countWords(block),
+      });
+    }
+  }
+
+  @override
+  Future<List<ImportDraft>> loadReadyTexts() async {
+    final db = await _open();
+    final rows = await db.rawQuery(
+      'SELECT t.id, t.titulo, b.conteudo FROM textos t '
+      'JOIN blocos b ON b.texto_id = t.id WHERE t.origem = ? '
+      'ORDER BY t.criado_em ASC, t.id ASC, b.ordem ASC',
+      [_readyOriginValue],
+    );
+    final bodies = <String, StringBuffer>{};
+    final titles = <String, String>{};
+    for (final row in rows) {
+      final id = row['id'] as String;
+      titles[id] = row['titulo'] as String;
+      bodies.putIfAbsent(id, StringBuffer.new).writeln(row['conteudo']);
+    }
+    return [
+      for (final entry in bodies.entries)
+        ImportDraft(
+          origin: TextOrigin.ready,
+          readyId: entry.key,
+          title: titles[entry.key]!,
+          body: entry.value.toString().trimRight(),
+        ),
+    ];
+  }
+
+  @override
+  Future<ImportedText> saveImport(ImportDraft draft, String title) async {
+    final db = await _open();
+    if (draft.origin == TextOrigin.ready) {
+      final id = draft.readyId;
+      if (id == null) throw StateError('Texto pronto sem ID.');
+      final count = await db.update(
+        'textos',
+        {'titulo': title},
+        where: 'id = ? AND origem = ?',
+        whereArgs: [id, _readyOriginValue],
+      );
+      if (count != 1) throw const FormatException('Texto pronto indisponível.');
+      return (id: id, title: title);
+    }
+
+    final random = Random.secure();
+    final suffix = List.generate(
+      16,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+    final id = 'import-$suffix';
+    final blocks = await compute(_splitImport, draft);
+    final batch = db.batch();
+    _insertText(
+      batch,
+      id: id,
+      title: title,
+      origin: draft.origin.dbValue,
+      blocks: blocks,
+      words: draft.wordCount,
+      createdAt: DateTime.now().toUtc().millisecondsSinceEpoch,
+    );
+    // O batch grava o texto e seus blocos na mesma transação.
+    await batch.commit(noResult: true);
+    return (id: id, title: title);
   }
 
   @override
@@ -173,3 +259,5 @@ class SqfliteTextRepository implements TextRepository {
     await database?.close();
   }
 }
+
+List<String> _splitImport(ImportDraft draft) => draft.toBlocks();
