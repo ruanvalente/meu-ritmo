@@ -18,8 +18,6 @@ class SpeechProgressTracker {
 
   bool get wordHighlightUsable => _mode == _BoundaryMode.word && !_degraded;
 
-  /// Reavaliar por trecho permite que o destaque volte se a fronteira
-  /// reaparecer depois de um trecho sem fronteira.
   void resetForBlock() {
     _mode = _BoundaryMode.unknown;
     _degraded = false;

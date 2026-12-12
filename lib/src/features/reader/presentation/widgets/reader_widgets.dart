@@ -250,7 +250,6 @@ class ChipOption<T> {
   final String label;
 }
 
-/// Grupo de escolha única com rótulo centrado, como no protótipo.
 /// A 200% de fonte os chips empilham em vez de cortar o rótulo.
 class ReaderChipGroup<T> extends StatelessWidget {
   const ReaderChipGroup({
@@ -375,7 +374,6 @@ class ReaderChipGroup<T> extends StatelessWidget {
   }
 }
 
-/// Linha com interruptor: rótulo à esquerda, interruptor à direita.
 class ReaderSwitchRow extends StatelessWidget {
   const ReaderSwitchRow({
     required this.label,
