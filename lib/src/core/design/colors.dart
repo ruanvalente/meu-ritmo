@@ -45,10 +45,10 @@ class AppColorsDark {
 
   /// Anel de foco no escuro (DESIGN.md §3.2): alias do primário, sem valor novo.
   static const Color focusRing = primary;
-  // Texto escuro sobre o primário claro: o texto claro sobre este verde
-  // fica em ~2:1, abaixo do mínimo de 4,5:1 (DESIGN.md §7, item 12);
-  // o texto escuro chega a ~6,7:1 sem mudar o primário do modo escuro.
-  static const Color primaryText = AppColors.text;
+
+  /// `primary-text-dark` (DESIGN.md §3.2, gate G-MR05-04): alias de
+  /// `bg-dark`, 7,22:1 sobre `primary-dark`, sem cor nova.
+  static const Color primaryText = bg;
   static const Color highlight = Color(0xFF5A4D1F);
   static const Color errorText = Color(0xFFE8AFA3);
   static const Color errorBg = Color(0xFF3A2320);

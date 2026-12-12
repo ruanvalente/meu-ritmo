@@ -12,7 +12,11 @@ import 'src/features/import/data/mobile_import_files.dart';
 import 'src/features/import/viewmodels/import_view_model.dart';
 import 'src/features/library/data/ready_texts_source.dart';
 import 'src/features/library/data/sqflite_text_repository.dart';
+import 'src/core/tts/flutter_tts_speech_engine.dart';
 import 'src/features/library/viewmodels/library_view_model.dart';
+import 'src/features/reader/viewmodels/configure_reading_view_model.dart';
+import 'src/features/reader/viewmodels/session_view_model.dart';
+import 'src/features/settings/data/shared_preferences_reading_preferences_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,6 +39,8 @@ Future<void> main() async {
     readyTextsSource: AssetReadyTextsSource(),
     prepareStorage: excludeDatabaseFromBackup,
   );
+  const preferencesStore = SharedPreferencesReadingPreferencesStore();
+  final speechEngine = FlutterTtsSpeechEngine();
   runApp(
     MeuRitmoApp(
       onboardingViewModel: OnboardingViewModel(store, seen: seen),
@@ -44,6 +50,18 @@ Future<void> main() async {
       ),
       libraryViewModel: LibraryViewModel(repository),
       createImportViewModel: () => ImportViewModel(repository, importFiles),
+      createConfigureViewModel: (textId) => ConfigureReadingViewModel(
+        textId: textId,
+        readerRepository: repository,
+        preferencesStore: preferencesStore,
+        speechEngine: speechEngine,
+      ),
+      createSessionViewModel: (opening) => SessionViewModel(
+        opening: opening,
+        positionSaver: repository,
+        speechEngine: speechEngine,
+        preferencesStore: preferencesStore,
+      ),
     ),
   );
 }

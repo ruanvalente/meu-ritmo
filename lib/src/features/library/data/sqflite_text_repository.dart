@@ -5,8 +5,11 @@ import 'package:sqflite/sqflite.dart' as sqflite;
 
 import '../../../core/text/word_count.dart';
 import '../../import/domain/import_draft.dart';
+import '../../reader/domain/reading_text.dart';
+import '../../reader/domain/reading_text_repository.dart';
 import '../../import/domain/import_repository.dart';
 import '../domain/library_snapshot.dart';
+import '../domain/reading_progress.dart';
 import '../domain/text_origin.dart';
 import '../domain/text_repository.dart';
 import 'library_text_mapper.dart';
@@ -33,7 +36,8 @@ FROM textos t
 /// A base é aberta no primeiro [loadLibrary] e só é cacheada em caso de
 /// sucesso; uma falha de abertura não fica cacheada, então a próxima
 /// tentativa tenta de novo.
-class SqfliteTextRepository implements TextRepository, ImportRepository {
+class SqfliteTextRepository
+    implements TextRepository, ImportRepository, ReadingTextRepository {
   SqfliteTextRepository({
     required this.readyTextsSource,
     this.databaseFactory,
@@ -296,6 +300,69 @@ class SqfliteTextRepository implements TextRepository, ImportRepository {
     if (count != 1) {
       throw StateError('Texto indisponível para salvar a posição.');
     }
+  }
+
+  @override
+  Future<ReadingText> loadReadingText(String textId) async {
+    final db = await _open();
+    return db.transaction((txn) async {
+      final textRows = await txn.query(
+        'textos',
+        where: 'id = ?',
+        whereArgs: [textId],
+        limit: 1,
+      );
+      if (textRows.isEmpty) {
+        throw const ReadingTextUnavailableException();
+      }
+      final blockRows = await txn.query(
+        'blocos',
+        columns: ['ordem', 'conteudo', 'palavras'],
+        where: 'texto_id = ?',
+        whereArgs: [textId],
+        orderBy: 'ordem ASC',
+      );
+      final blocks = <ReadingBlock>[];
+      for (var index = 0; index < blockRows.length; index++) {
+        final row = blockRows[index];
+        final content = row['conteudo'] as String;
+        if (row['ordem'] != index || content.trim().isEmpty) {
+          throw const ReadingTextUnavailableException();
+        }
+        blocks.add(
+          ReadingBlock(
+            order: index,
+            content: content,
+            wordCount: row['palavras'] as int,
+          ),
+        );
+      }
+      if (blocks.isEmpty) {
+        throw const ReadingTextUnavailableException();
+      }
+      final row = textRows.first;
+      final blockPosition = (row['posicao_bloco'] as int)
+          .clamp(0, blocks.length - 1)
+          .toInt();
+      final watermark = row['maior_posicao_bloco'] as int? ?? blockPosition;
+      return ReadingText(
+        id: row['id'] as String,
+        title: row['titulo'] as String,
+        blocks: blocks,
+        blockPosition: blockPosition,
+        wordPosition: row['posicao_palavra'] as int,
+        progress: ReadingProgress.from(
+          total: blocks.length,
+          completedWatermark: watermark,
+          blockPosition: blockPosition,
+          opened:
+              row['ultima_leitura_em'] != null ||
+              blockPosition > 0 ||
+              watermark > 0,
+        ),
+        totalMinutes: totalMinutesFrom(totalWords: row['palavras'] as int),
+      );
+    });
   }
 
   /// Fecha a base aberta. O fluxo da Home/Biblioteca não fecha o banco;

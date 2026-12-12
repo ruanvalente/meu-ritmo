@@ -72,6 +72,7 @@ Nunca preto puro #000000 no escuro. Nunca branco puro #FFFFFF em leitura.
 | `text-dark` | #F2EEE3 | Texto principal no escuro. |
 | `text-muted-dark` | #C9C2B0 | Texto secundário no escuro. |
 | `primary-dark` | #7FB5A6 | Primário no escuro. |
+| `primary-text-dark` | igual a `bg-dark` (#1E1E1A) | Texto sobre `primary-dark` (chip selecionado, botão primário, botão central da Sessão). Alias de `bg-dark`, sem cor nova; contraste 7,22:1 sobre `primary-dark` (gate G-MR05-04, MR-05). |
 | `focus-ring-dark` | igual a `primary-dark` | Anel de foco no escuro; alias do primário, sem valor novo. |
 | `highlight-dark` | #5A4D1F | Fundo da palavra lida no escuro, com texto `text-dark` (#F2EEE3). |
 | `error-text-dark` | #E8AFA3 sobre #3A2320 | Texto de erro no escuro. |
@@ -82,7 +83,7 @@ O modo escuro segue o sistema ou é opção em Configurar Leitura — decisão d
 
 Fonte padrão: **Atkinson Hyperlegible**. Fonte opcional para dislexia: **OpenDyslexic** — como escolha do usuário, sem promessa de eficácia (a literatura sobre a eficácia de fontes para dislexia não é conclusiva; a escolha existe porque a pessoa pode preferir ler com ela, não porque o app garanta resultado).
 
-**Licenças de fonte (T-05): verificadas em 2026-12-10 (MR-01), nas fontes oficiais (OFL.txt nos repositórios oficiais); o registro completo está em `AGENTS.md` §4.** A Atkinson Hyperlegible e a OpenDyslexic estão sob SIL Open Font License 1.1; a distribuição é permitida nas condições da licença — o aviso de copyright e o texto da licença acompanham os arquivos distribuídos, e uma versão modificada da OpenDyslexic não usa o Reserved Font Name "OpenDyslexic". Nenhuma fonte é distribuída sem cumprir estas condições; o empacotamento acontece na MR que introduzir a fonte no app (MR-05) ou na página (MR-12).
+**Licenças de fonte (T-05): verificadas em 2026-12-10 (MR-01), nas fontes oficiais (OFL.txt nos repositórios oficiais); o registro completo está em `AGENTS.md` §4.** A Atkinson Hyperlegible e a OpenDyslexic estão sob SIL Open Font License 1.1; a distribuição é permitida nas condições da licença — o aviso de copyright e o texto da licença acompanham os arquivos distribuídos, e uma versão modificada da OpenDyslexic não usa o Reserved Font Name "OpenDyslexic". Nenhuma fonte é distribuída sem cumprir estas condições; as fontes foram empacotadas no app na MR-05 (Regular e Bold de cada família, sem modificação, em `assets/fonts/`, com o texto da OFL 1.1 em `assets/licenses/fonts/`); na página, o empacotamento é da MR-12.
 
 Escala em sp no Flutter (respeita a fonte do sistema):
 
@@ -250,7 +251,7 @@ Mostrar só um parágrafo por vez.
 [ Começar a ler ]
 ```
 
-- Conteúdo: duração 5/10/15 min (padrão 10); fonte Padrão / Para dislexia; tamanho A-/A+ com prévia ao vivo; espaçamento Normal/Largo; voz liga/desliga + velocidade 0,75×/1×/1,25×/1,5×; modo foco liga/desliga ("Mostrar só um parágrafo por vez"). **Pendência da MR desta tela (G-PA-03):** cabeçalho do texto com título + frase de progresso absoluto (retomada: "18 de 40 trechos lidos · 45%"; aberto sem concluído: "Você parou no trecho 1 de 40"; texto novo: "40 trechos · ~20 min no total"; terminado: "Leitura terminada · 40 de 40 trechos") + barra larga quando houver progresso. Nenhuma estimativa de quantos trechos cabem numa sessão.
+- Conteúdo: duração 5/10/15 min (padrão 10); fonte Padrão / Para dislexia; tamanho A-/A+ com prévia ao vivo; espaçamento Normal/Largo; voz liga/desliga + velocidade 0,75×/1×/1,25×/1,5×; modo foco liga/desliga ("Mostrar só um parágrafo por vez"). **Cabeçalho do texto (G-PA-03, implementado na MR-05):** título + frase de progresso absoluto (retomada: "18 de 40 trechos lidos · 45%"; aberto sem concluído: "Você parou no trecho 1 de 40"; texto novo: "40 trechos · ~20 min no total"; terminado: "Leitura terminada · 40 de 40 trechos") + barra larga quando houver progresso. Nenhuma estimativa de quantos trechos cabem numa sessão.
 - Padrões (D-10): 10 min, fonte Padrão, voz ligada, modo foco desligado.
 - Ações: "Começar a ler" (primário, no rodapé) vai para Sessão. "Usar meus ajustes de sempre" só aparece se houver preferência salva.
 - Estados:
@@ -274,7 +275,7 @@ parágrafos aparecem esmaecidos.
 [ Pausar sessão ]
 ```
 
-- Conteúdo: barra de tempo visual horizontal que esvazia + "X min restantes" em texto grande (UX-06); texto com a palavra destacada (karaokê) quando o TTS está ligado; modo foco: parágrafo atual nítido, demais esmaecidos — nunca invisíveis (UX-10, anti-padrão 15). **Pendência da MR desta tela (G-PA-02):** rótulo de posição "Trecho 19 de 40" (15 sp, `text-muted`), sem % do texto e sem segunda barra — a Sessão diz onde a pessoa está; os cartões dizem quantos trechos já terminou, e os números diferem de 1 enquanto o trecho atual não termina. Sair de um trecho (avanço, resposta ou pular a Compreensão) conclui o trecho na marca d'água; voltar só move a posição.
+- Conteúdo: barra de tempo visual horizontal que esvazia + "X min restantes" em texto grande (UX-06); texto com a palavra destacada (karaokê) quando o TTS está ligado; modo foco: parágrafo atual nítido, demais esmaecidos — nunca invisíveis (UX-10, anti-padrão 15). **Rótulo de posição (G-PA-02, implementado na MR-05):** "Trecho 19 de 40" (15 sp, `text-muted`), sem % do texto e sem segunda barra — a Sessão diz onde a pessoa está; os cartões dizem quantos trechos já terminou, e os números diferem de 1 enquanto o trecho atual não termina. Sair de um trecho (avanço, resposta ou pular a Compreensão) conclui o trecho na marca d'água; voltar só move a posição.
 - Ações: Play/Pausa, parágrafo anterior/próximo, "Pausar sessão". "Pausar sessão" salva parágrafo, palavra e tempo, e volta à Home/Biblioteca.
 - Estados:
   - Carregando: "Preparando sua leitura…" (1 frase).

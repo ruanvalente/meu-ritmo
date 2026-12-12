@@ -1,0 +1,496 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/design/palette.dart';
+import '../../../core/design/radius.dart';
+import '../../../core/design/spacing.dart';
+import '../../../core/design/typography.dart';
+import '../domain/configure_phrase.dart';
+import '../domain/reading_text.dart';
+import '../viewmodels/session_view_model.dart';
+import 'widgets/reader_widgets.dart';
+import 'widgets/reading_style.dart';
+
+class SessionScreen extends StatefulWidget {
+  const SessionScreen({
+    required this.viewModel,
+    required this.autoSpeak,
+    required this.onExit,
+    super.key,
+  });
+
+  final SessionViewModel viewModel;
+  final bool autoSpeak;
+
+  /// Volta à Home/Biblioteca depois de salvar a posição.
+  final VoidCallback onExit;
+
+  @override
+  State<SessionScreen> createState() => _SessionScreenState();
+}
+
+class _SessionScreenState extends State<SessionScreen>
+    with WidgetsBindingObserver {
+  bool _exiting = false;
+
+  SessionViewModel get viewModel => widget.viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    viewModel.start(autoSpeak: widget.autoSpeak);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    viewModel.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.paused:
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.hidden:
+        unawaited(viewModel.onAppBackgrounded());
+      case AppLifecycleState.resumed:
+        viewModel.onAppResumed();
+      case AppLifecycleState.detached:
+        break;
+    }
+  }
+
+  Future<void> _exit() async {
+    if (_exiting) return;
+    _exiting = true;
+    await viewModel.exit();
+    if (mounted) widget.onExit();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_exit());
+      },
+      child: Scaffold(
+        backgroundColor: palette.bg,
+        body: SafeArea(
+          child: ListenableBuilder(
+            listenable: viewModel,
+            builder: (context, _) => _body(context),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final margin = readerMargin(context);
+    final mode = viewModel.mode;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(margin, 24, margin, 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _topBar(context),
+          const SizedBox(height: 16),
+          ReaderProgressBar(
+            fraction: viewModel.timer.fraction,
+            height: AppRadius.timeBarHeight,
+          ),
+          const SizedBox(height: 8),
+          Semantics(
+            label: '${viewModel.timer.minutesRemaining} minutos restantes',
+            child: ExcludeSemantics(
+              child: Text(
+                '${viewModel.timer.minutesRemaining} min restantes',
+                style: AppTextStyles.interfaceBody.copyWith(
+                  color: palette.text,
+                  fontWeight: AppTypography.emphasisWeight,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            sessionPositionPhrase(
+              viewModel.blockIndex,
+              viewModel.text.totalBlocks,
+            ),
+            style: secondaryStyle(palette),
+          ),
+          const SizedBox(height: 12),
+          Expanded(child: _readingCard(context)),
+          if (mode == SessionMode.voiceFailed) ...[
+            const SizedBox(height: 16),
+            CalmMessageBox(
+              message: 'A voz parou. Você pode continuar lendo sem voz.',
+              action: SecondaryReaderButton(
+                label: 'Tentar a voz de novo',
+                minHeight: AppSpacing.minTouchTarget,
+                onPressed: () => unawaited(viewModel.retryVoice()),
+              ),
+            ),
+          ],
+          const SizedBox(height: 24),
+          if (mode == SessionMode.finished)
+            _finished(context)
+          else if (mode == SessionMode.timeUp)
+            _timeUp(context)
+          else ...[
+            _controls(context),
+            if (viewModel.showFinishButton) ...[
+              const SizedBox(height: 16),
+              SecondaryReaderButton(
+                label: 'Terminar a leitura',
+                onPressed: viewModel.finishReading,
+              ),
+            ],
+            const SizedBox(height: 16),
+            SecondaryReaderButton(
+              label: 'Pausar sessão',
+              onPressed: () => unawaited(_exit()),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _topBar(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final largeText = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
+    final exitButton = TextButton(
+      onPressed: () => unawaited(_exit()),
+      style: TextButton.styleFrom(
+        foregroundColor: palette.textMuted,
+        minimumSize: const Size(
+          AppSpacing.minTouchTarget,
+          AppSpacing.minTouchTarget,
+        ),
+        padding: EdgeInsets.zero,
+        alignment: Alignment.centerLeft,
+      ),
+      child: Text('Sair', style: interfaceStyle(palette, muted: true)),
+    );
+    final minutes = ExcludeSemantics(
+      child: Text(
+        '${viewModel.timer.minutesRemaining} min',
+        style: AppTextStyles.interfaceBody.copyWith(
+          color: palette.text,
+          fontWeight: AppTypography.emphasisWeight,
+        ),
+      ),
+    );
+    final title = Semantics(
+      label: viewModel.text.title,
+      child: ExcludeSemantics(
+        child: Text(
+          viewModel.text.title,
+          maxLines: largeText ? 2 : 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: largeText ? TextAlign.start : TextAlign.center,
+          style: AppTextStyles.interfaceBody.copyWith(
+            color: palette.text,
+            fontWeight: AppTypography.emphasisWeight,
+          ),
+        ),
+      ),
+    );
+    if (largeText) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [exitButton, minutes],
+          ),
+          title,
+        ],
+      );
+    }
+    return Row(
+      children: [
+        SizedBox(width: 72, child: exitButton),
+        Expanded(child: title),
+        SizedBox(
+          width: 72,
+          child: Align(alignment: Alignment.centerRight, child: minutes),
+        ),
+      ],
+    );
+  }
+
+  Widget _readingCard(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final focus = viewModel.preferences.focusMode;
+    return Container(
+      decoration: BoxDecoration(
+        color: palette.surface,
+        border: Border.all(color: palette.border),
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (viewModel.previousBlock != null) ...[
+                  _neighborText(context, viewModel.previousBlock!, focus),
+                  const SizedBox(height: 16),
+                ],
+                _currentText(context),
+                if (viewModel.nextBlock != null) ...[
+                  const SizedBox(height: 16),
+                  _neighborText(context, viewModel.nextBlock!, focus),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _neighborText(
+    BuildContext context,
+    ReadingBlock block,
+    bool focusMode,
+  ) {
+    final palette = AppPalette.of(context);
+    return Text(
+      block.content,
+      style: readingTextStyle(palette, viewModel.preferences, muted: focusMode),
+    );
+  }
+
+  Widget _currentText(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final style = readingTextStyle(palette, viewModel.preferences);
+    final content = viewModel.currentBlock.content;
+    final highlighted = viewModel.highlightedToken;
+    if (highlighted == null) {
+      return Text(content, style: style);
+    }
+    final spans = <TextSpan>[];
+    var cursor = 0;
+    for (final token in viewModel.currentTokens) {
+      if (token.start > cursor) {
+        spans.add(TextSpan(text: content.substring(cursor, token.start)));
+      }
+      spans.add(
+        TextSpan(
+          text: content.substring(token.start, token.end),
+          style: token.index == highlighted
+              ? TextStyle(backgroundColor: palette.highlight)
+              : null,
+        ),
+      );
+      cursor = token.end;
+    }
+    if (cursor < content.length) {
+      spans.add(TextSpan(text: content.substring(cursor)));
+    }
+    return Semantics(
+      label: content,
+      child: ExcludeSemantics(
+        child: Text.rich(TextSpan(style: style, children: spans)),
+      ),
+    );
+  }
+
+  Widget _controls(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _ArrowButton(
+          glyph: '◀',
+          semanticLabel: 'Parágrafo anterior',
+          enabled: !viewModel.isFirstBlock,
+          onPressed: () => unawaited(viewModel.previousBlockAction()),
+        ),
+        const SizedBox(width: 16),
+        _voiceButton(context),
+        const SizedBox(width: 16),
+        _ArrowButton(
+          glyph: '▶',
+          semanticLabel: 'Próximo parágrafo',
+          enabled: !viewModel.isLastBlock,
+          onPressed: () => unawaited(viewModel.nextBlockAction()),
+        ),
+      ],
+    );
+  }
+
+  Widget _voiceButton(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final mode = viewModel.mode;
+    final hasVoice =
+        viewModel.preferences.voiceEnabled &&
+        viewModel.voiceAvailable &&
+        mode != SessionMode.voiceFailed;
+    final speaking = mode == SessionMode.speaking;
+    final semanticLabel = !hasVoice
+        ? (viewModel.preferences.voiceEnabled
+              ? 'Ouvir, voz não disponível'
+              : 'Ouvir, voz desligada')
+        : speaking
+        ? 'Pausar a voz'
+        : 'Ouvir';
+    return Semantics(
+      button: true,
+      enabled: hasVoice,
+      label: semanticLabel,
+      onTap: hasVoice ? () => unawaited(viewModel.toggleVoice()) : null,
+      child: ExcludeSemantics(
+        child: ElevatedButton(
+          onPressed: hasVoice ? () => unawaited(viewModel.toggleVoice()) : null,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: hasVoice ? palette.primary : palette.surface2,
+            foregroundColor: hasVoice ? palette.primaryText : palette.textMuted,
+            disabledBackgroundColor: palette.surface2,
+            disabledForegroundColor: palette.textMuted,
+            elevation: 0,
+            fixedSize: const Size(72, 72),
+            minimumSize: const Size(72, 72),
+            padding: EdgeInsets.zero,
+            shape: const CircleBorder(),
+          ),
+          child: Icon(speaking ? Icons.pause : Icons.play_arrow, size: 36),
+        ),
+      ),
+    );
+  }
+
+  Widget _finished(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            border: Border.all(color: palette.border),
+            borderRadius: BorderRadius.circular(AppRadius.card),
+          ),
+          child: Semantics(
+            liveRegion: true,
+            label: finishedSemanticPhrase(viewModel.text.totalBlocks),
+            child: ExcludeSemantics(
+              child: Text(
+                finishedPhrase(viewModel.text.totalBlocks),
+                style: AppTextStyles.cardTitle.copyWith(color: palette.text),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        PrimaryReaderButton(
+          label: 'Voltar para a biblioteca',
+          onPressed: () => unawaited(_exit()),
+        ),
+        const SizedBox(height: 12),
+        SecondaryReaderButton(
+          label: 'Ler de novo',
+          onPressed: viewModel.readAgain,
+        ),
+      ],
+    );
+  }
+
+  Widget _timeUp(BuildContext context) {
+    final largeText = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
+    final continueButton = PrimaryReaderButton(
+      label: 'Continuar mais 5 min',
+      onPressed: () => unawaited(viewModel.continueFiveMore()),
+    );
+    final endButton = SecondaryReaderButton(
+      label: 'Terminar sessão',
+      onPressed: () => unawaited(_exit()),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const CalmMessageBox(
+          message:
+              'Tempo da sessão terminado. '
+              'Você pode continuar ou parar por aqui.',
+        ),
+        const SizedBox(height: 12),
+        if (largeText) ...[
+          continueButton,
+          const SizedBox(height: 12),
+          endButton,
+        ] else
+          Row(
+            children: [
+              Expanded(child: continueButton),
+              const SizedBox(width: 12),
+              Expanded(child: endButton),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _ArrowButton extends StatelessWidget {
+  const _ArrowButton({
+    required this.glyph,
+    required this.semanticLabel,
+    required this.enabled,
+    required this.onPressed,
+  });
+
+  final String glyph;
+  final String semanticLabel;
+  final bool enabled;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: semanticLabel,
+      onTap: enabled ? onPressed : null,
+      child: ExcludeSemantics(
+        child: ElevatedButton(
+          onPressed: enabled ? onPressed : null,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: enabled ? palette.surface : palette.surface2,
+            foregroundColor: enabled ? palette.text : palette.textMuted,
+            disabledBackgroundColor: palette.surface2,
+            disabledForegroundColor: palette.textMuted,
+            elevation: 0,
+            fixedSize: const Size(
+              AppSpacing.primaryButtonMinHeight,
+              AppSpacing.primaryButtonMinHeight,
+            ),
+            minimumSize: const Size(
+              AppSpacing.primaryButtonMinHeight,
+              AppSpacing.primaryButtonMinHeight,
+            ),
+            padding: EdgeInsets.zero,
+            shape: CircleBorder(side: BorderSide(color: palette.border)),
+          ),
+          child: Text(glyph, style: AppTextStyles.button),
+        ),
+      ),
+    );
+  }
+}

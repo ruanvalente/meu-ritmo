@@ -9,6 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_tts: ^4.2.5
   image_picker: ^1.2.4
   material_ui: ^1.11.1
   pdfrx: ^3.7.0
@@ -25,6 +26,22 @@ flutter:
   uses-material-design: true
   assets:
     - assets/licenses/pdfium/
+    - assets/licenses/fonts/atkinson-hyperlegible/
+    - assets/licenses/fonts/open-dyslexic/
     - assets/texts/
-  # fonts: nenhuma fonte é declarada aqui antes de MR-13 (T-05) verificar
-  # as licenças — ver docs/agents/issue-tracker.md e AGENTS.md §4.
+  # Fontes empacotadas na MR-05 (gate G-MR05-03), Regular e Bold de
+  # cada família, sem modificação, com a SIL OFL 1.1 acompanhando em
+  # assets/licenses/fonts/ — ver AGENTS.md §4.
+  fonts:
+    - family: Atkinson Hyperlegible
+      fonts:
+        - asset: assets/fonts/AtkinsonHyperlegible-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/AtkinsonHyperlegible-Bold.ttf
+          weight: 700
+    - family: OpenDyslexic
+      fonts:
+        - asset: assets/fonts/OpenDyslexic-Regular.otf
+          weight: 400
+        - asset: assets/fonts/OpenDyslexic-Bold.otf
+          weight: 700

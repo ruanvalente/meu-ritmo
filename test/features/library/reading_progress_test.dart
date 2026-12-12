@@ -41,7 +41,9 @@ void main() {
         expect(progress.fraction, completed / total);
         expect(
           progressPhrase(progress),
-          '$completed de $total trechos lidos · $percent%',
+          completed == 1
+              ? '$completed de $total trecho lido · $percent%'
+              : '$completed de $total trechos lidos · $percent%',
         );
       });
     }

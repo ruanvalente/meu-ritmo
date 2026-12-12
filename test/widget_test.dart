@@ -6,10 +6,13 @@ import 'package:meu_ritmo/src/app/onboarding_view_model.dart';
 import 'package:meu_ritmo/src/core/storage/first_run_store.dart';
 import 'package:meu_ritmo/src/features/import/viewmodels/import_view_model.dart';
 import 'package:meu_ritmo/src/features/library/viewmodels/library_view_model.dart';
+import 'package:meu_ritmo/src/features/reader/viewmodels/configure_reading_view_model.dart';
+import 'package:meu_ritmo/src/features/reader/viewmodels/session_view_model.dart';
 
 import 'fakes/fake_first_run_store.dart';
 import 'fakes/fake_greeting_name_store.dart';
 import 'fakes/fake_import.dart';
+import 'fakes/fake_reader.dart';
 import 'fakes/fake_text_repository.dart';
 import 'fakes/library_fixtures.dart';
 
@@ -27,6 +30,17 @@ MeuRitmoApp _app({required bool seen, FirstRunStore? store}) {
     ),
     createImportViewModel: () =>
         ImportViewModel(FakeImportRepository(), FakeImportFiles()),
+    createConfigureViewModel: (textId) => ConfigureReadingViewModel(
+      textId: textId,
+      readerRepository: FakeReadingTextRepository(),
+      preferencesStore: FakeReadingPreferencesStore(),
+      speechEngine: FakeSpeechEngine(),
+    ),
+    createSessionViewModel: (opening) => SessionViewModel(
+      opening: opening,
+      positionSaver: FakeTextRepository(),
+      speechEngine: FakeSpeechEngine(),
+    ),
   );
 }
 

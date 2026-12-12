@@ -18,8 +18,8 @@ String _trechos(int count) => count == 1 ? 'trecho' : 'trechos';
 String _completedPhrase(ReadingProgress progress) {
   final completed = formatPtBrNumber(progress.completed);
   final total = formatPtBrNumber(progress.total);
-  final noun = _trechos(progress.total);
-  final read = progress.total == 1 ? 'lido' : 'lidos';
+  final noun = progress.completed == 1 ? 'trecho' : 'trechos';
+  final read = progress.completed == 1 ? 'lido' : 'lidos';
   return '$completed de $total $noun $read';
 }
 
@@ -57,7 +57,7 @@ List<String> progressShelfLines(ReadingProgress progress) {
     ReadingProgressState.inProgress => [
       '${formatPtBrNumber(progress.completed)} de '
           '${formatPtBrNumber(progress.total)} ${_trechos(progress.total)}',
-      '${progress.total == 1 ? 'lido' : 'lidos'} · ${progress.percent}%',
+      '${progress.completed == 1 ? 'lido' : 'lidos'} · ${progress.percent}%',
     ],
     ReadingProgressState.openedWithoutCompleted => [
       'Você parou no',
