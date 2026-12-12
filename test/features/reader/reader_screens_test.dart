@@ -167,6 +167,25 @@ void main() {
       expect(find.textContaining('0 de 0'), findsNothing);
     });
 
+    testWidgets('toque duplo em Começar a ler abre a Sessão uma vez', (
+      tester,
+    ) async {
+      final store = _GatedPreferencesStore();
+      var starts = 0;
+      await tester.pumpWidget(
+        _app(_configure(store: store, onStart: (_) => starts++)),
+      );
+      await tester.pumpAndSettle();
+
+      final button = find.text('Começar a ler');
+      await tester.tap(button);
+      await tester.tap(button);
+      store.gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(starts, 1);
+    });
+
     testWidgets('ajustes de sempre aparecem e aplicam', (tester) async {
       await tester.pumpWidget(
         _app(

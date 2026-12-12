@@ -36,6 +36,8 @@ class ConfigureReadingScreen extends StatefulWidget {
 }
 
 class _ConfigureReadingScreenState extends State<ConfigureReadingScreen> {
+  bool _starting = false;
+
   @override
   void initState() {
     super.initState();
@@ -46,6 +48,21 @@ class _ConfigureReadingScreenState extends State<ConfigureReadingScreen> {
   void dispose() {
     widget.viewModel.dispose();
     super.dispose();
+  }
+
+  /// Começar é assíncrono (salva os ajustes antes de abrir a Sessão).
+  /// Sem a trava, um segundo toque durante o salvamento chamaria
+  /// `onStart` de novo e trocaria a Sessão recém-aberta por outra.
+  Future<void> _startReading() async {
+    if (_starting) return;
+    setState(() => _starting = true);
+    final opening = await widget.viewModel.start();
+    if (!mounted) return;
+    if (opening == null) {
+      setState(() => _starting = false);
+      return;
+    }
+    widget.onStart(opening);
   }
 
   @override
@@ -275,12 +292,7 @@ class _ConfigureReadingScreenState extends State<ConfigureReadingScreen> {
           ),
           child: PrimaryReaderButton(
             label: 'Começar a ler',
-            onPressed: () async {
-              final opening = await viewModel.start();
-              if (opening != null && context.mounted) {
-                widget.onStart(opening);
-              }
-            },
+            onPressed: _starting ? null : _startReading,
           ),
         ),
       ],
