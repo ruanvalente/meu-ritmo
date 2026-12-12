@@ -6,22 +6,36 @@ import '../features/import/viewmodels/import_view_model.dart';
 import '../features/library/domain/library_text.dart';
 import '../features/library/presentation/screens/library_screen.dart';
 import '../features/library/viewmodels/library_view_model.dart';
+import 'greeting_name_view_model.dart';
 import 'onboarding_screen.dart';
 import 'onboarding_view_model.dart';
 import 'pending_screen.dart';
 import 'theme/app_theme.dart';
 
-class MeuRitmoApp extends StatelessWidget {
+class MeuRitmoApp extends StatefulWidget {
   const MeuRitmoApp({
     required this.onboardingViewModel,
+    required this.greetingNameViewModel,
     required this.libraryViewModel,
     required this.createImportViewModel,
     super.key,
   });
 
   final OnboardingViewModel onboardingViewModel;
+  final GreetingNameViewModel greetingNameViewModel;
   final LibraryViewModel libraryViewModel;
   final ImportViewModel Function() createImportViewModel;
+
+  @override
+  State<MeuRitmoApp> createState() => _MeuRitmoAppState();
+}
+
+class _MeuRitmoAppState extends State<MeuRitmoApp> {
+  /// Avisa a Home quando ela volta a ser mostrada, para a saudação
+  /// atualizar o período em silêncio, sem Timer. Vive no State: um
+  /// observador novo a cada rebuild perderia as inscrições da Home.
+  final RouteObserver<PageRoute<dynamic>> _routeObserver =
+      RouteObserver<PageRoute<dynamic>>();
 
   @override
   Widget build(BuildContext context) {
@@ -29,12 +43,15 @@ class MeuRitmoApp extends StatelessWidget {
       title: 'Meu Ritmo',
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
+      navigatorObservers: [_routeObserver],
       home: ListenableBuilder(
-        listenable: onboardingViewModel,
+        listenable: widget.onboardingViewModel,
         builder: (context, _) {
-          if (onboardingViewModel.seen) {
+          if (widget.onboardingViewModel.seen) {
             return LibraryScreen(
-              viewModel: libraryViewModel,
+              viewModel: widget.libraryViewModel,
+              greetingName: widget.greetingNameViewModel,
+              routeObserver: _routeObserver,
               onNewText: () => _openImport(context),
               onOpenText: (text) => _openLibraryText(context, text),
               onOpenProgress: () =>
@@ -42,7 +59,10 @@ class MeuRitmoApp extends StatelessWidget {
               onOpenSupport: () => _open(context, 'Apoie', 'MR-10'),
             );
           }
-          return OnboardingScreen(viewModel: onboardingViewModel);
+          return OnboardingScreen(
+            viewModel: widget.onboardingViewModel,
+            greetingNameViewModel: widget.greetingNameViewModel,
+          );
         },
       ),
     );
@@ -50,10 +70,13 @@ class MeuRitmoApp extends StatelessWidget {
 
   Future<void> _openImport(BuildContext context) async {
     final text = await Navigator.of(context).push<ImportedText>(
-      _route('Importar', ImportScreen(createViewModel: createImportViewModel)),
+      _route(
+        'Importar',
+        ImportScreen(createViewModel: widget.createImportViewModel),
+      ),
     );
     if (text == null || !context.mounted) return;
-    await libraryViewModel.load();
+    await widget.libraryViewModel.load();
     if (context.mounted) _openReading(context, text);
   }
 

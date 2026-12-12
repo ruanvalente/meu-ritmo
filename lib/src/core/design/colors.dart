@@ -37,6 +37,8 @@ class AppColorsDark {
 
   static const Color bg = Color(0xFF1E1E1A);
   static const Color surface = Color(0xFF2A2A25);
+  static const Color surface2 = Color(0xFF35352E);
+  static const Color border = surface2;
   static const Color text = Color(0xFFF2EEE3);
   static const Color textMuted = Color(0xFFC9C2B0);
   static const Color primary = Color(0xFF7FB5A6);

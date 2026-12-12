@@ -12,7 +12,7 @@
 **Baixa estimulação, herança Serene Nest do Ninho.** O design não compete com a leitura: ele some para que o texto apareça.
 
 - 1 tarefa por tela.
-- Em cada grupo/tela, no máximo 3 a 4 ações principais visíveis por vez; listas mostram até 3 cartões por lista na vista inicial (ver §4.2).
+- Em cada grupo/tela, no máximo 3 a 4 ações principais visíveis por vez; listas mostram até 3 cartões por lista na vista inicial (ver §4.2). **Exceção limitada e registrada só para a Home/Biblioteca** (G-NI-04, issue #19): busca + chips + prateleiras roláveis por situação, porque a tarefa única da tela é encontrar/continuar um texto e não há destaques concorrentes além da cor de ação `primary`. O limite continua valendo para as demais telas e a exceção não autoriza destaques concorrentes na Home.
 - No máximo 1 destaque visual por tela.
 - No máximo 2 cores de destaque por tela.
 - Linguagem simples, sem jargão e sem linguagem clínica.
@@ -26,11 +26,13 @@ Jornada fixa, mesma grafia nos 3 arquivos:
 
 **Home/Biblioteca → Importar → Configurar Leitura → Sessão → Compreensão → Pausa → Progresso/Relatório → Apoie**
 
-A primeira abertura mostra ainda a tela **Onboarding** (1 tela, pulável). Não há tela de login no MVP.
+A primeira abertura mostra ainda o **Onboarding** em 3 passos curtos, pulável em qualquer passo (G-NI-01). A **Splash** é abertura transitória fora da jornada e da lista de telas fixas (G-NI-08) — registro documental, não tela fixa. Não há tela de login no MVP, não há navegação inferior/abas (G-NI-02) e não há tela de visão geral do texto (G-NI-07).
 
 Nomes fixos de telas (mesma grafia em `PRODUCT.md` e `AGENTS.md`): `Home/Biblioteca`, `Importar`, `Configurar Leitura`, `Sessão`, `Compreensão`, `Pausa`, `Progresso/Relatório`, `Apoie`, `Onboarding`.
 
 Funcionalidades (F-01..F-09, mesmas de `PRODUCT.md`): F-01 Biblioteca, F-02 Importação, F-03 Leitor adaptativo, F-04 Modo foco, F-05 Sessão de foco, F-06 Compreensão leve, F-07 Progresso sem culpa, F-08 Apoie o projeto, F-09 Offline-first.
+
+**Decisões da nova interface (G-NI-01..09, issue #19, registradas antes da implementação — G-NI-09):** G-NI-01 Onboarding em 3 passos; G-NI-02 sem navegação inferior; G-NI-03 busca local por título (extensão declarada de F-01); G-NI-04 prateleiras/chips por situação, sem categorias temáticas, com a exceção de densidade da §1 limitada à Home; G-NI-05 ilustrações calmas simples na paleta atual; G-NI-06 cartões com painel calmo `surface-2`; G-NI-07 sem tela de visão geral; G-NI-08 Splash transitória registrada; G-NI-09 decisões nos três documentos antes do código. Grade comum das telas refeitas: margem lateral única de 20 dp compartilhada por títulos, cartões, busca, chips e botões; rótulo de todo botão centrado na horizontal e na vertical; botão primário com altura mínima de 56 dp (exatamente 56 dp a 100% de fonte, cresce só o necessário a 200%); grade de 8 dp, 24 dp entre seções, 12 dp entre cartões, respiro interno de cartão 16 dp.
 
 ### 2.1 Definição de bloco (D-11)
 
@@ -65,6 +67,8 @@ Nunca preto puro #000000 no escuro. Nunca branco puro #FFFFFF em leitura.
 |---|---|---|
 | `bg-dark` | #1E1E1A | Fundo da tela no escuro. |
 | `surface-dark` | #2A2A25 | Fundo de cartões no escuro. |
+| `surface-2-dark` | #35352E | Fundo secundário no escuro (painel calmo do cartão, bolha do Onboarding, chip não selecionado, trilha da barra de progresso). Token novo da issue #19: distingue-se de `bg-dark` e de `surface-dark` sem preto/branco puro; contraste medido por cálculo WCAG — `text-dark` sobre ele 10,66:1, `text-muted-dark` sobre ele 6,96:1, traço `primary-dark` sobre ele 5,33:1. |
+| `border-dark` | igual a `surface-2-dark` | Borda de 1 px no escuro; alias de `surface-2-dark`, sem valor novo além do acima. |
 | `text-dark` | #F2EEE3 | Texto principal no escuro. |
 | `text-muted-dark` | #C9C2B0 | Texto secundário no escuro. |
 | `primary-dark` | #7FB5A6 | Primário no escuro. |
@@ -102,7 +106,7 @@ Escala em sp no Flutter (respeita a fonte do sistema):
 - Grade: 8 px.
 - Margens: 20 px no celular, 24 px no tablet.
 - Entre seções: 24 px. Entre cartões: 12 px.
-- Raio: cartões 16 px, botões 12 px, campo 12 px, destaque da palavra 4 px.
+- Raio: cartões 16 px, botões 12 px, campo 12 px, painel calmo do cartão 12 px, busca e chips em pílula, destaque da palavra 4 px.
 - Barra de tempo: altura 12 px, raio 6 px, preenchimento `primary`, fundo `surface-2`.
 - Elevação quase nenhuma: borda de 1 px `border` em vez de sombra forte; sombra máxima conforme a tabela da seção 3.1.
 
@@ -118,62 +122,69 @@ Escala em sp no Flutter (respeita a fonte do sistema):
 
 ### 4.1 Onboarding
 
-**Objetivo:** dizer em uma tela o que o app faz, sem coletar nada e sem obrigar tutorial.
+**Objetivo:** dizer em 3 passos curtos o que o app faz, sem cadastro, sem coleta obrigatória e sem obrigar tutorial (G-NI-01; exceção estreita do nome opcional local aprovada pelo Ruan em 2026-12-12 — D-06). Passos 1–2: elemento visual calmo, título centrado, subtítulo centrado de largura estreita e linha de controles fixa no rodapé ("Pular" à esquerda, indicadores de passo ao centro, botão de avançar à direita). Passo 3 adaptado: convite opcional ao nome/apelido da saudação (anatomia abaixo). Textos exatos:
 
-Wireframe textual:
+| Passo | Elemento visual calmo | Título | Subtítulo |
+|---|---|---|---|
+| 1 de 3 | Livro aberto | "Leia no seu ritmo." | "Escolha um texto e leia por 5, 10 ou 15 minutos, sem pressa." |
+| 2 de 3 | Livro aberto com dois arcos de som | "Ouça e acompanhe." | "A voz lê em português e destaca cada palavra. Você pode pausar quando quiser." |
+| 3 de 3 | Prateleira com 3 livros (menor) | "Como posso te chamar?" | "Se quiser, eu te chamo pelo nome aqui no app. É opcional." |
 
-```
-[ Pular ]
-Leia no seu ritmo.
-
-Escolha 5, 10 ou 15 minutos.
-Tudo grátis. Apoiar é opcional.
-
-[ Começar ]
-```
-
-- Conteúdo: título "Leia no seu ritmo", duas frases curtas ("Escolha 5, 10 ou 15 minutos." / "Tudo grátis. Apoiar é opcional."), botão primário "Começar" e "Pular" visível.
-- Ações: "Começar" ou "Pular" — ambas levam à Home/Biblioteca. Não reaparece depois da primeira abertura.
-- Estados: não há carregamento nem erro. Não pede nome, idade, diagnóstico ou e-mail — nada é coletado antes da primeira leitura.
-- Anti-padrão aplicado: onboarding longo (mais de 1 tela), tutorial obrigatório e coleta de dados antes da primeira leitura são proibidos (anti-padrão 13).
+- "Pular" visível e funcional nos passos 1–2 (alvo ≥ 48×48 dp, contraste de interface), levando direto à Home/Biblioteca. Avançar é botão grande de 56×56 dp (raio 16 dp, `primary`, seta centrada nos dois eixos, rótulo de acessibilidade "Avançar") nos passos 1–2. **Passo 3 adaptado (nome opcional):** abaixo do subtítulo, bloco de formulário alinhado à margem de 20 dp — rótulo "Nome ou apelido (opcional)" (15 sp, `text-muted`, nome acessível do campo), campo de 56 dp (fundo `surface`, borda `border`, raio 12 dp, placeholder "Ex.: Maria" em `text-muted`, texto digitado 17 sp `text` como foi escrito), linha de privacidade "Fica só neste aparelho, sem conta e sem envio. Você pode apagar quando quiser." (15 sp, `text-muted`, contraste ≥ 4,5:1) e espaço reservado da frase do limite. Saída "Prefiro não dizer" em fileira própria ≥ 48 dp acima do botão, com indicadores à direita; "Começar" em largura total, 56 dp, rótulo + seta centrados nos dois eixos. Com o teclado aberto e a fonte a 200%, o conteúdo rola e saída/indicadores/"Começar" ficam fixos acima do teclado, sem cobrir nem sobrepor controles.
+- Indicadores de passo discretos: passo atual em pílula alongada `primary`, demais pontos esmaecidos; sem pulsar/comemorar; só visuais (não são alvo de toque) e o passo também é dito em texto para leitor de tela ("Passo 1 de 3" etc.).
+- Elemento visual calmo (G-NI-05): formas simples desenhadas só com tokens (bolha `surface-2`, objeto em traço `primary` com preenchimento `surface`, no máximo 1 detalhe em `highlight`), sem pessoas, sem texto embutido, decorativo para leitor de tela (fora da ordem de foco). Nenhum asset externo e nenhuma dependência nova sem gate explícito do Ruan.
+- Só na primeira abertura: pular, "Prefiro não dizer" ou concluir marca a flag existente `onboarding_seen_v1` pelo mesmo caminho atual; falha de escrita da flag não bloqueia a entrada nem mostra erro. Sem idade, diagnóstico ou e-mail, sem cadastro e sem tutorial obrigatório. O nome/apelido é o único dado opcional antes da primeira leitura (D-06): campo vazio ou só espaços + "Começar" entra sem nome, sem erro, e o app nunca volta a pedir; limite de 30 caracteres percebidos (grafemas), ao atingir aparece em tom calmo, sem vermelho e sem contador, "Pode usar um nome mais curto, se quiser." (região viva); espaços das pontas ignorados e repetidos no meio viram um só; acentos, hífen, apóstrofo e capitalização preservados; sem quebra de linha/caractere de controle, sem autocorreção, sugestões, capitalização automática ou autofill (não importar nome da conta do aparelho); tecla de ação do teclado fecha sem avançar sozinha. O nome fica só no aparelho (chave local `greeting_name_v1`, ausência = sem nome, pular não grava vazio/sentinela), fora de backup/transferência do sistema operacional, sem conta/envio/analytics; falha de leitura = sem nome e o app abre; falha de gravação no "Começar" nunca bloqueia nem mostra erro; se a exclusão do backup não confirmar ao gravar/arrancar, o nome não é exibido nessa sessão e o app tenta remover/esvaziar o guardado (fail-closed), sem fingir sucesso se a remoção também falhar. Quebra/controle colado no campo vira espaço ("Maria\nClara" → "Maria Clara"), nunca junta as palavras. Editar/apagar em Progresso/Relatório fica pendente da MR-09, sem tela nova nem caminho temporário (decisão do Ruan em 2026-12-12: implementar já nesta branch).
+- Gesto de deslizar, se existir, é atalho extra — nunca o único caminho; os botões bastam. Transição entre passos só de opacidade, no máximo 200 ms, e nenhuma com reduced motion.
+- Estados: não há carregamento nem erro. Fonte do sistema a 200% sem sobrepor a linha de controles (o conteúdo rola/empurra a zona visual).
+- Anti-padrão aplicado: onboarding com mais de 3 passos, tutorial obrigatório e coleta de dados antes da primeira leitura são proibidos (anti-padrão 13), com a única exceção estreita do nome/apelido opcional local acima.
 
 ### 4.2 Home/Biblioteca (F-01)
 
-**Objetivo:** encontrar um texto e continuar — em no máximo 3 toques até a Sessão, para texto existente (UX-01).
+**Objetivo:** encontrar um texto e continuar — em no máximo 3 toques até a Sessão, para texto existente (UX-01). Formato biblioteca (G-NI-03/G-NI-04/G-NI-06), paleta e tipografia atuais, **sem navegação inferior** (G-NI-02): "Progresso" e "Apoie" discretos no topo, com rótulo, e botão primário "+ Novo texto" fixo no rodapé (56 dp, rótulo centrado nos dois eixos).
 
 Wireframe textual:
 
 ```text
 [Progresso]                         [Apoie]
-Olá
+Olá, Maria.  (ou "Olá." sem nome)
+Bom dia. O que você quer ler hoje?  (período pelo horário local)
+[ Buscar nos meus textos                ]
+(Todos) (Continuar lendo) (Meus textos) (Textos prontos)
 
-Continuar de onde parei
-[ Título do texto........ 40% — ~8 min restantes ]
+Continuar lendo
+[ painel | Título do texto                              ]
+[        | 18 de 40 trechos lidos · 45%                 ]
+[        | ~11 min restantes        [barra]            ]
 
 Meus textos
-[ Título A............... 25% — ~4 min restantes ]
-[ Título B..............................  Lido  ]
-[ Título C......................... ~5 min     ]
+[ cartão ] [ cartão ] [ espiada
 [ Ver todos ]
 
 Textos prontos
-[ Texto pronto 1................... ~5 min ]
-[ Texto pronto 2................... ~2 min ]
-[ Texto pronto 3................... ~4 min ]
-[ Ver os 10 textos ]
+[ cartão ] [ cartão ] [ espiada
+                    [ Ver os 10 textos ]
 
 [ + Novo texto ]
 ```
 
-- Conteúdo: saudação neutra "Olá" (sem nome); cartão "Continuar de onde parei" só se houver sessão salva; lista "Meus textos" (título e estado: `Lido`, ou `X% — ~N min restantes` quando em progresso, ou `~N min` quando não iniciado; nunca `0%`); lista "Textos prontos" (~10 textos curtos em pt-BR, tempo `~N min`); botão primário "+ Novo texto" no rodapé; ações Progresso e Apoie no topo, com ícone discreto e rótulo visível.
-- Listas longas: cada lista mostra no máximo 3 cartões na vista inicial; acima disso, link "Ver todos" (Meus textos) ou "Ver os N textos" (Textos prontos) expande a lista na própria tela, sem nova rota. A tela rola; não há badge, contador punitivo nem paginação.
-- Estado vazio de "Meus textos": mantém o cabeçalho "Meus textos" com a mensagem "Você ainda não tem textos. Que tal começar por um texto pronto?" e mantém a lista "Textos prontos" visível; a saída ("+ Novo texto" e textos prontos) nunca some.
-- Ações: tocar um texto vai para Configurar Leitura; "+ Novo texto" vai para Importar; ícones do topo vão para Progresso/Relatório e Apoie.
+- Topo: saudação em duas linhas — linha 1 "Olá, <nome>." (22 sp/600, `text`) ou "Olá." sem nome informado, sem substituto genérico e sem foto/avatar/sino; linha 2 "{Bom dia|Boa tarde|Boa noite}. O que você quer ler hoje?" (15 sp, `text-muted`), período pelo relógio local do aparelho (Bom dia 05:00–11:59, Boa tarde 12:00–17:59, Boa noite 18:00–04:59; madrugada é "Boa noite", sem comentário). Nome inteiro como digitado, sem truncar nem reduzir a fonte: quebra em até 2 linhas na escala normal e quantas precisar a 200%, empurrando busca/prateleiras. Atualização silenciosa ao mostrar/retomar a Home — sem Timer/polling, som, animação ou escurecer a tela ("Boa noite" não muda o tema); saudação nunca falada em voz alta. O nome só aparece nesta saudação: nenhuma outra tela, nenhum relatório, nenhum toque/link escondido para editar. Atalhos "Progresso"/"Apoie" com ícone e rótulo em pt-BR, alvo ≥ 48 dp.
+- Busca local por título (G-NI-03, extensão declarada de F-01): campo em pílula de 56 dp, placeholder e rótulo de acessibilidade "Buscar nos meus textos", só nos textos do aparelho (Meus textos + Textos prontos, e Continuar lendo quando o título corresponde), sem histórico, sem sugestões, sem rede. Filtra ao digitar, insensível a maiúsculas e acentos, combinando com o chip selecionado. Limpar restaura as prateleiras do chip atual; a busca não persiste entre aberturas.
+- Chips de filtro por situação (G-NI-04): Todos / Continuar lendo / Meus textos / Textos prontos, altura 48 dp, rótulo centrado e nunca truncado (a fileira rola na horizontal se não couber, inclusive a 200% de fonte); selecionado em `primary`/`primary-text`, não selecionado em `surface-2`/`text`; estado selecionado dito em texto para leitor de tela, nunca só pela cor. "Todos" mostra as prateleiras aplicáveis; chip específico mostra só aquela prateleira (não rola até a seção).
+- Prateleiras por situação, nesta ordem, sem categorias temáticas: 1) "Continuar lendo" só se houver texto aberto e não terminado (não iniciado e terminado não entram), em cartão largo de retomada em largura total: painel calmo à esquerda, título até 2 linhas, frase de progresso absoluto e barra — número + barra, nunca só número. Com o chip "Continuar lendo" selecionado e sem retomada, mensagem calma "Quando você começar um texto, ele aparece aqui para continuar." 2) "Meus textos" e 3) "Textos prontos" em fileira horizontal de cartões verticais grandes (2 cartões inteiros + espiada do próximo sem texto cortado, em 360 dp), preservando a expansão existente ("Ver todos" / "Ver os N textos" alinhado à margem direita, alvo ≥ 48 dp; N é a quantidade real de textos prontos). Expandido ou com busca ativa, os cartões viram coluna vertical de cartões largos — nenhum texto fica inalcançável por depender de gesto horizontal; chips, expandir e ordem de foco (= ordem visual) alcançam tudo.
+- Cartões grandes com painel calmo (G-NI-06): painel `surface-2` com forma simples de livro aberto em traço `primary`, igual para todos os textos (quem diferencia é o título, não a cor); título 18 sp/600 até 2 linhas à esquerda (reticências só no título, exceção registrada — a frase de progresso nunca trunca); metadados 15 sp `text-muted`; cartão inteiro é o alvo de toque. Sem capa comercial, sem foto, sem cor por texto, sem autor/nota/download. Tocar num cartão vai direto para Configurar Leitura, sem tela de visão geral intermediária (G-NI-07); "+ Novo texto" vai para Importar; atalhos do topo vão para Progresso/Relatório e Apoie.
+- **Progresso absoluto em trechos (G-PA-01..10, aprovado em 2026-12-12; semântica em `PRODUCT.md` §5.2).** Unidade é o trecho (D-11), nunca "capítulo"; sem zero à esquerda; ordem única absoluto → porcentagem; nunca "faltam/restam X trechos", meta ou 0%; % travada em 1–99% durante a leitura e ausente no terminado ("Leitura terminada · 40 de 40 trechos"); barra na fração exata concluídos/total, com mínimo visível quando há trecho lido e nunca cheia antes do fim, sem animação (reduced motion: nenhuma transição). Estado é **por texto**, não por prateleira. Ordem de corte quando o espaço aperta: 1º sai o tempo, 2º a frase quebra no ponto desenhado, 3º o cartão cresce; absoluto e % nunca saem, nunca truncam e nunca descem de 15 sp.
+  - **Continuar lendo (cartão largo):** título → "12 de 200 trechos lidos · 6%" → tempo → barra (12 dp). Tempo só quando a estimativa for menor que 60 min (G-PA-10): em andamento "~11 min restantes"; aberto sem trecho concluído "Você parou no trecho 1 de 40" sem %/barra, com "~20 min no total" se menor que 60 min.
+  - **Meus textos (cartão vertical de 152 dp):** sem tempo; bloco de metadados desenhado em 2 linhas ancorado na base e barra de 8 dp abaixo, barras alinhadas e mesma altura na prateleira — em andamento "18 de 40 trechos" / "lidos · 45%"; aberto "Você parou no" / "trecho 1 de 40" sem barra; não iniciado "Não começou" / "40 trechos" sem barra; terminado "Leitura terminada" / "40 de 40 trechos" com barra cheia. Painel visual de 72 dp de altura; com os tokens reais do cartão (respiro e título atuais, condição C2 do protótipo v3) a altura fica em torno de 232 dp — não encolher respiro/fonte para perseguir os 220 dp do desenho. Total de 3 dígitos ou com milhar pode quebrar para 3 linhas e a prateleira inteira cresce, mantendo as barras alinhadas na base.
+  - **Textos prontos:** não iniciado em uma linha ancorada na base, "6 trechos · ~5 min" (singular: "1 trecho · ~1 min"), sem barra; começado/aberto/terminado igual a Meus textos, sem tempo.
+  - **Estreito e fonte grande:** em telas de 320–359 dp o cartão largo reduz o painel, a frase quebra em 2 linhas no ponto desenhado ("18 de 40 trechos" / "lidos · 45%") e o tempo sai; abaixo de 320 dp o cartão largo empilha (painel vira faixa no topo, metadados em largura total). A partir de escala de fonte ≥ 1,5 as prateleiras viram lista de 1 coluna em largura total, sem perder textos nem ordem; o Continuar lendo empilha, a frase quebra em 2 linhas e o tempo sai. A 200% nenhuma frase de progresso trunca nem sobrepõe a barra (UX-18).
+  - **Leitor de tela:** um nó semântico por cartão, título → progresso → tempo, frase completa — em andamento "[Título]. 18 de 40 trechos lidos, 45 por cento. Cerca de 11 minutos restantes." (tempo só onde aparece); não iniciado "[Título]. Ainda não começou. 40 trechos." (frase completa mesmo onde o visual encurta); aberto "[Título]. Você parou no trecho 1 de 40."; terminado "[Título]. Leitura terminada. 40 de 40 trechos."; pronto não iniciado "[Título]. 6 trechos, cerca de 5 minutos." A barra e o painel são decorativos para o leitor de tela; estado nunca é dito só pela cor.
+- Densidade: exceção limitada a esta tela registrada na §1 (prateleiras roláveis, 1 tarefa, sem destaques concorrentes além de `primary`).
 - Estados:
-  - Vazio: "Você ainda não tem textos. Que tal começar por um texto pronto?" + lista de textos prontos + convite para importar.
-  - Carregando: skeleton estático com paddings, alturas e espaçamentos do layout final, sem pulsar.
+  - Vazio (sem textos do usuário): cartão calmo "Você ainda não tem textos. Que tal começar por um texto pronto?" + prateleira Textos prontos; sem culpa, sem ilustração chamativa. A saída ("+ Novo texto" e textos prontos) nunca some.
+  - Busca sem resultado: "Não encontrei esse texto. Tente outro nome ou veja os textos prontos." em cartão calmo, sem vermelho, com caminho de volta (limpar a busca / voltar a "Todos").
+  - Carregando: skeleton estático no formato novo (busca, chips, prateleira, cartões), sem pulsar.
   - Erro (só se o armazenamento local falhar): "Não consegui abrir sua biblioteca. Tente de novo." em `error-bg`/`error-text`, sem título vermelho e sem ícone de alerta + botão "Tentar de novo".
-  - Offline: igual ao online — tudo é local.
+  - Offline: igual ao online — tudo é local (F-09).
 
 ### 4.3 Importar (F-02)
 
@@ -198,7 +209,7 @@ Prévia das primeiras linhas...
 [ Voltar ]  [ Continuar ]
 ```
 
-- Conteúdo: 4 cartões grandes — Colar texto / Abrir PDF / Foto da página (OCR básico) / Texto pronto. Depois da escolha: título editável, prévia das primeiras linhas, contagem de palavras, botões "Continuar" e "Voltar".
+- Conteúdo: 4 cartões grandes — Colar texto / Abrir PDF / Foto da página (OCR básico) / Texto pronto. Depois da escolha: título editável, prévia das primeiras linhas, contagem de palavras, botões "Continuar" e "Voltar". **Pendência registrada (G-PA-03, sem implementação nesta branch):** a linha da prévia passa a "128 palavras · 2 trechos" (singular/plural corretos), só depois da divisão em trechos — durante "Lendo seu arquivo…" nenhuma contagem, nunca "0 trechos" nem número provisório; sem % e sem barra.
 - Ações: escolher o cartão, confirmar com "Continuar" (vai para Configurar Leitura). "Continuar" fica desabilitado em tom neutro enquanto nenhum cartão estiver selecionado.
 - Estados:
   - Carregando: "Lendo seu arquivo…" com barra estática (sem pulsar).
@@ -239,7 +250,7 @@ Mostrar só um parágrafo por vez.
 [ Começar a ler ]
 ```
 
-- Conteúdo: duração 5/10/15 min (padrão 10); fonte Padrão / Para dislexia; tamanho A-/A+ com prévia ao vivo; espaçamento Normal/Largo; voz liga/desliga + velocidade 0,75×/1×/1,25×/1,5×; modo foco liga/desliga ("Mostrar só um parágrafo por vez").
+- Conteúdo: duração 5/10/15 min (padrão 10); fonte Padrão / Para dislexia; tamanho A-/A+ com prévia ao vivo; espaçamento Normal/Largo; voz liga/desliga + velocidade 0,75×/1×/1,25×/1,5×; modo foco liga/desliga ("Mostrar só um parágrafo por vez"). **Pendência da MR desta tela (G-PA-03):** cabeçalho do texto com título + frase de progresso absoluto (retomada: "18 de 40 trechos lidos · 45%"; aberto sem concluído: "Você parou no trecho 1 de 40"; texto novo: "40 trechos · ~20 min no total"; terminado: "Leitura terminada · 40 de 40 trechos") + barra larga quando houver progresso. Nenhuma estimativa de quantos trechos cabem numa sessão.
 - Padrões (D-10): 10 min, fonte Padrão, voz ligada, modo foco desligado.
 - Ações: "Começar a ler" (primário, no rodapé) vai para Sessão. "Usar meus ajustes de sempre" só aparece se houver preferência salva.
 - Estados:
@@ -263,13 +274,13 @@ parágrafos aparecem esmaecidos.
 [ Pausar sessão ]
 ```
 
-- Conteúdo: barra de tempo visual horizontal que esvazia + "X min restantes" em texto grande (UX-06); texto com a palavra destacada (karaokê) quando o TTS está ligado; modo foco: parágrafo atual nítido, demais esmaecidos — nunca invisíveis (UX-10, anti-padrão 15).
+- Conteúdo: barra de tempo visual horizontal que esvazia + "X min restantes" em texto grande (UX-06); texto com a palavra destacada (karaokê) quando o TTS está ligado; modo foco: parágrafo atual nítido, demais esmaecidos — nunca invisíveis (UX-10, anti-padrão 15). **Pendência da MR desta tela (G-PA-02):** rótulo de posição "Trecho 19 de 40" (15 sp, `text-muted`), sem % do texto e sem segunda barra — a Sessão diz onde a pessoa está; os cartões dizem quantos trechos já terminou, e os números diferem de 1 enquanto o trecho atual não termina. Sair de um trecho (avanço, resposta ou pular a Compreensão) conclui o trecho na marca d'água; voltar só move a posição.
 - Ações: Play/Pausa, parágrafo anterior/próximo, "Pausar sessão". "Pausar sessão" salva parágrafo, palavra e tempo, e volta à Home/Biblioteca.
 - Estados:
   - Carregando: "Preparando sua leitura…" (1 frase).
   - Fim do tempo: a voz para e aparece "Tempo da sessão terminado. Você pode continuar ou parar por aqui." + "Continuar mais 5 min" / "Terminar sessão".
   - TTS falha no meio: a voz para, o texto continua, aparece "A voz parou. Você pode continuar lendo sem voz." + "Tentar a voz de novo" (não bloqueia a leitura).
-  - Sair no meio: salva parágrafo, palavra e tempo; a volta é por "Continuar de onde parei", no mesmo ponto, sem recomeçar (UX-07).
+  - Sair no meio: salva parágrafo, palavra e tempo; a volta é pela prateleira "Continuar lendo", no mesmo ponto, sem recomeçar (UX-07).
   - Leitura sem voz: destaque desligado, avanço por parágrafo via botão.
 
 ### 4.6 Compreensão (F-06)
@@ -313,7 +324,7 @@ Respire. Você já leu bastante.
 [ Terminar por hoje ]
 ```
 
-- Conteúdo: quase vazia — "Respire. Você já leu bastante.", pausa sugerida de 1 min sem obrigatoriedade.
+- Conteúdo: quase vazia — "Respire. Você já leu bastante.", pausa sugerida de 1 min sem obrigatoriedade. **Pendência da MR desta tela (G-PA-03):** confirmação calma entre a frase principal e os botões — "Você leu 3 trechos nesta sessão." (trechos distintos concluídos na sessão, só se ≥ 1; nunca "Você leu 0 trechos") + "No texto: 18 de 40 trechos lidos · 45%." + barra quando houver progresso; variantes de posição/terminado conforme `PRODUCT.md` §5.2. Sem pontos, som, confete ou Apoie nesta tela.
 - Ações: "Voltar a ler" ou "Terminar por hoje". Sair da tela equivale a "Terminar por hoje".
 - Estados: sem som, sem animação, sem contador. Não há erro nem carregamento.
 
@@ -341,8 +352,8 @@ Dias com leitura: ● ● ○ ● ○ ○ ○
 [ Apagar meus dados ]
 ```
 
-- Conteúdo: minutos lidos na semana, textos terminados, contagem por resposta (Entendi / Mais ou menos / Não entendi / Sem resposta), dias com leitura sem marca negativa.
-- Ações: "Compartilhar relatório simples" (só por toque explícito; nada é enviado sozinho) e "Apagar meus dados" (sempre visível, confirmação em 2 passos com o texto do que será apagado, apaga os dados locais — UX-20).
+- Conteúdo: minutos lidos na semana, textos terminados, contagem por resposta (Entendi / Mais ou menos / Não entendi / Sem resposta), dias com leitura sem marca negativa. **Pendência da MR-09 (G-PA-03/G-PA-05):** seção "Leituras em andamento" com uma linha por texto em andamento ou aberto sem concluído (título + "18 de 40 trechos lidos · 45%" + barra), leitura mais recente primeiro, sem numeração, sem ordenar por % e **sem total somado de trechos da semana**; a seção some inteira quando nada está em andamento, sem frase de vazio; as linhas não são botões. Não iniciado não entra; terminado conta em "Textos terminados".
+- Ações: "Compartilhar relatório simples" (só por toque explícito; nada é enviado sozinho; o nome da saudação não vai no relatório) e "Apagar meus dados" (sempre visível, confirmação em 2 passos com o texto do que será apagado, apaga os dados locais — UX-20). **Pendente da MR-09:** seção "Como posso te chamar" acima do "Apagar meus dados" para editar/apagar o nome opcional (mesmo campo do Onboarding; "Apagar o nome" com confirmação em 2 passos; "Apagar meus dados" apaga o nome junto e diz isso) — desenhada no protótipo v2 aprovado em 2026-12-12, ainda sem código porque esta tela é PendingScreen; sem tela nova nem caminho temporário até lá.
 - Estados:
   - Vazio: "Você ainda não terminou nenhuma sessão. Quando terminar a primeira, ela aparece aqui."
   - Falha no compartilhamento: "Não consegui abrir o compartilhamento. Tente de novo."
@@ -386,10 +397,10 @@ Para cada tela onde se aplica, os estados são: vazio, carregando, erro, sucesso
 - Sem piscar, cintilar ou pulsar. A palavra destacada muda de fundo 1 vez por palavra, sem transição de cor.
 - Som: nenhum som automático. O TTS só começa com toque em Play (ou em "Começar a ler" com a voz ligada, por escolha explícita). Sem som de acerto, erro, conquista ou notificação (UX-05).
 - Texto é texto real, nunca imagem de texto. Botões de ícone têm rótulo em pt-BR (UX-19).
-- Fonte do sistema respeitada até 200%, sem cortar ou sobrepor texto (UX-18).
+- Fonte do sistema respeitada até 200%, sem cortar ou sobrepor texto (UX-18). A frase de progresso em trechos é um nó semântico completo ("18 de 40 trechos lidos, 45 por cento"), a barra é decorativa para o leitor de tela e a ordem de foco segue a ordem visual (ver §4.2).
 - Nenhum gesto obrigatório: tudo tem botão equivalente; sem toque duplo nem pressionar-e-segurar.
 - 1 tarefa por tela.
-- Em cada grupo/tela, no máximo 3 a 4 ações principais visíveis por vez; listas (Home/Biblioteca) mostram no máximo 3 cartões por lista na vista inicial e expandem na própria tela (ver §4.2), sem competir com a ação primária.
+- Em cada grupo/tela, no máximo 3 a 4 ações principais visíveis por vez; listas mostram no máximo 3 cartões por lista na vista inicial e expandem na própria tela (ver §4.2), sem competir com a ação primária. Exceção de densidade limitada à Home/Biblioteca (busca + chips + prateleiras roláveis, 1 tarefa) registrada na §1 — não se estende às demais telas.
 - Linguagem simples, sem jargão e sem linguagem clínica; ação destrutiva com confirmação em 2 passos.
 
 ## 7. Anti-padrões — proibição
@@ -408,7 +419,7 @@ Os 15 itens abaixo são proibição em `DESIGN.md`. Qualquer item presente em pr
 10. Linguagem clínica ("seu TDAH", "déficit", "sintoma", "tratamento", "terapia", "paciente") — usar "sua leitura", "seu ritmo", "seu foco".
 11. Mais de 2 cores de destaque por tela, gradiente colorido em fundo de leitura.
 12. Imagem de texto, contraste menor que 4,5:1, texto cinza-claro sobre creme.
-13. Onboarding longo (mais de 1 tela), tutorial obrigatório, coleta de dados antes da primeira leitura.
+13. Onboarding com mais de 3 passos, tutorial obrigatório, coleta de dados antes da primeira leitura — única exceção: o nome/apelido opcional local da saudação no passo 3 (D-06), pulável sem custo, só no aparelho, sem conta/envio; qualquer outro dado, ou nome obrigatório, continua proibido.
 14. Notificação ou lembrete com cobrança ("Você ainda não leu hoje!") ou badge vermelho — fora do MVP.
 15. Esmaecimento que esconda por completo o resto do texto no modo foco.
 
@@ -420,7 +431,7 @@ Os 15 itens abaixo são proibição em `DESIGN.md`. Qualquer item presente em pr
 - **UX-04** Reduced motion ligado = nenhuma animação.
 - **UX-05** Nenhum som sem toque; TTS só por ação explícita.
 - **UX-06** Barra de tempo visível do início ao fim + tempo restante em texto.
-- **UX-07** Sair da Sessão salva posição e tempo; "Continuar de onde parei" reabre no mesmo ponto.
+- **UX-07** Sair da Sessão salva posição e tempo; "Continuar lendo" reabre no mesmo ponto.
 - **UX-08** Compreensão sempre com "Pular pergunta" visível, mesmo tamanho, sem alterar cor, contagem ou progresso.
 - **UX-09** Compreensão nunca mostra "Certo/Errado", nota, vermelho ou som.
 - **UX-10** Modo foco esmaece sem esconder.
@@ -429,7 +440,7 @@ Os 15 itens abaixo são proibição em `DESIGN.md`. Qualquer item presente em pr
 - **UX-13** Apoie nunca é pop-up nem aparece ao fim de sessão.
 - **UX-14** Apoiar não desbloqueia função nem selo.
 - **UX-15** Progresso sem vermelho, sem "falhou" e sem zerar por dia sem leitura.
-- **UX-16** Nenhuma tela pede nome, idade, diagnóstico ou e-mail antes da primeira leitura.
+- **UX-16** Nenhuma tela pede idade, diagnóstico ou e-mail antes da primeira leitura; o único pedido permitido é o nome/apelido opcional local do passo 3 do Onboarding (D-06), com "Prefiro não dizer" sempre visível, vazio entrando sem nome e sem pergunta repetida.
 - **UX-17** Os estados da seção 5 existem para cada tela onde se aplicam.
 - **UX-18** Fonte do sistema a 200% sem cortar ou sobrepor.
 - **UX-19** Botão de ícone com rótulo em pt-BR; texto real.

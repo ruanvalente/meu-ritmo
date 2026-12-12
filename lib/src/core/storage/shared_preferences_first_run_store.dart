@@ -10,7 +10,9 @@ class SharedPreferencesFirstRunStore implements FirstRunStore {
   @override
   Future<bool> hasSeenOnboarding() async {
     final preferences = await SharedPreferences.getInstance();
-    return preferences.getBool(_key) ?? false;
+    // get() + teste de tipo: valor corrompido conta como não visto, sem
+    // o TypeError (Error) que getBool lançaria no cast.
+    return preferences.get(_key) == true;
   }
 
   @override

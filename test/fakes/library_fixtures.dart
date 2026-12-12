@@ -1,22 +1,32 @@
 import 'package:meu_ritmo/src/features/library/domain/library_snapshot.dart';
 import 'package:meu_ritmo/src/features/library/domain/library_text.dart';
+import 'package:meu_ritmo/src/features/library/domain/reading_progress.dart';
 import 'package:meu_ritmo/src/features/library/domain/text_origin.dart';
 
 LibraryText libraryText({
   String id = 'texto',
   String titulo = 'Um texto',
   TextOrigin origem = TextOrigin.ready,
-  int percentual = 0,
+  int totalTrechos = 6,
+  int trechosConcluidos = 0,
+  int posicaoBloco = 0,
+  bool aberto = false,
   int? minutosRestantes = 2,
-  bool lido = false,
+  int minutosTotais = 5,
 }) {
+  final progress = ReadingProgress.from(
+    total: totalTrechos,
+    completedWatermark: trechosConcluidos,
+    blockPosition: posicaoBloco,
+    opened: aberto || trechosConcluidos > 0,
+  );
   return LibraryText(
     id: id,
     titulo: titulo,
     origem: origem,
-    percentual: percentual,
-    minutosRestantes: minutosRestantes,
-    lido: lido,
+    progress: progress,
+    minutosRestantes: progress.isFinished ? null : minutosRestantes,
+    minutosTotais: minutosTotais,
   );
 }
 
@@ -39,6 +49,7 @@ List<LibraryText> readyFixtures(int count) {
         id: 'pronto-$index',
         titulo: 'Pronto $index',
         minutosRestantes: 2,
+        minutosTotais: 2,
       ),
   ];
 }
@@ -50,8 +61,11 @@ List<LibraryText> myFixtures(int count) {
         id: 'meu-$index',
         titulo: 'Meu $index',
         origem: TextOrigin.pasted,
-        percentual: 10,
+        totalTrechos: 40,
+        trechosConcluidos: 4,
+        posicaoBloco: 4,
         minutosRestantes: 8,
+        minutosTotais: 20,
       ),
   ];
 }

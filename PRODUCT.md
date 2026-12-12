@@ -85,13 +85,13 @@ Qualquer texto do app, do site ou da loja que sugira diagnóstico, tratamento, c
 
 | ID | Funcionalidade | Regra mínima |
 |---|---|---|
-| F-01 | Biblioteca | Lista de textos importados + 10 textos prontos curtos em pt-BR, de níveis diferentes. |
+| F-01 | Biblioteca | Textos importados + 10 textos prontos curtos em pt-BR, de níveis diferentes, organizados em prateleiras por situação (Continuar lendo / Meus textos / Textos prontos) com chips de filtro e busca local por título — só nos textos do aparelho, sem histórico, sem sugestões e sem rede (G-NI-03/G-NI-04). Sem categorias temáticas no MVP. |
 | F-02 | Importação | Texto colado, PDF, foto da página com OCR básico do celular. |
 | F-03 | Leitor adaptativo | TTS do sistema em pt-BR, destaque palavra a palavra, velocidade ajustável, fonte para dislexia, espaçamento maior, fundo creme e modo escuro suave. |
 | F-04 | Modo foco | 1 parágrafo visível por vez, resto escurecido — esmaecido, nunca escondido por completo. |
 | F-05 | Sessão de foco | Durações 5 / 10 / 15 min, timer visual (barra que some, não só número), pausa guiada de 1 min ao fim. |
 | F-06 | Compreensão leve | Resumo simples por bloco curto + 1 pergunta por bloco; resposta "entendi / mais ou menos / não entendi" ou múltipla escolha curta; sem nota. |
-| F-07 | Progresso sem culpa | Minutos lidos, textos terminados, sequência suave que não zera com bronca; relatório simples para acompanhante. |
+| F-07 | Progresso sem culpa | Minutos lidos, textos terminados, sequência suave que não zera com bronca; relatório simples para acompanhante. Progresso de cada texto em trechos concluídos/total junto da porcentagem (ver §5.2), sem restante de trechos, sem meta e sem agregado semanal de trechos. |
 | F-08 | Apoie o projeto | Botão fixo, não intrusivo; contribuição voluntária única, valor livre (Pix/Apoia.se); sem bloquear função; frase transparente de que a contribuição mantém o app grátis para outros. |
 | F-09 | Offline-first | Core funciona offline após a importação; sem login obrigatório para usar. |
 
@@ -100,6 +100,15 @@ Qualquer texto do app, do site ou da loja que sugira diagnóstico, tratamento, c
 **1 bloco = 1 parágrafo, limitado a ~120 palavras.** Parágrafo maior divide na frase mais próxima do limite, sem cortar frase. Parágrafo menor é 1 bloco. Título e cabeçalho não contam como bloco.
 
 Esta é a unidade da compreensão leve (F-06): ao fim de cada bloco, aparece o resumo simples + 1 pergunta. A mesma definição vale, sem variação, em `DESIGN.md` e em `AGENTS.md`.
+
+**Progresso absoluto em trechos (G-PA-01..10, aprovado pelo Ruan em 2026-12-12, protótipo PDF v3).** A unidade de progresso mostrada à pessoa é o **trecho** (o bloco D-11), nunca "capítulo": texto colado, PDF e foto/OCR não têm capítulos estruturados, e chamar trecho de capítulo afirmaria uma estrutura que o app não detecta. Capítulos detectados ficam **fora do MVP** (ver §5.4); só voltam em demanda pós-MVP se uma origem declarar a estrutura de forma confiável e houver navegação por ela. Também fora: progresso em páginas, meta de trechos e estimativa de trechos por sessão.
+
+- **Concluídos/total + porcentagem, nesta ordem:** "18 de 40 trechos lidos · 45%". O numerador é trechos **concluídos** (sair do trecho para o próximo, inclusive responder ou pular a Compreensão — C-01); só abrir o trecho não conta, e voltar a reler nunca diminui o número (marca d'água persistida, ver `docs/architecture/data-model-mvp.md`). A **posição atual** ("Trecho 19 de 40") é outra pergunta ("onde estou?") e aparece só na Sessão futura; nos cartões vale "quanto já terminei?", por isso os dois números diferem de 1 enquanto o trecho atual não termina.
+- **Porcentagem:** base é trechos concluídos ÷ total (não mais palavras, nem a palavra parcial do trecho atual), arredondada para inteiro e travada entre **1% e 99%** durante a leitura (1 de 200 = 1%; 199 de 200 = 99%; 1 de 6 = 17%). **100% só com a leitura terminada** — e aí a frase é "Leitura terminada · 40 de 40 trechos", sem %; **0% nunca é exibido**. A barra usa a fração exata concluídos/total, com preenchimento mínimo visível quando há trecho lido, e nunca parece cheia antes do fim. O tempo estimado continua sendo estimativa por palavras em minutos, rotulada como tempo.
+- **Escrita:** sem zero à esquerda ("1 de 200", não "01 de 200"), singular/plural corretos ("1 trecho", "1 de 1 trecho lido") e milhar em pt-BR ("1.200 trechos"). Texto sem nenhum trecho é inválido e nunca mostra "0 de 0".
+- **Nunca o restante, nunca meta:** proibido "faltam/restam X trechos", prazo, comparação ou cobrança a partir deste número. O número fala do que já foi lido.
+- **Estados:** não iniciado (nunca aberto) sem % e sem barra — "Ainda não começou · 40 trechos" nos lugares largos, "Não começou / 40 trechos" no cartão vertical; aberto sem nenhum trecho concluído mostra a posição — "Você parou no trecho 1 de 40", sem % e sem barra; em andamento mostra concluídos/total + % + barra; terminado mostra "Leitura terminada" + total/total + barra cheia, sem troféu/selo, e reler não apaga o terminado.
+- **Onde entra nesta branch (#19):** só nas telas existentes da Home/Biblioteca (Continuar lendo, Meus textos, Textos prontos) e na base de domínio/persistência. Continuar lendo só recebe texto aberto e não terminado, com tempo estimado só quando menor que 60 min; nos cartões verticais o tempo sai (exceto Textos prontos não iniciado, "6 trechos · ~5 min") e o estado é por texto, não por prateleira. **Pendências registradas das MRs futuras, sem implementação aqui:** cabeçalho de Configurar Leitura (progresso ou tamanho, sem estimativa de trechos por sessão), posição na Sessão, confirmação calma na Pausa/fim de sessão (trechos distintos concluídos na sessão + "No texto: …"), seção "Leituras em andamento" por texto no Progresso/Relatório (mais recente primeiro, sem ranking e sem total somado de trechos da semana — decisão G-PA-05) e "N palavras · M trechos" na prévia de Importar.
 
 ### 5.3 Padrões do MVP (D-10)
 
@@ -116,6 +125,7 @@ A lista abaixo está também em `AGENTS.md` (§2), idêntica nos dois; `DESIGN.m
 - Notificação ou lembrete com cobrança; badge vermelho; ranking.
 - Validação clínica; qualquer promessa de eficácia, diagnóstico ou tratamento.
 - Firebase como base do MVP (só depois do MVP, só plano gratuito Spark, só conta opcional/backup/sincronização — ver D-05).
+- Capítulos detectados/inferidos do texto importado e navegação por capítulo (a unidade do MVP é o trecho, D-11 — G-PA-01/G-PA-06); progresso em páginas; meta diária/semanal de trechos; estimativa de trechos por sessão; total somado de trechos da semana no Progresso/Relatório (G-PA-05).
 
 ### 5.5 Requisitos não funcionais (RNF-01..RNF-07)
 
@@ -123,7 +133,7 @@ A lista abaixo está também em `AGENTS.md` (§2), idêntica nos dois; `DESIGN.m
 - **RNF-02 TTS do sistema, sem custo de servidor de voz no MVP.** Sem envio de texto a serviço de voz em nuvem.
 - **RNF-03 Infraestrutura do MVP ~R$ 0.** Dado do brief, não meta inventada: TTS do sistema, armazenamento local, sem servidor de IA no MVP.
 - **RNF-04 Sem ads, sem venda de dados.**
-- **RNF-05 LGPD desde o início, atenção redobrada a dados de criança.**
+- **RNF-05 LGPD desde o início, atenção redobrada a dados de criança.** O nome/apelido opcional da saudação (D-06) é dado pessoal guardado só no aparelho, excluído de relatório, de backup do sistema e de sincronização futura; a privacidade da landing (seção 8) e das fichas das lojas menciona o nome opcional local.
 - **RNF-06 Baixa estimulação.** Ver anti-padrões em `DESIGN.md`.
 - **RNF-07 pt-BR em toda a interface.** Rótulos, mensagens de erro e relatório em português.
 
@@ -133,18 +143,20 @@ Jornada fixa, mesma grafia nos 3 arquivos:
 
 **Home/Biblioteca → Importar → Configurar Leitura → Sessão → Compreensão → Pausa → Progresso/Relatório → Apoie**
 
-A primeira abertura mostra ainda a tela **Onboarding** (1 tela, pulável — ver `DESIGN.md`). Não há tela de login no MVP.
+A primeira abertura mostra ainda o **Onboarding** em 3 passos curtos, pulável em qualquer passo (G-NI-01 — ver `DESIGN.md`); o passo 3 convida, opcionalmente, a informar nome/apelido para a saudação da Home (exceção estreita de D-06, aprovada em 2026-12-12), com saída "Prefiro não dizer" sempre visível. A **Splash** é só abertura transitória, fora da jornada e da lista de telas fixas (G-NI-08); não é uma tela fixa do MVP. Não há tela de login no MVP, não há navegação inferior/abas (G-NI-02) e não há tela de visão geral do texto (G-NI-07) — tocar num cartão vai direto para Configurar Leitura.
 
-- **Home/Biblioteca:** a pessoa vê os textos que já tem, continua de onde parou ou escolhe um texto pronto.
-- **Importar:** cola um texto, abre um PDF ou fotografa uma página.
-- **Configurar Leitura:** escolhe duração (5/10/15 min), fonte, tamanho, espaçamento, voz e modo foco — com prévia ao vivo.
-- **Sessão:** lê com destaque palavra a palavra e barra de tempo visível. Sair no meio salva a posição; voltar retoma no mesmo ponto.
+- **Home/Biblioteca:** saudação em duas linhas — "Olá, <nome>." (ou "Olá." sem nome informado) e "Bom dia|Boa tarde|Boa noite. O que você quer ler hoje?" pelo horário local do aparelho —, busca local por título, chips Todos / Continuar lendo / Meus textos / Textos prontos e prateleiras por situação nessa ordem; a pessoa retoma pela prateleira "Continuar lendo", vê os textos que já tem ou escolhe um texto pronto. Cartões grandes com painel calmo igual para todos, sem capa comercial (G-NI-06), mostrando o progresso absoluto em trechos concluídos/total junto da porcentagem conforme §5.2 (Continuar lendo com tempo só se a estimativa for menor que 60 min; Meus textos sem tempo; Textos prontos não iniciado com tamanho + tempo e, depois de começado, igual a Meus textos). Sem navegação inferior: "Progresso" e "Apoie" discretos no topo e "+ Novo texto" fixo no rodapé (G-NI-02).
+- **Importar:** cola um texto, abre um PDF ou fotografa uma página. Pendência registrada (sem tocar na tela nesta branch): a prévia mostra "128 palavras · 2 trechos" depois da divisão em trechos, sem % e sem número provisório durante a leitura do arquivo (G-PA-03).
+- **Configurar Leitura:** escolhe duração (5/10/15 min), fonte, tamanho, espaçamento, voz e modo foco — com prévia ao vivo. Pendência da MR da tela: cabeçalho com "18 de 40 trechos lidos · 45%" na retomada ou "40 trechos · ~20 min no total" em texto novo, sem estimativa de trechos por sessão (G-PA-03).
+- **Sessão:** lê com destaque palavra a palavra e barra de tempo visível. Sair no meio salva a posição; voltar retoma no mesmo ponto. Pendência da MR da tela: rótulo de posição "Trecho 19 de 40", sem % do texto junto da barra de tempo (G-PA-02).
 - **Compreensão:** ao fim de cada bloco, resumo simples + 1 pergunta, sempre pulável, sem nota.
-- **Pausa:** pausa sugerida de 1 min ao fim da sessão, sem obrigatoriedade, sem som, sem contador.
-- **Progresso/Relatório:** minutos lidos na semana, textos terminados, contagem por resposta — e, só por toque explícito, compartilhar o relatório simples.
+- **Pausa:** pausa sugerida de 1 min ao fim da sessão, sem obrigatoriedade, sem som, sem contador. Pendência da MR da tela: confirmação calma "Você leu 3 trechos nesta sessão." (só se ≥ 1, contando trechos distintos concluídos na sessão) + "No texto: 18 de 40 trechos lidos · 45%." (G-PA-03).
+- **Progresso/Relatório:** minutos lidos na semana, textos terminados, contagem por resposta; pendência da MR-09: seção "Leituras em andamento" com o progresso absoluto por texto (mais recente primeiro, sem ranking, sem total somado de trechos da semana — G-PA-05), — e, só por toque explícito, compartilhar o relatório simples (sem o nome da saudação). Editar/apagar o nome mora aqui quando a tela existir (MR-09, pendente — ver D-06).
 - **Apoie:** acessível da Home/Biblioteca e do Progresso/Relatório, nunca como pop-up e nunca ao fim de sessão.
 
 Fluxos alternativos: retorno com sessão salva (Home/Biblioteca → continuar → Configurar Leitura → Sessão); texto pronto (pula Importar); leitura sem voz (destaque desligado, avanço por parágrafo via botão); responsável consulta o Progresso/Relatório sem passar pela Sessão. O detalhe de cada tela, com wireframe textual, conteúdo, ações e estados, está em `DESIGN.md`.
+
+**Decisões da nova interface (G-NI-01..09, issue #19, registradas antes da implementação — G-NI-09):** G-NI-01 Onboarding em 3 passos puláveis, sem cadastro nem coleta obrigatória (exceção estreita do nome opcional local, ver D-06); G-NI-02 sem navegação inferior, jornada linear mantida; G-NI-03 busca local por título como extensão declarada de F-01; G-NI-04 prateleiras e chips por situação, sem categorias temáticas; G-NI-05 ilustrações calmas simples, na paleta atual, decorativas para leitor de tela; G-NI-06 cartões com painel calmo, sem capa comercial; G-NI-07 sem tela de visão geral do texto; G-NI-08 Splash só como abertura transitória registrada, fora da jornada/lista de telas fixas; G-NI-09 estas decisões registradas em `PRODUCT.md`/`DESIGN.md`/`AGENTS.md` antes de implementar. Paleta creme/verde e Atkinson Hyperlegible mantidas.
 
 ## 7. Modelo free + contribuição voluntária
 
@@ -202,7 +214,7 @@ Riscos técnicos (T-01..T-06) estão no plano do Arquiteto e resumidos em `AGENT
 - **D-03 TTS do sistema**, pt-BR, sem servidor de voz. Destaque palavra a palavra é karaokê sincronizado quando o motor expõe fronteira de palavra; sem ela, fallback é avanço por parágrafo, sem travar.
 - **D-04 Importação** de texto colado, PDF e foto com OCR básico on-device. Descartado: OCR em nuvem; OCR "perfeito" (não existe no MVP).
 - **D-05 Firebase só depois do MVP**, só plano gratuito Spark, só conta opcional/backup/sincronização (Firestore; Firebase Auth opcional; Cloud Storage só se aplicável). Fora do MVP.
-- **D-06 Sem login obrigatório**, sem coleta antes da primeira leitura. Onboarding de 1 tela, pulável, sem nome/idade/diagnóstico/e-mail.
+- **D-06 Sem login obrigatório**, sem cadastro e sem coleta obrigatória antes da primeira leitura. Onboarding em 3 passos curtos, pulável em qualquer passo, só na primeira abertura, sem idade/diagnóstico/e-mail e sem tutorial obrigatório (G-NI-01; reescrita na issue #19). **Exceção estreita aprovada pelo Ruan em 2026-12-12 (protótipo v2, "Pode implementar nessa branch"):** o único dado opcional antes da primeira leitura é o nome/apelido da saudação, pedido no passo 3 de 3 adaptado ("Como posso te chamar?"), com "Prefiro não dizer" sempre visível e campo vazio + "Começar" entrando sem nome, sem erro e sem pergunta repetida. O nome fica só neste aparelho (preferência local, fora de backup/transferência do sistema operacional), sem conta, sem envio, sem analytics; não aparece em outra tela, não vai no relatório compartilhado e não é herdado pela sincronização futura sem nova decisão de gate. Serve só para a saudação da Home ("Olá, <nome>." + período do dia pelo relógio local: Bom dia 05:00–11:59, Boa tarde 12:00–17:59, Boa noite 18:00–04:59). Editar/apagar o nome em Progresso/Relatório (seção "Como posso te chamar", acima do "Apagar meus dados", que apaga o nome junto) fica **pendente da MR-09** — sem tela nova nem caminho temporário — porque o Ruan mandou implementar já nesta branch; até lá, apagar é desinstalar o app.
 - **D-07 Resumo por extração, sem IA no MVP** (2 a 3 linhas das primeiras frases do bloco; sem resumo pronto, só a pergunta, sem inventar texto).
 - **D-08 Sem pagamento/assinatura no MVP.** Contribuição voluntária fora do app (Pix/Apoia.se, valor livre, pagamento único, sem SDK, sem paywall, sem desbloqueio).
 - **D-09 Sem ads, sem venda de dados, sem analytics de terceiros no MVP.** Sem SDK de ads/analytics.
@@ -292,7 +304,7 @@ A landing page é a primeira impressão do app: um lugar calmo onde quem nunca o
 - **C-P2-02 — 5ª limitação na página.** Resolvido pela correção UX-P2-F01 (5º item acrescentado à seção 9). Se o Ruan decidir que o resumo não é limitação a comunicar na página, registra-se como exceção explícita na seção 8 — e a Luna não assina sem teste. Decisão do gate.
 - **C-P2-03 — Nomes fixos na página.** Resolvido pela correção UX-P2-F03 (nomes fixos `Home/Biblioteca` e `Progresso/Relatório` na seção 5). Decisão do gate.
 - **C-P2-04 — Modo escuro na página.** Proposta: só modo claro no lançamento (D-P2-06). Se o Ruan quiser modo escuro na página, é adendo posterior com os tokens de `DESIGN.md` §3.2. Decisão do gate.
-- **C-P2-05 — Onboarding e Splash fora da seção 5.** Proposta da Luna: omitir deliberadamente (telas transitórias) e acrescentar 1 linha na seção 5, sem quadro: "Ao abrir pela primeira vez, uma tela só explica o app — sem cadastro." A Splash não é citada. Decisão do gate.
+- **C-P2-05 — Onboarding e Splash fora da seção 5.** Proposta da Luna: omitir deliberadamente (telas transitórias) e acrescentar 1 linha na seção 5, sem quadro: "Ao abrir pela primeira vez, 3 passos curtos explicam o app — sem cadastro." A Splash não é citada na página (G-NI-08). Decisão do gate.
 - **C-P2-06 — "Avise-me quando lançar" × sem coleta de dados.** Proposta: nenhum formulário, nenhum e-mail coletado; se o Ruan quiser um "avise-me", é nova demanda com base LGPD e tratamento definidos. Decisão do gate.
 - **P-01 — 1 linha de dor por público na seção 3.** Decidida pelo Ruan no gate da fase 2 (2026-12-10 15:28 UTC) — aplicada por este adendo; as linhas estão em `factory/PO-P01-ADDENDUM.md` §1. Proposta da pesquisa da Luna (ex.: "Se você larga o PDF no meio, não é falta de esforço."); antes, anotada só na legenda do wireframe da página — agora as 3 linhas estão nos 3 cartões da seção 3.
 - **Outras decisões do gate da fase 2** (`factory/ARCHITECT-PHASE2-PLAN.md` §9): confirmar o host (GitHub Pages ou Cloudflare Pages); subdomínio gratuito ou domínio próprio; publicar nas duas lojas, em uma só, ou em nenhuma neste primeiro lançamento; tipo de conta em cada loja (pessoal ou organização); canal e endereço de contato (L-06); links de apoio entram na página já ou só quando o app for publicado; manter nenhuma medição na página ou autorizar medição sem cookies; URL da política de privacidade das lojas (a própria landing page, seção 8, ou página separada).

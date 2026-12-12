@@ -1,12 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:meu_ritmo/src/app/app.dart';
+import 'package:meu_ritmo/src/app/greeting_name_view_model.dart';
 import 'package:meu_ritmo/src/app/onboarding_view_model.dart';
 import 'package:meu_ritmo/src/core/storage/first_run_store.dart';
 import 'package:meu_ritmo/src/features/import/viewmodels/import_view_model.dart';
 import 'package:meu_ritmo/src/features/library/viewmodels/library_view_model.dart';
 
 import 'fakes/fake_first_run_store.dart';
+import 'fakes/fake_greeting_name_store.dart';
 import 'fakes/fake_import.dart';
 import 'fakes/fake_text_repository.dart';
 import 'fakes/library_fixtures.dart';
@@ -17,6 +19,7 @@ MeuRitmoApp _app({required bool seen, FirstRunStore? store}) {
       store ?? FakeFirstRunStore(),
       seen: seen,
     ),
+    greetingNameViewModel: GreetingNameViewModel(FakeGreetingNameStore()),
     libraryViewModel: LibraryViewModel(
       FakeTextRepository(
         snapshot: librarySnapshot(readyTexts: readyFixtures(1)),
@@ -33,7 +36,8 @@ void main() {
 
     expect(find.text('Leia no seu ritmo.'), findsOneWidget);
     expect(find.text('Pular'), findsOneWidget);
-    expect(find.text('Começar'), findsOneWidget);
+    expect(find.bySemanticsLabel('Avançar'), findsOneWidget);
+    expect(find.text('Começar'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -41,8 +45,8 @@ void main() {
     await tester.pumpWidget(_app(seen: true));
     await tester.pumpAndSettle();
 
-    expect(find.text('Olá'), findsOneWidget);
-    expect(find.text('Textos prontos'), findsOneWidget);
+    expect(find.text('Olá.'), findsOneWidget);
+    expect(find.text('Textos prontos'), findsNWidgets(2));
     expect(find.text('Leia no seu ritmo.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -54,7 +58,7 @@ void main() {
     await tester.tap(find.text('Pular'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Olá'), findsOneWidget);
+    expect(find.text('Olá.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -65,7 +69,7 @@ void main() {
     await tester.tap(find.text('Pular'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Olá'), findsOneWidget);
+    expect(find.text('Olá.'), findsOneWidget);
     expect(find.text('Leia no seu ritmo.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -74,10 +78,14 @@ void main() {
     await tester.pumpWidget(_app(seen: false, store: ThrowingFirstRunStore()));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.bySemanticsLabel('Avançar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Avançar'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Começar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Olá'), findsOneWidget);
+    expect(find.text('Olá.'), findsOneWidget);
     expect(find.text('Leia no seu ritmo.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -86,10 +94,14 @@ void main() {
     await tester.pumpWidget(_app(seen: false));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.bySemanticsLabel('Avançar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Avançar'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Começar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Olá'), findsOneWidget);
+    expect(find.text('Olá.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -1,28 +1,31 @@
+import 'reading_progress.dart';
 import 'text_origin.dart';
 
 /// Item da Home/Biblioteca já pronto para exibição.
 ///
-/// Não é a entidade persistida: o mapa de `data/` calcula [percentual],
-/// [minutosRestantes] e [lido] a partir da posição salva e dos blocos.
+/// Não é a entidade persistida: o mapa de `data/` calcula [progress]
+/// (trechos concluídos/total, estado e %), [minutosRestantes] e
+/// [minutosTotais] a partir da marca d'água, da posição e dos blocos.
 class LibraryText {
-  const LibraryText({
+  LibraryText({
     required this.id,
     required this.titulo,
     required this.origem,
-    required this.percentual,
+    required this.progress,
     required this.minutosRestantes,
-    required this.lido,
+    required this.minutosTotais,
   }) : assert(
-         (minutosRestantes == null) == lido,
-         'minutosRestantes é nulo se e somente se o texto está lido',
+         (minutosRestantes == null) ==
+             (progress.state == ReadingProgressState.finished),
+         'minutosRestantes é nulo se e somente se a leitura terminou',
        );
 
   final String id;
   final String titulo;
   final TextOrigin origem;
-  final int percentual;
+  final ReadingProgress progress;
   final int? minutosRestantes;
-  final bool lido;
+  final int minutosTotais;
 
   @override
   bool operator ==(Object other) {
@@ -30,12 +33,18 @@ class LibraryText {
         other.id == id &&
         other.titulo == titulo &&
         other.origem == origem &&
-        other.percentual == percentual &&
+        other.progress == progress &&
         other.minutosRestantes == minutosRestantes &&
-        other.lido == lido;
+        other.minutosTotais == minutosTotais;
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, titulo, origem, percentual, minutosRestantes, lido);
+  int get hashCode => Object.hash(
+    id,
+    titulo,
+    origem,
+    progress,
+    minutosRestantes,
+    minutosTotais,
+  );
 }

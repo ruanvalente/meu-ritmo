@@ -11,6 +11,18 @@ class FakeTextRepository implements TextRepository {
   int failuresRemaining;
   int calls = 0;
 
+  int savedPositions = 0;
+
+  @override
+  Future<void> saveReadingPosition({
+    required String textId,
+    required int blockPosition,
+    required int wordPosition,
+    required int completedBlocks,
+  }) async {
+    savedPositions++;
+  }
+
   @override
   Future<LibrarySnapshot> loadLibrary() async {
     calls++;

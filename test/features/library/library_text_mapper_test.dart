@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:meu_ritmo/src/features/library/data/library_text_mapper.dart';
+import 'package:meu_ritmo/src/features/library/domain/reading_progress.dart';
 import 'package:meu_ritmo/src/features/library/domain/text_origin.dart';
 
 Map<String, Object?> _row({
@@ -9,6 +10,7 @@ Map<String, Object?> _row({
   int posicaoBloco = 0,
   int posicaoPalavra = 0,
   int? ultimaLeituraEm,
+  int? maiorPosicaoBloco,
   int totalBlocos = 1,
   int palavrasAntesDoBloco = 0,
   int palavrasAteBloco = 1400,
@@ -21,6 +23,7 @@ Map<String, Object?> _row({
     'posicao_bloco': posicaoBloco,
     'posicao_palavra': posicaoPalavra,
     'ultima_leitura_em': ultimaLeituraEm,
+    'maior_posicao_bloco': maiorPosicaoBloco ?? posicaoBloco,
     'total_blocos': totalBlocos,
     'palavras_antes_do_bloco': palavrasAntesDoBloco,
     'palavras_ate_bloco': palavrasAteBloco,
@@ -29,40 +32,72 @@ Map<String, Object?> _row({
 
 void main() {
   group('libraryTextFromRow', () {
-    test('linha nova (0%) mostra o tempo total, sem percentual', () {
+    test('linha nova: não iniciado, sem %, tempo total presente', () {
       final text = libraryTextFromRow(_row());
-      expect(text.percentual, 0);
+      expect(text.progress.state, ReadingProgressState.notStarted);
+      expect(text.progress.percent, isNull);
+      expect(text.progress.total, 1);
       expect(text.minutosRestantes, 14);
-      expect(text.lido, isFalse);
+      expect(text.minutosTotais, 14);
+      expect(text.progress.isFinished, isFalse);
     });
 
-    test('linha intermediária calcula percentual e restante', () {
+    test('intermediária: % por trechos concluídos, tempo por palavras', () {
       final text = libraryTextFromRow(
         _row(
           posicaoBloco: 1,
           posicaoPalavra: 280,
+          maiorPosicaoBloco: 1,
+          ultimaLeituraEm: 1000,
           totalBlocos: 2,
           palavrasAntesDoBloco: 700,
           palavrasAteBloco: 1400,
         ),
       );
-      expect(text.percentual, 70);
+      expect(text.progress.completed, 1);
+      expect(text.progress.total, 2);
+      expect(text.progress.position, 2);
+      expect(text.progress.percent, 50);
       expect(text.minutosRestantes, 5);
-      expect(text.lido, isFalse);
+      expect(text.progress.isFinished, isFalse);
     });
 
-    test('texto lido é 100%, sem minutos restantes', () {
+    test('aberto no trecho 1: posição sem %', () {
+      final text = libraryTextFromRow(
+        _row(ultimaLeituraEm: 1000, totalBlocos: 40),
+      );
+      expect(text.progress.state, ReadingProgressState.openedWithoutCompleted);
+      expect(text.progress.percent, isNull);
+      expect(text.progress.position, 1);
+    });
+
+    test('voltar não diminui: marca maior que a posição manda', () {
       final text = libraryTextFromRow(
         _row(
           posicaoBloco: 2,
+          maiorPosicaoBloco: 18,
+          ultimaLeituraEm: 1000,
+          totalBlocos: 40,
+        ),
+      );
+      expect(text.progress.completed, 18);
+      expect(text.progress.percent, 45);
+      expect(text.progress.position, 3);
+    });
+
+    test('terminado pela marca: sem % e sem minutos restantes', () {
+      final text = libraryTextFromRow(
+        _row(
+          posicaoBloco: 0,
+          maiorPosicaoBloco: 2,
           totalBlocos: 2,
           ultimaLeituraEm: 1000,
           palavrasAntesDoBloco: 1400,
           palavrasAteBloco: 1400,
         ),
       );
-      expect(text.lido, isTrue);
-      expect(text.percentual, 100);
+      expect(text.progress.isFinished, isTrue);
+      expect(text.progress.percent, isNull);
       expect(text.minutosRestantes, isNull);
     });
 

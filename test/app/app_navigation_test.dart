@@ -2,11 +2,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:meu_ritmo/src/app/app.dart';
+import 'package:meu_ritmo/src/app/greeting_name_view_model.dart';
 import 'package:meu_ritmo/src/app/onboarding_view_model.dart';
 import 'package:meu_ritmo/src/features/import/viewmodels/import_view_model.dart';
 import 'package:meu_ritmo/src/features/library/viewmodels/library_view_model.dart';
 
 import '../fakes/fake_first_run_store.dart';
+import '../fakes/fake_greeting_name_store.dart';
 import '../fakes/fake_import.dart';
 import '../fakes/fake_text_repository.dart';
 import '../fakes/library_fixtures.dart';
@@ -14,6 +16,7 @@ import '../fakes/library_fixtures.dart';
 MeuRitmoApp _buildApp() {
   return MeuRitmoApp(
     onboardingViewModel: OnboardingViewModel(FakeFirstRunStore(), seen: true),
+    greetingNameViewModel: GreetingNameViewModel(FakeGreetingNameStore()),
     libraryViewModel: LibraryViewModel(
       FakeTextRepository(
         snapshot: librarySnapshot(readyTexts: readyFixtures(2)),
@@ -29,6 +32,18 @@ void main() {
     await tester.pumpWidget(_buildApp());
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('Pronto 0'),
+      100,
+      scrollable: find
+          .byWidgetPredicate(
+            (widget) =>
+                widget is Scrollable &&
+                widget.axisDirection == AxisDirection.down,
+          )
+          .last,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Pronto 0'));
     await tester.pumpAndSettle();
 
@@ -85,6 +100,18 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('Pronto 0'),
+      100,
+      scrollable: find
+          .byWidgetPredicate(
+            (widget) =>
+                widget is Scrollable &&
+                widget.axisDirection == AxisDirection.down,
+          )
+          .last,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Pronto 0'));
     await tester.pump();
     final placeholder = find.text(
@@ -98,7 +125,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    expect(find.text('Olá'), findsOneWidget);
+    expect(find.text('Olá.'), findsOneWidget);
     expect(placeholder, findsNothing);
   });
 }

@@ -20,18 +20,33 @@ import UIKit
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     )
     storageChannel.setMethodCallHandler { call, result in
-      guard call.method == "excludeDatabaseDirectoryFromBackup" else {
+      let directory: FileManager.SearchPathDirectory
+      let subdirectory: String?
+      switch call.method {
+      case "excludeDatabaseDirectoryFromBackup":
+        directory = .documentDirectory
+        subdirectory = nil
+      case "excludePreferencesDirectoryFromBackup":
+        directory = .libraryDirectory
+        subdirectory = "Preferences"
+      default:
         result(FlutterMethodNotImplemented)
         return
       }
 
       do {
-        var directory = try FileManager.default.url(
-          for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+        var url = try FileManager.default.url(
+          for: directory, in: .userDomainMask, appropriateFor: nil, create: true
         )
+        if let subdirectory {
+          url.appendPathComponent(subdirectory, isDirectory: true)
+          try FileManager.default.createDirectory(
+            at: url, withIntermediateDirectories: true
+          )
+        }
         var resourceValues = URLResourceValues()
         resourceValues.isExcludedFromBackup = true
-        try directory.setResourceValues(resourceValues)
+        try url.setResourceValues(resourceValues)
         result(nil)
       } catch {
         result(FlutterError(code: "storage_backup_exclusion_failed", message: nil, details: nil))

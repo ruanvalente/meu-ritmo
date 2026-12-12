@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'src/app/app.dart';
+import 'src/app/greeting_name_view_model.dart';
 import 'src/app/onboarding_view_model.dart';
 import 'src/core/storage/database_backup_exclusion.dart';
 import 'src/core/storage/first_run_store.dart';
+import 'src/core/storage/greeting_name_store.dart';
 import 'src/core/storage/shared_preferences_first_run_store.dart';
+import 'src/core/storage/shared_preferences_greeting_name_store.dart';
 import 'src/features/import/data/mobile_import_files.dart';
 import 'src/features/import/viewmodels/import_view_model.dart';
 import 'src/features/library/data/ready_texts_source.dart';
@@ -16,7 +19,18 @@ Future<void> main() async {
   final importFiles = MobileImportFiles();
   await importFiles.discardInterruptedCapture();
   const store = SharedPreferencesFirstRunStore();
-  final seen = await _loadSeenFlag(store);
+  const nameStore = SharedPreferencesGreetingNameStore();
+  // Flag e nome lidos no mesmo bootstrap: a primeira tela já nasce com
+  // a saudação certa, sem piscar de "Olá." para "Olá, Maria.".
+  final (seen, greetingName) = await (
+    _loadSeenFlag(store),
+    // Fail-closed: sem exclusão de backup confirmada, o nome não é
+    // exibido nesta sessão e tenta-se remover o conteúdo guardado.
+    loadGreetingNameForSession(
+      store: nameStore,
+      excludeFromBackup: excludePreferencesFromBackup,
+    ),
+  ).wait;
   final repository = SqfliteTextRepository(
     readyTextsSource: AssetReadyTextsSource(),
     prepareStorage: excludeDatabaseFromBackup,
@@ -24,6 +38,10 @@ Future<void> main() async {
   runApp(
     MeuRitmoApp(
       onboardingViewModel: OnboardingViewModel(store, seen: seen),
+      greetingNameViewModel: GreetingNameViewModel(
+        nameStore,
+        initialName: greetingName,
+      ),
       libraryViewModel: LibraryViewModel(repository),
       createImportViewModel: () => ImportViewModel(repository, importFiles),
     ),
