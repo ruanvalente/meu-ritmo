@@ -1,12 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:meu_ritmo/src/app/greeting_name_view_model.dart';
 import 'package:meu_ritmo/src/app/onboarding_screen.dart';
 import 'package:meu_ritmo/src/app/onboarding_view_model.dart';
 import 'package:meu_ritmo/src/app/theme/app_theme.dart';
 import 'package:meu_ritmo/src/core/design/spacing.dart';
 
 import '../fakes/fake_first_run_store.dart';
+import '../fakes/fake_greeting_name_store.dart';
 
 Widget _buildApp(
   OnboardingViewModel viewModel, {
@@ -24,7 +26,10 @@ Widget _buildApp(
         child: child!,
       );
     },
-    home: OnboardingScreen(viewModel: viewModel),
+    home: OnboardingScreen(
+      viewModel: viewModel,
+      greetingNameViewModel: GreetingNameViewModel(FakeGreetingNameStore()),
+    ),
   );
 }
 

@@ -152,24 +152,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Widget _header() {
+    LibraryHeader header(String? greetingName) => LibraryHeader(
+      onOpenProgress: widget.onOpenProgress,
+      onOpenSupport: widget.onOpenSupport,
+      greetingName: greetingName,
+      clock: widget.clock,
+      routeObserver: widget.routeObserver,
+    );
     final nameViewModel = widget.greetingName;
-    if (nameViewModel == null) {
-      return LibraryHeader(
-        onOpenProgress: widget.onOpenProgress,
-        onOpenSupport: widget.onOpenSupport,
-        clock: widget.clock,
-        routeObserver: widget.routeObserver,
-      );
-    }
+    if (nameViewModel == null) return header(null);
     return ListenableBuilder(
       listenable: nameViewModel,
-      builder: (context, _) => LibraryHeader(
-        onOpenProgress: widget.onOpenProgress,
-        onOpenSupport: widget.onOpenSupport,
-        greetingName: nameViewModel.value,
-        clock: widget.clock,
-        routeObserver: widget.routeObserver,
-      ),
+      builder: (context, _) => header(nameViewModel.value),
     );
   }
 

@@ -54,12 +54,21 @@ class _GreetingNameFieldState extends State<GreetingNameField> {
           textField: true,
           child: TextField(
             controller: widget.controller,
+            // maxLines 2 de propósito: com 1, o EditableText roda o
+            // singleLineFormatter interno antes do nosso e apaga a
+            // quebra colada ("Maria\nClara" → "MariaClara"). Com 2, o
+            // _SingleLineFormatter converte a quebra em espaço e o
+            // conteúdo continua de uma linha só, na altura de 56 dp.
+            minLines: 1,
+            maxLines: 2,
             maxLength: greetingNameMaxGraphemes,
             maxLengthEnforcement: MaxLengthEnforcement.enforced,
             autocorrect: false,
             enableSuggestions: false,
             textCapitalization: TextCapitalization.none,
             textInputAction: TextInputAction.done,
+            // A tecla de ação fecha o teclado sem avançar sozinha.
+            onSubmitted: (_) => FocusScope.of(context).unfocus(),
             keyboardType: TextInputType.text,
             inputFormatters: [_SingleLineFormatter()],
             style: theme.textTheme.bodyMedium?.copyWith(color: palette.text),
@@ -117,22 +126,24 @@ class _GreetingNameFieldState extends State<GreetingNameField> {
   }
 }
 
-/// Quebra de linha e caracteres de controle colados viram um espaço só;
-/// a normalização ao guardar colapsa os espaços repetidos.
+/// Quebra de linha e controles de espaçamento colados viram um espaço
+/// só ("Maria\nClara" → "Maria Clara"); controles invisíveis somem.
+/// A normalização ao guardar colapsa os espaços repetidos.
 class _SingleLineFormatter extends TextInputFormatter {
-  static final RegExp _control = RegExp(r'[\u0000-\u001F\u007F]+');
-
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    if (!_control.hasMatch(newValue.text)) return newValue;
-    final text = newValue.text.replaceAll(_control, ' ');
+    final text = sanitizeGreetingNameInput(newValue.text);
+    if (text == newValue.text) return newValue;
+    final selectionEnd = newValue.selection.end.clamp(0, newValue.text.length);
     return TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(
-        offset: newValue.selection.end.clamp(0, text.length),
+        offset: sanitizeGreetingNameInput(
+          newValue.text.substring(0, selectionEnd),
+        ).length,
       ),
     );
   }

@@ -7,15 +7,34 @@ import 'package:meu_ritmo/src/app/onboarding_view_model.dart';
 import 'package:meu_ritmo/src/app/theme/app_theme.dart';
 import 'package:meu_ritmo/src/core/design/spacing.dart';
 import 'package:meu_ritmo/src/core/storage/greeting_name_store.dart';
+import 'package:meu_ritmo/src/core/storage/shared_preferences_greeting_name_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+// Plataforma falsa que recusa escrita retornando false, como a real.
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import '../fakes/fake_first_run_store.dart';
 import '../fakes/fake_greeting_name_store.dart';
 
+class _RefusingWritesStore extends InMemorySharedPreferencesStore {
+  _RefusingWritesStore() : super.withData({});
+
+  int writeCount = 0;
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    writeCount++;
+    return false;
+  }
+}
+
 class _Harness {
-  _Harness({bool failNameWrite = false})
-    : nameStore = failNameWrite
-          ? FailingGreetingNameStore()
-          : FakeGreetingNameStore() {
+  _Harness({bool failNameWrite = false, GreetingNameStore? store})
+    : nameStore =
+          store ??
+          (failNameWrite
+              ? FailingGreetingNameStore()
+              : FakeGreetingNameStore()) {
     onboarding = OnboardingViewModel(FakeFirstRunStore(), seen: false);
     greetingName = GreetingNameViewModel(nameStore);
   }
@@ -127,6 +146,56 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('setString recusado (false) no store real entra sem nome', (
+      tester,
+    ) async {
+      final platform = _RefusingWritesStore();
+      SharedPreferencesStorePlatform.instance = platform;
+      SharedPreferences.resetStatic();
+      final harness = _Harness(
+        store: SharedPreferencesGreetingNameStore(
+          excludeFromBackup: () async {},
+        ),
+      );
+      await tester.pumpWidget(harness.app());
+      await _toNameStep(tester);
+
+      await tester.enterText(find.byType(TextField), 'Maria');
+      await tester.tap(find.text('Começar'));
+      await tester.pumpAndSettle();
+
+      // Entra (seen), sem nome em memória e sem exceção: ninguém fica
+      // preso no Onboarding com os botões mortos.
+      expect(harness.onboarding.seen, isTrue);
+      expect(harness.greetingName.name, isNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      '"Prefiro não dizer" com escrita recusada entra sem tentar gravar',
+      (tester) async {
+        final platform = _RefusingWritesStore();
+        SharedPreferencesStorePlatform.instance = platform;
+        SharedPreferences.resetStatic();
+        final harness = _Harness(
+          store: SharedPreferencesGreetingNameStore(
+            excludeFromBackup: () async {},
+          ),
+        );
+        await tester.pumpWidget(harness.app());
+        await _toNameStep(tester);
+
+        await tester.enterText(find.byType(TextField), 'Maria');
+        await tester.tap(find.text('Prefiro não dizer'));
+        await tester.pumpAndSettle();
+
+        expect(harness.onboarding.seen, isTrue);
+        expect(harness.greetingName.name, isNull);
+        expect(platform.writeCount, 0);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
     testWidgets('limite de 30 grafemas com frase calma e sem contador', (
       tester,
     ) async {
@@ -167,11 +236,16 @@ void main() {
       expect(field.textCapitalization, TextCapitalization.none);
       expect(field.autofillHints, isEmpty);
       expect(field.textInputAction, TextInputAction.done);
-      expect(field.onSubmitted, isNull);
-      expect(field.maxLines, 1);
+      expect(field.onSubmitted, isNotNull);
+      // 2 para o formatter converter a quebra colada em espaço antes da
+      // remoção interna do EditableText; o conteúdo é de uma linha só.
+      expect(field.minLines, 1);
+      expect(field.maxLines, 2);
     });
 
-    testWidgets('quebra de linha colada não entra no campo', (tester) async {
+    testWidgets('quebra colada vira espaço, nunca junta as palavras', (
+      tester,
+    ) async {
       final harness = _Harness();
       await tester.pumpWidget(harness.app());
       await _toNameStep(tester);
@@ -180,8 +254,16 @@ void main() {
       await tester.pumpAndSettle();
 
       final field = tester.widget<TextField>(find.byType(TextField));
-      expect(field.controller!.text, isNot(contains('\n')));
-      expect(field.controller!.text, 'MariaClara');
+      expect(field.controller!.text, 'Maria Clara');
+      // Altura mínima desenhada de 56 dp, sem crescer com a quebra.
+      expect(
+        tester.getSize(find.byType(TextField)).height,
+        greaterThanOrEqualTo(56),
+      );
+
+      await tester.enterText(find.byType(TextField), 'Maria\t\u0001Clara');
+      await tester.pumpAndSettle();
+      expect(field.controller!.text, 'Maria Clara');
     });
 
     testWidgets('alvos: saída ≥ 48, Começar largura total e ≥ 56', (

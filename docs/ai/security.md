@@ -22,7 +22,7 @@ Aplicável a qualquer agente, skill ou automação que opere neste repositório.
 ## 3. Privacidade de crianças e LGPD
 
 - O produto é usado por crianças (sempre com mediação de adulto) e adultos: privacidade vem desde o início (`PRODUCT.md` §5.5, RNF-05).
-- **Não** coletar idade, diagnóstico, e-mail, localização ou contato no MVP (`AGENTS.md` §6). Única exceção: nome/apelido opcional da saudação (D-06, aprovado em 2026-12-12), só no aparelho, sem conta/envio/analytics, fora de relatório, backup do sistema e sincronização futura.
+- **Não** coletar idade, diagnóstico, e-mail, localização ou contato no MVP (`AGENTS.md` §6). Única exceção: nome/apelido opcional da saudação (D-06, aprovado em 2026-12-12), só no aparelho, sem conta/envio/analytics, fora de relatório, backup do sistema e sincronização futura; sem exclusão de backup confirmada, o nome não é exibido e tenta-se remover o guardado (fail-closed, sem fingir apagamento).
 - **Não** inferir diagnóstico ou condição clínica a partir do comportamento no aplicativo.
 - **Não** tratar resultados como evolução clínica: apenas minutos lidos, textos terminados e contagem por resposta (`PRODUCT.md` §14, AC-05).
 - **Não** criar ranking, comparação, perda de pontos ou pressão por sequência (`DESIGN.md` §7, anti-padrões 4 e 14).

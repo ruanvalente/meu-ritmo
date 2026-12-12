@@ -21,16 +21,39 @@ String dayPeriodGreeting(DayPeriod period) => switch (period) {
   DayPeriod.evening => 'Boa noite',
 };
 
+/// Controles C0/C1 e quebras colados: viram espaço, para não juntar
+/// duas palavras numa só ("Maria\nClara" → "Maria Clara").
+final RegExp _whitespaceControls = RegExp(
+  r'[\u0000-\u001F\u007F-\u009F\u2028\u2029]+',
+);
+
+/// Invisíveis sem largura visível: zero-width space/joiner, BOM e
+/// controles bidirecionais. O ZWJ (U+200D) fica, porque compõe emoji;
+/// o ZWNJ (U+200C) também, porque é letra em escritas como o persa.
+final RegExp _invisibleControls = RegExp(
+  r'[\u061C\u200B\u200E\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]',
+);
+
+/// Quebra de linha e controles de espaçamento colados viram um espaço
+/// só ("Maria\nClara" → "Maria Clara", nunca "MariaClara"); controles
+/// invisíveis somem. É a mesma regra no campo e ao guardar/ler.
+String sanitizeGreetingNameInput(String raw) =>
+    raw.replaceAll(_whitespaceControls, ' ').replaceAll(_invisibleControls, '');
+
 /// Normaliza o nome como a pessoa escreveu: apara as pontas e colapsa
 /// espaços repetidos (incluindo tab/quebra colados) num espaço só.
 /// Acentos, hífen, apóstrofo e capitalização ficam como digitados.
 /// Vazio após normalizar = sem nome (`null`).
 String? normalizeGreetingName(String raw) {
-  final normalized = raw
-      .replaceAll(RegExp(r'[\s\u0000-\u001F\u007F]+'), ' ')
+  final normalized = sanitizeGreetingNameInput(raw)
+      .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
   if (normalized.isEmpty) return null;
-  return truncateToGraphemes(normalized, greetingNameMaxGraphemes);
+  final truncated = truncateToGraphemes(
+    normalized,
+    greetingNameMaxGraphemes,
+  ).trimRight();
+  return truncated.isEmpty ? null : truncated;
 }
 
 final RegExp _combiningMark = RegExp(r'[\p{Mn}\p{Me}\p{Mc}]', unicode: true);

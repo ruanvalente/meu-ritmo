@@ -31,6 +31,19 @@ void main() {
       expect(normalizeGreetingName('Maria\t\nClara'), 'Maria Clara');
     });
 
+    test('controles C1 e invisíveis não geram nome invisível', () {
+      expect(normalizeGreetingName('Maria\u0085Clara'), 'Maria Clara');
+      expect(normalizeGreetingName('Maria\u0080\u009FClara'), 'Maria Clara');
+      expect(normalizeGreetingName('\u200B\u202E\u2066\uFEFF'), isNull);
+      expect(normalizeGreetingName('Ma\u200Bria\u202E'), 'Maria');
+    });
+
+    test('sanitização do campo: quebra vira espaço, invisível some', () {
+      expect(sanitizeGreetingNameInput('Maria\nClara'), 'Maria Clara');
+      expect(sanitizeGreetingNameInput('Maria\r\n\tClara'), 'Maria Clara');
+      expect(sanitizeGreetingNameInput('Ma\u200Bria'), 'Maria');
+    });
+
     test('vazio e só espaços contam como sem nome', () {
       expect(normalizeGreetingName(''), isNull);
       expect(normalizeGreetingName('   '), isNull);

@@ -38,18 +38,29 @@ class _LibraryHeaderState extends State<LibraryHeader>
     WidgetsBinding.instance.addObserver(this);
   }
 
+  RouteObserver<PageRoute<dynamic>>? _subscribedObserver;
+  PageRoute<dynamic>? _subscribedRoute;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final route = ModalRoute.of(context);
-    if (route is PageRoute<dynamic>) {
-      widget.routeObserver?.subscribe(this, route);
+    final pageRoute = route is PageRoute<dynamic> ? route : null;
+    if (identical(_subscribedObserver, widget.routeObserver) &&
+        identical(_subscribedRoute, pageRoute)) {
+      return;
+    }
+    _subscribedObserver?.unsubscribe(this);
+    _subscribedObserver = widget.routeObserver;
+    _subscribedRoute = pageRoute;
+    if (pageRoute != null) {
+      _subscribedObserver?.subscribe(this, pageRoute);
     }
   }
 
   @override
   void dispose() {
-    widget.routeObserver?.unsubscribe(this);
+    _subscribedObserver?.unsubscribe(this);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

@@ -47,12 +47,12 @@ const _steps = [
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({
     required this.viewModel,
-    this.greetingNameViewModel,
+    required this.greetingNameViewModel,
     super.key,
   });
 
   final OnboardingViewModel viewModel;
-  final GreetingNameViewModel? greetingNameViewModel;
+  final GreetingNameViewModel greetingNameViewModel;
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -80,10 +80,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _enter({required bool withName}) async {
     if (_entering) return;
     _entering = true;
-    if (withName) {
-      await widget.greetingNameViewModel?.saveName(_nameController.text);
+    try {
+      if (withName) {
+        await widget.greetingNameViewModel.saveName(_nameController.text);
+      }
+    } finally {
+      // A entrada acontece mesmo se guardar o nome lançar algo
+      // inesperado: o erro continua a propagar (não é escondido), mas
+      // ninguém fica preso no Onboarding com os botões mortos.
+      try {
+        await widget.viewModel.markSeen();
+      } finally {
+        _entering = false;
+      }
     }
-    await widget.viewModel.markSeen();
   }
 
   void _advance() {
