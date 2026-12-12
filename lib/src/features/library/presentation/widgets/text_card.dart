@@ -205,9 +205,15 @@ class _ProgressBar extends StatelessWidget {
           child: Stack(
             children: [
               Positioned.fill(child: ColoredBox(color: palette.surface2)),
-              FractionallySizedBox(
-                widthFactor: (percentual / 100).clamp(0, 1).toDouble(),
-                child: ColoredBox(color: palette.primary),
+              Positioned.fill(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: (percentual / 100).clamp(0, 1).toDouble(),
+                    heightFactor: 1,
+                    child: ColoredBox(color: palette.primary),
+                  ),
+                ),
               ),
             ],
           ),
