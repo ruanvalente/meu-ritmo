@@ -89,29 +89,36 @@ class _ShelfHeader extends StatelessWidget {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.marginPhone),
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(
-                title,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: AppPalette.of(context).text,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: AppPalette.of(context).text,
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-          if (actionLabel case final label?)
-            Flexible(
-              child: TextButton(
-                style: libraryExpandButtonStyle(),
-                clipBehavior: Clip.none,
-                onPressed: onAction,
-                child: Text(label, textAlign: TextAlign.center),
-              ),
-            ),
-        ],
+              if (actionLabel case final label?)
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth / 2,
+                  ),
+                  child: TextButton(
+                    style: libraryExpandButtonStyle(),
+                    clipBehavior: Clip.none,
+                    onPressed: onAction,
+                    child: Text(label, textAlign: TextAlign.center),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }

@@ -111,24 +111,26 @@ class TextCard extends StatelessWidget {
             !largeText &&
             constraints.maxWidth >= LibraryLayout.wideCardNarrowBelowWidth &&
             textCardContinueTime(text) != null;
-        return Semantics(
-          label: textCardSemanticLabel(
-            text,
-            isContinueReading: isContinueReading,
-            showContinueTime: showTime,
-          ),
-          child: TextButton(
-            style: libraryShelfCardStyle(Theme.of(context)),
-            clipBehavior: Clip.none,
-            onPressed: onTap,
-            child: ExcludeSemantics(
-              child: layout == TextCardLayout.shelf
-                  ? _ShelfContent(text: text)
-                  : _WideContent(
-                      text: text,
-                      showTime: showTime,
-                      largeText: largeText,
-                    ),
+        return MergeSemantics(
+          child: Semantics(
+            label: textCardSemanticLabel(
+              text,
+              isContinueReading: isContinueReading,
+              showContinueTime: showTime,
+            ),
+            child: TextButton(
+              style: libraryShelfCardStyle(Theme.of(context)),
+              clipBehavior: Clip.none,
+              onPressed: onTap,
+              child: ExcludeSemantics(
+                child: layout == TextCardLayout.shelf
+                    ? _ShelfContent(text: text)
+                    : _WideContent(
+                        text: text,
+                        showTime: showTime,
+                        largeText: largeText,
+                      ),
+              ),
             ),
           ),
         );

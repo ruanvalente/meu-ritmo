@@ -58,7 +58,12 @@ void main() {
     );
     expect(
       tester.getSemantics(find.widgetWithText(TextButton, 'Pronto 0')),
-      isSemantics(isButton: true),
+      isSemantics(
+        isButton: true,
+        isFocusable: true,
+        hasTapAction: true,
+        label: 'Pronto 0. 6 trechos, cerca de 2 minutos.',
+      ),
     );
     expect(
       tester.getSemantics(find.bySemanticsLabel('Todos')),

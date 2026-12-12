@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meu_ritmo/src/app/theme/app_theme.dart';
 import 'package:meu_ritmo/src/core/design/library_layout.dart';
 import 'package:meu_ritmo/src/core/design/palette.dart';
+import 'package:meu_ritmo/src/core/design/spacing.dart';
 import 'package:meu_ritmo/src/features/library/domain/library_text.dart';
 import 'package:meu_ritmo/src/features/library/domain/text_origin.dart';
 import 'package:meu_ritmo/src/features/library/presentation/screens/library_screen.dart';
@@ -36,7 +37,11 @@ LibraryText _my({
   );
 }
 
-Widget _shelfApp(List<LibraryText> texts, {double textScale = 1}) {
+Widget _shelfApp(
+  List<LibraryText> texts, {
+  double textScale = 1,
+  String? actionLabel,
+}) {
   return MaterialApp(
     theme: AppTheme.light,
     home: MediaQuery(
@@ -48,6 +53,34 @@ Widget _shelfApp(List<LibraryText> texts, {double textScale = 1}) {
             texts: texts,
             asColumn: false,
             onOpenText: (_) {},
+            actionLabel: actionLabel,
+            onAction: () {},
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+Widget _cardApp(
+  LibraryText text, {
+  required TextCardLayout layout,
+  bool isContinueReading = false,
+}) {
+  final shelf = layout == TextCardLayout.shelf;
+  return MaterialApp(
+    theme: AppTheme.light,
+    home: Scaffold(
+      body: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: shelf ? LibraryLayout.shelfCardWidth : 320,
+          height: shelf ? 300 : null,
+          child: TextCard(
+            text: text,
+            layout: layout,
+            isContinueReading: isContinueReading,
+            onTap: () {},
           ),
         ),
       ),
@@ -359,24 +392,140 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('um nó semântico com a frase completa por cartão', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      _useSize(tester, 360);
-      await tester.pumpWidget(
-        _continueApp(_my(id: 'a', titulo: 'Apostila', completed: 18)),
-      );
-      await tester.pumpAndSettle();
+    // QA-T-01: frase completa e ação no mesmo nó — botão nomeado,
+    // focável e com ação de toque, nunca um botão sem nome ao lado
+    // de um texto solto.
+    final semanticCases =
+        <
+          ({
+            String name,
+            LibraryText text,
+            TextCardLayout layout,
+            bool isContinueReading,
+            String label,
+          })
+        >[
+          (
+            name: 'vertical não iniciado',
+            text: _my(id: 'a', titulo: 'Aula'),
+            layout: TextCardLayout.shelf,
+            isContinueReading: false,
+            label: 'Aula. Ainda não começou. 40 trechos.',
+          ),
+          (
+            name: 'vertical aberto sem concluído',
+            text: _my(id: 'a', titulo: 'Aula', opened: true),
+            layout: TextCardLayout.shelf,
+            isContinueReading: false,
+            label: 'Aula. Você parou no trecho 1 de 40.',
+          ),
+          (
+            name: 'vertical em andamento',
+            text: _my(id: 'a', titulo: 'Apostila', completed: 18),
+            layout: TextCardLayout.shelf,
+            isContinueReading: false,
+            label: 'Apostila. 18 de 40 trechos lidos, 45 por cento.',
+          ),
+          (
+            name: 'vertical terminado',
+            text: _my(id: 'a', titulo: 'Aula', total: 6, completed: 6),
+            layout: TextCardLayout.shelf,
+            isContinueReading: false,
+            label: 'Aula. Leitura terminada. 6 de 6 trechos.',
+          ),
+          (
+            name: 'vertical pronto não iniciado',
+            text: libraryText(
+              id: 'p',
+              titulo: 'O caminho da água',
+              totalTrechos: 6,
+              minutosTotais: 5,
+            ),
+            layout: TextCardLayout.shelf,
+            isContinueReading: false,
+            label: 'O caminho da água. 6 trechos, cerca de 5 minutos.',
+          ),
+          (
+            name: 'largo em andamento',
+            text: _my(id: 'a', titulo: 'Apostila', completed: 18),
+            layout: TextCardLayout.wide,
+            isContinueReading: false,
+            label: 'Apostila. 18 de 40 trechos lidos, 45 por cento.',
+          ),
+          (
+            name: 'Continuar lendo com tempo',
+            text: _my(id: 'a', titulo: 'Apostila', completed: 18),
+            layout: TextCardLayout.wide,
+            isContinueReading: true,
+            label:
+                'Apostila. 18 de 40 trechos lidos, 45 por cento. '
+                'Cerca de 11 minutos restantes.',
+          ),
+        ];
 
-      expect(
-        find.bySemanticsLabel(
-          'Apostila. 18 de 40 trechos lidos, 45 por cento. '
-          'Cerca de 11 minutos restantes.',
-        ),
-        findsOneWidget,
+    for (final semanticCase in semanticCases) {
+      testWidgets('um nó semântico acionável com a frase completa: '
+          '${semanticCase.name}', (tester) async {
+        final handle = tester.ensureSemantics();
+        _useSize(tester, 360);
+        await tester.pumpWidget(
+          _cardApp(
+            semanticCase.text,
+            layout: semanticCase.layout,
+            isContinueReading: semanticCase.isContinueReading,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final finder = find.bySemanticsLabel(semanticCase.label);
+        expect(finder, findsOneWidget);
+        expect(
+          tester.getSemantics(finder),
+          isSemantics(
+            label: semanticCase.label,
+            isButton: true,
+            isFocusable: true,
+            hasTapAction: true,
+            hasFocusAction: true,
+          ),
+        );
+        handle.dispose();
+      });
+    }
+
+    // QA-T-02: "Ver todos" encostado na margem direita, sem repartir
+    // a largura com o título e sem transbordar com fonte ampliada.
+    for (final (width, textScale) in [
+      (360.0, 1.0),
+      (320.0, 1.0),
+      (320.0, 2.0),
+    ]) {
+      testWidgets(
+        '"Ver todos" alinhado à margem direita em ${width.toInt()} dp '
+        'com fonte a ${(textScale * 100).toInt()}%',
+        (tester) async {
+          _useSize(tester, width, 1200);
+          await tester.pumpWidget(
+            _shelfApp(
+              [_my(id: 'a', titulo: 'Meu texto', completed: 4)],
+              textScale: textScale,
+              actionLabel: 'Ver todos',
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final button = tester.getRect(
+            find.widgetWithText(TextButton, 'Ver todos'),
+          );
+          expect(button.right, closeTo(width - AppSpacing.marginPhone, 0.1));
+          expect(
+            button.height,
+            greaterThanOrEqualTo(AppSpacing.minTouchTarget),
+          );
+          expect(button.width, greaterThanOrEqualTo(AppSpacing.minTouchTarget));
+          expect(tester.takeException(), isNull);
+        },
       );
-      handle.dispose();
-    });
+    }
   });
 }
