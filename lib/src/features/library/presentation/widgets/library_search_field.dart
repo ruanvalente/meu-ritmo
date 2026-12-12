@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design/button_styles.dart';
 import '../../../../core/design/palette.dart';
 import '../../../../core/design/radius.dart';
 import '../../../../core/design/spacing.dart';
@@ -28,7 +29,7 @@ class LibrarySearchField extends StatelessWidget {
     final palette = AppPalette.of(context);
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.pill),
-      borderSide: BorderSide(color: palette.border),
+      borderSide: BorderSide(color: palette.border, width: restingBorderWidth),
     );
     return Semantics(
       label: 'Buscar nos meus textos',
@@ -65,7 +66,10 @@ class LibrarySearchField extends StatelessWidget {
           enabledBorder: border,
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(AppRadius.pill),
-            borderSide: BorderSide(color: palette.primary, width: 2),
+            borderSide: BorderSide(
+              color: palette.primary,
+              width: focusedFieldBorderWidth,
+            ),
           ),
         ),
       ),

@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:meu_ritmo/src/core/design/button_styles.dart';
 import 'package:meu_ritmo/src/core/design/colors.dart';
+import 'package:meu_ritmo/src/core/design/library_layout.dart';
+import 'package:meu_ritmo/src/core/design/onboarding_layout.dart';
 import 'package:meu_ritmo/src/core/design/radius.dart';
 import 'package:meu_ritmo/src/core/design/spacing.dart';
 import 'package:meu_ritmo/src/core/design/typography.dart';
@@ -102,6 +105,11 @@ void main() {
       expect(AppTypography.buttonMinHeight, 56);
     });
 
+    test('bordas de repouso e de campo focado', () {
+      expect(restingBorderWidth, 1);
+      expect(focusedFieldBorderWidth, 2);
+    });
+
     test('raios são positivos', () {
       expect(AppRadius.card, greaterThan(0));
       expect(AppRadius.button, greaterThan(0));
@@ -110,6 +118,36 @@ void main() {
       expect(AppRadius.timeBar, greaterThan(0));
       expect(AppRadius.panel, 12);
       expect(AppRadius.pill, greaterThan(AppRadius.card));
+    });
+  });
+
+  group('layout do Onboarding (DESIGN.md §4.1)', () {
+    test('dimensões aprovadas da bolha, do subtítulo e dos indicadores', () {
+      expect(OnboardingLayout.subtitleMaxWidth, 280);
+      expect(OnboardingLayout.bubbleMaxWidth, 280);
+      expect(OnboardingLayout.bubbleHeight, 190);
+      expect(OnboardingLayout.nameStepBubbleMaxWidth, 200);
+      expect(OnboardingLayout.nameStepBubbleHeight, 150);
+      expect(OnboardingLayout.bubbleWidthFraction, 0.8);
+      expect(OnboardingLayout.stepIndicatorDotSize, 8);
+      expect(OnboardingLayout.stepIndicatorCurrentWidth, 20);
+      expect(
+        OnboardingLayout.stepTransitionDuration,
+        const Duration(milliseconds: 200),
+      );
+      expect(OnboardingLayout.controlsStackedMaxWidth, 420);
+      expect(OnboardingLayout.largeTextScaleThreshold, 1.3);
+    });
+
+    test('altura reservada da frase do limite é a linha secundária', () {
+      expect(AppTypography.secondaryLineHeight, 22);
+    });
+  });
+
+  group('layout da Biblioteca (DESIGN.md §4.2)', () {
+    test('chip e skeleton com as dimensões aprovadas', () {
+      expect(LibraryLayout.chipScaledHeight, 40);
+      expect(LibraryLayout.skeletonHeaderShortWidthFraction, 0.6);
     });
   });
 }

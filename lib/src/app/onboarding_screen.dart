@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/design/button_styles.dart';
 import '../core/design/calm_visual.dart';
+import '../core/design/onboarding_layout.dart';
 import '../core/design/palette.dart';
 import '../core/design/spacing.dart';
 import 'greeting_name_field.dart';
@@ -59,8 +60,6 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  static const double _subtitleMaxWidth = 280;
-
   final _nameController = TextEditingController();
 
   int _step = 0;
@@ -126,7 +125,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           child: AnimatedSwitcher(
                             duration: reduceMotion
                                 ? Duration.zero
-                                : const Duration(milliseconds: 200),
+                                : OnboardingLayout.stepTransitionDuration,
                             transitionBuilder: (child, animation) =>
                                 FadeTransition(
                                   opacity: animation,
@@ -137,7 +136,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               step: step,
                               stepIndex: _step,
                               stepCount: _steps.length,
-                              subtitleMaxWidth: _subtitleMaxWidth,
+                              subtitleMaxWidth:
+                                  OnboardingLayout.subtitleMaxWidth,
                               nameController: _isLastStep
                                   ? _nameController
                                   : null,
@@ -195,8 +195,12 @@ class _StepContent extends StatelessWidget {
         ),
         OnboardingVisual(
           kind: step.kind,
-          height: nameController == null ? null : 150,
-          maxWidth: nameController == null ? null : 200,
+          height: nameController == null
+              ? null
+              : OnboardingLayout.nameStepBubbleHeight,
+          maxWidth: nameController == null
+              ? null
+              : OnboardingLayout.nameStepBubbleMaxWidth,
         ),
         const SizedBox(height: AppSpacing.betweenSections),
         Text(
@@ -281,8 +285,11 @@ class _Controls extends StatelessWidget {
     final advance = _advanceButton(theme);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
-        if (largeText && constraints.maxWidth < 420) {
+        final largeText =
+            MediaQuery.textScalerOf(context).scale(1) >
+            OnboardingLayout.largeTextScaleThreshold;
+        if (largeText &&
+            constraints.maxWidth < OnboardingLayout.controlsStackedMaxWidth) {
           return Column(
             children: [
               indicators,
@@ -346,9 +353,6 @@ class _StepIndicators extends StatelessWidget {
   final int stepIndex;
   final int stepCount;
 
-  static const double _dotSize = 8;
-  static const double _currentWidth = 20;
-
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
@@ -359,11 +363,15 @@ class _StepIndicators extends StatelessWidget {
           for (var index = 0; index < stepCount; index++) ...[
             if (index > 0) const SizedBox(width: AppSpacing.grid),
             Container(
-              width: index == stepIndex ? _currentWidth : _dotSize,
-              height: _dotSize,
+              width: index == stepIndex
+                  ? OnboardingLayout.stepIndicatorCurrentWidth
+                  : OnboardingLayout.stepIndicatorDotSize,
+              height: OnboardingLayout.stepIndicatorDotSize,
               decoration: BoxDecoration(
                 color: index == stepIndex ? palette.primary : palette.surface2,
-                borderRadius: BorderRadius.circular(_dotSize / 2),
+                borderRadius: BorderRadius.circular(
+                  OnboardingLayout.stepIndicatorDotSize / 2,
+                ),
                 border: index == stepIndex
                     ? null
                     : Border.all(color: palette.border),

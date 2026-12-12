@@ -15,7 +15,11 @@ const double focusRingGap = 2;
 /// Deslocamento externo total do anel a partir do componente.
 const double focusRingOuterInset = focusRingGap + focusRingStrokeWidth;
 
-const double _cardBorderWidth = 1;
+/// Largura da borda de repouso (cartões, chips e campos): 1 px.
+const double restingBorderWidth = 1;
+
+/// Largura da borda de campo focado: 2 px.
+const double focusedFieldBorderWidth = 2;
 
 /// Cor do anel de foco: `focus-ring` no claro, `focus-ring-dark` no escuro.
 Color focusRingColor(Brightness brightness) {
@@ -84,7 +88,7 @@ ButtonStyle libraryCardStyle(ThemeData theme) {
   final restingBorderColor = isDark ? AppColorsDark.surface : AppColors.border;
   final restingBorder = BorderSide(
     color: restingBorderColor,
-    width: _cardBorderWidth,
+    width: restingBorderWidth,
   );
 
   return ButtonStyle(
@@ -137,7 +141,7 @@ ButtonStyle libraryChipStyle(ThemeData theme, {required bool selected}) {
     side: WidgetStatePropertyAll<BorderSide?>(
       BorderSide(
         color: selected ? palette.primary : palette.border,
-        width: _cardBorderWidth,
+        width: restingBorderWidth,
       ),
     ),
     backgroundBuilder: focusRingBackgroundBuilder(radius: AppRadius.pill),
@@ -166,7 +170,7 @@ ButtonStyle libraryShelfCardStyle(ThemeData theme) {
       ),
     ),
     side: WidgetStatePropertyAll<BorderSide?>(
-      BorderSide(color: palette.border, width: _cardBorderWidth),
+      BorderSide(color: palette.border, width: restingBorderWidth),
     ),
     backgroundBuilder: focusRingBackgroundBuilder(
       radius: AppRadius.card,

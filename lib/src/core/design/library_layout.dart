@@ -11,6 +11,13 @@ class LibraryLayout {
 
   static const double skeletonHeaderWidth = 160;
 
+  /// Fração da largura do cabeçalho do skeleton nas linhas curtas.
+  static const double skeletonHeaderShortWidthFraction = 0.6;
+
+  /// Altura-base do chip de filtro que escala com a fonte; o alvo
+  /// nunca fica abaixo do mínimo de toque (DESIGN.md §4.2).
+  static const double chipScaledHeight = 40;
+
   /// Cartões visíveis por lista antes de expandir.
   static const int maxCardsPerList = 3;
 

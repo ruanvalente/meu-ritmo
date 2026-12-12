@@ -62,7 +62,9 @@ class LibrarySkeleton extends StatelessWidget {
                 if (index > 0)
                   const SizedBox(width: AppSpacing.minGapBetweenTargets),
                 block(
-                  width: LibraryLayout.skeletonHeaderWidth * 0.6,
+                  width:
+                      LibraryLayout.skeletonHeaderWidth *
+                      LibraryLayout.skeletonHeaderShortWidthFraction,
                   height: AppSpacing.minTouchTarget,
                   radius: AppRadius.pill,
                 ),

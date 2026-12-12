@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/design/calm_visual.dart';
+import '../core/design/onboarding_layout.dart';
 
 /// Zona visual do Onboarding: bolha calma centrada, decorativa.
 class OnboardingVisual extends StatelessWidget {
@@ -19,22 +20,19 @@ class OnboardingVisual extends StatelessWidget {
   final double? height;
   final double? maxWidth;
 
-  static const double maxBubbleWidth = 280;
-  static const double bubbleHeight = 190;
-
   @override
   Widget build(BuildContext context) {
     return ExcludeSemantics(
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = math.min(
-            constraints.maxWidth * 0.8,
-            maxWidth ?? maxBubbleWidth,
+            constraints.maxWidth * OnboardingLayout.bubbleWidthFraction,
+            maxWidth ?? OnboardingLayout.bubbleMaxWidth,
           );
           return Center(
             child: SizedBox(
               width: width,
-              height: height ?? bubbleHeight,
+              height: height ?? OnboardingLayout.bubbleHeight,
               child: CalmVisual(kind: kind),
             ),
           );

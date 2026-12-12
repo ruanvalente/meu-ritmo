@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/button_styles.dart';
+import '../../../../core/design/library_layout.dart';
 import '../../../../core/design/spacing.dart';
 import '../../domain/library_filter.dart';
 
@@ -26,9 +27,10 @@ class LibraryFilterChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textScale = MediaQuery.textScalerOf(context).scale(1);
-    final chipHeight = AppSpacing.minTouchTarget > 40 * textScale
+    final scaledChipHeight = LibraryLayout.chipScaledHeight * textScale;
+    final chipHeight = AppSpacing.minTouchTarget > scaledChipHeight
         ? AppSpacing.minTouchTarget
-        : 40 * textScale;
+        : scaledChipHeight;
     final rowHeight = chipHeight + AppSpacing.grid * 2;
     return SizedBox(
       height: rowHeight,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../core/design/button_styles.dart';
 import '../core/design/palette.dart';
 import '../core/design/radius.dart';
 import '../core/design/spacing.dart';
@@ -101,7 +102,10 @@ class _GreetingNameFieldState extends State<GreetingNameField> {
               ),
               border: _border(palette.border),
               enabledBorder: _border(palette.border),
-              focusedBorder: _border(palette.primary, width: 2),
+              focusedBorder: _border(
+                palette.primary,
+                width: focusedFieldBorderWidth,
+              ),
             ),
           ),
         ),
@@ -113,7 +117,8 @@ class _GreetingNameFieldState extends State<GreetingNameField> {
         ),
         ConstrainedBox(
           constraints: BoxConstraints(
-            minHeight: MediaQuery.textScalerOf(context).scale(22),
+            minHeight: MediaQuery.textScalerOf(context)
+                .scale(AppTypography.secondaryLineHeight),
           ),
           child: _atLimit
               ? Semantics(
@@ -129,7 +134,7 @@ class _GreetingNameFieldState extends State<GreetingNameField> {
     );
   }
 
-  OutlineInputBorder _border(Color color, {double width = 1}) {
+  OutlineInputBorder _border(Color color, {double width = restingBorderWidth}) {
     return OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.field),
       borderSide: BorderSide(color: color, width: width),
