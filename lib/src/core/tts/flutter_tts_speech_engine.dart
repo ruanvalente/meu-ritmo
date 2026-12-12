@@ -4,9 +4,11 @@ import 'package:flutter_tts/flutter_tts.dart';
 
 import 'speech_engine.dart';
 
-/// Velocidade do produto para a escala normalizada do plugin:
-/// 0,5 é o ritmo padrão nas duas plataformas.
-double pluginSpeechRate(double productRate) => productRate / 2;
+/// Velocidade do plugin para o ritmo 1× do produto: 0,5 é o ritmo
+/// padrão nas duas plataformas.
+const double _pluginNormalRate = 0.5;
+
+double pluginSpeechRate(double productRate) => productRate * _pluginNormalRate;
 
 /// Voz local pt-BR já instalada, a partir da lista do motor.
 ///
@@ -209,15 +211,19 @@ class FlutterTtsSpeechEngine implements SpeechEngine {
       }
       if (result != 1) {
         _speaking = false;
-        _activeUtterances--;
+        _releaseUtterance();
         return false;
       }
       return true;
     } on Exception {
-      if (sentToMotor && _activeUtterances > 0) _activeUtterances--;
+      if (sentToMotor) _releaseUtterance();
       if (epoch == _epoch) _speaking = false;
       return false;
     }
+  }
+
+  void _releaseUtterance() {
+    if (_activeUtterances > 0) _activeUtterances--;
   }
 
   @override
@@ -260,7 +266,7 @@ class FlutterTtsSpeechEngine implements SpeechEngine {
   }
 
   void _onPartCompleted() {
-    if (_activeUtterances > 0) _activeUtterances--;
+    _releaseUtterance();
     if (!_speaking || _generation < 0) {
       _consumeExpectedCancel();
       return;
@@ -284,7 +290,7 @@ class FlutterTtsSpeechEngine implements SpeechEngine {
   }
 
   void _onError(dynamic message) {
-    if (_activeUtterances > 0) _activeUtterances--;
+    _releaseUtterance();
     if (!_speaking || _generation < 0) {
       _consumeExpectedCancel();
       return;
@@ -295,7 +301,7 @@ class FlutterTtsSpeechEngine implements SpeechEngine {
   }
 
   void _onCancel() {
-    if (_activeUtterances > 0) _activeUtterances--;
+    _releaseUtterance();
     if (_consumeExpectedCancel()) {
       // Cancelamento do nosso próprio stop(), possivelmente tardio:
       // não derruba a fala nova que já começou.

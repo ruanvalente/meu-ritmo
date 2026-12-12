@@ -67,6 +67,18 @@ void main() {
       expect(await store.read(), preferences);
     });
 
+    test('falha ao excluir do backup não grava os ajustes', () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = SharedPreferencesReadingPreferencesStore(
+        excludeFromBackup: () async => throw Exception('backup'),
+      );
+      await expectLater(
+        store.save(const ReadingPreferences(fontSize: 20)),
+        throwsA(isA<Exception>()),
+      );
+      expect(await store.read(), isNull);
+    });
+
     test('JSON corrompido conta como sem preferência', () async {
       SharedPreferences.setMockInitialValues({
         'reading_preferences_v1': '{quebrado',

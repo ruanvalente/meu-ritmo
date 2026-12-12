@@ -41,6 +41,9 @@ class SharedPreferencesReadingPreferencesStore
 
   @override
   Future<void> save(ReadingPreferences preferences) async {
+    // Excluir antes de gravar: se a exclusão falhar, nada fica
+    // guardado sem a promessa de "só neste aparelho".
+    await excludeFromBackup();
     final store = await SharedPreferences.getInstance();
     final saved = await store.setString(_key, jsonEncode(preferences.toJson()));
     if (!saved) {
@@ -48,6 +51,5 @@ class SharedPreferencesReadingPreferencesStore
         'A plataforma recusou guardar os ajustes neste aparelho.',
       );
     }
-    await excludeFromBackup();
   }
 }
