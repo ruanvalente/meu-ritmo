@@ -240,8 +240,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
           LibraryShelf(
             title: 'Continuar lendo',
             texts: const [],
-            showProgress: true,
             asColumn: true,
+            isContinueReading: true,
             onOpenText: widget.onOpenText,
           ),
         );
@@ -261,8 +261,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
       LibraryShelf(
         title: 'Continuar lendo',
         texts: [text],
-        showProgress: true,
         asColumn: true,
+        isContinueReading: true,
         onOpenText: widget.onOpenText,
       ),
     );
@@ -286,7 +286,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
         LibraryShelf(
           title: 'Meus textos',
           texts: const [],
-          showProgress: true,
           asColumn: true,
           onOpenText: widget.onOpenText,
         ),
@@ -310,7 +309,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
       LibraryShelf(
         title: 'Meus textos',
         texts: viewModel.visibleMyTexts,
-        showProgress: true,
         asColumn: viewModel.hasSearch || viewModel.showAllMyTexts,
         actionLabel: canExpand ? 'Ver todos' : null,
         onAction: canExpand ? viewModel.expandMyTexts : null,
@@ -340,7 +338,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
       LibraryShelf(
         title: 'Textos prontos',
         texts: viewModel.visibleReadyTexts,
-        showProgress: false,
         asColumn: viewModel.hasSearch || viewModel.showAllReadyTexts,
         actionLabel: canExpand
             ? 'Ver os ${snapshot.readyTexts.length} textos'

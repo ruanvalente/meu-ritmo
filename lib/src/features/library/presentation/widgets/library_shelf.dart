@@ -15,8 +15,8 @@ class LibraryShelf extends StatelessWidget {
   const LibraryShelf({
     required this.title,
     required this.texts,
-    required this.showProgress,
     required this.asColumn,
+    this.isContinueReading = false,
     required this.onOpenText,
     this.actionLabel,
     this.onAction,
@@ -25,14 +25,20 @@ class LibraryShelf extends StatelessWidget {
 
   final String title;
   final List<LibraryText> texts;
-  final bool showProgress;
   final bool asColumn;
+  final bool isContinueReading;
   final ValueChanged<LibraryText> onOpenText;
   final String? actionLabel;
   final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
+    // Fonte grande: a prateleira vira lista de 1 coluna, sem perder
+    // textos nem ordem (DESIGN.md §4.2).
+    final largeText =
+        MediaQuery.textScalerOf(context).scale(1) >=
+        LibraryLayout.largeTextScaleThreshold;
+    final column = asColumn || largeText;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -41,7 +47,7 @@ class LibraryShelf extends StatelessWidget {
           actionLabel: actionLabel,
           onAction: onAction,
         ),
-        if (asColumn)
+        if (column)
           Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.marginPhone,
@@ -53,7 +59,7 @@ class LibraryShelf extends StatelessWidget {
                     const SizedBox(height: AppSpacing.betweenCards),
                   TextCard(
                     text: texts[index],
-                    showProgress: showProgress,
+                    isContinueReading: isContinueReading,
                     onTap: () => onOpenText(texts[index]),
                   ),
                 ],
@@ -61,11 +67,7 @@ class LibraryShelf extends StatelessWidget {
             ),
           )
         else
-          _ShelfRow(
-            texts: texts,
-            showProgress: showProgress,
-            onOpenText: onOpenText,
-          ),
+          _ShelfRow(texts: texts, onOpenText: onOpenText),
       ],
     );
   }
@@ -116,14 +118,9 @@ class _ShelfHeader extends StatelessWidget {
 }
 
 class _ShelfRow extends StatelessWidget {
-  const _ShelfRow({
-    required this.texts,
-    required this.showProgress,
-    required this.onOpenText,
-  });
+  const _ShelfRow({required this.texts, required this.onOpenText});
 
   final List<LibraryText> texts;
-  final bool showProgress;
   final ValueChanged<LibraryText> onOpenText;
 
   double _measuredCardHeight(BuildContext context) {
@@ -141,7 +138,7 @@ class _ShelfRow extends StatelessWidget {
       )..layout(maxWidth: innerWidth);
       final labelPainter = TextPainter(
         text: TextSpan(
-          text: textCardLabel(text, showProgress: showProgress, compact: true),
+          text: textCardShelfLines(text).join('\n'),
           style: theme.textTheme.bodySmall,
         ),
         textDirection: TextDirection.ltr,
@@ -155,7 +152,7 @@ class _ShelfRow extends StatelessWidget {
           AppSpacing.grid / 2 +
           labelPainter.height +
           AppSpacing.grid +
-          AppRadius.timeBarHeight;
+          LibraryLayout.shelfProgressBarHeight;
       if (height > tallest) {
         tallest = height;
       }
@@ -184,7 +181,6 @@ class _ShelfRow extends StatelessWidget {
             width: LibraryLayout.shelfCardWidth,
             child: TextCard(
               text: texts[index],
-              showProgress: showProgress,
               layout: TextCardLayout.shelf,
               onTap: () => onOpenText(texts[index]),
             ),

@@ -154,8 +154,11 @@ void main() {
             continueText: libraryText(
               id: 'continuar',
               titulo: 'A Cigarra e a Formiga',
-              percentual: 45,
-              minutosRestantes: 8,
+              totalTrechos: 40,
+              trechosConcluidos: 18,
+              posicaoBloco: 18,
+              minutosRestantes: 11,
+              minutosTotais: 20,
             ),
           ),
         ),

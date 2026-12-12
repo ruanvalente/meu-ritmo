@@ -9,6 +9,7 @@ import 'package:meu_ritmo/src/core/design/button_styles.dart';
 import 'package:meu_ritmo/src/core/design/spacing.dart';
 import 'package:meu_ritmo/src/features/library/domain/library_snapshot.dart';
 import 'package:meu_ritmo/src/features/library/domain/library_text.dart';
+import 'package:meu_ritmo/src/features/library/domain/text_origin.dart';
 import 'package:meu_ritmo/src/features/library/domain/text_repository.dart';
 import 'package:meu_ritmo/src/features/library/presentation/screens/library_screen.dart';
 import 'package:meu_ritmo/src/features/library/presentation/widgets/library_error_state.dart';
@@ -43,6 +44,14 @@ class _PendingRepository implements TextRepository {
 
   @override
   Future<LibrarySnapshot> loadLibrary() => completer.future;
+
+  @override
+  Future<void> saveReadingPosition({
+    required String textId,
+    required int blockPosition,
+    required int wordPosition,
+    required int completedBlocks,
+  }) async {}
 }
 
 void _useTallSurface(WidgetTester tester) {
@@ -346,10 +355,20 @@ void main() {
               libraryText(
                 id: 'meu-1',
                 titulo: 'O pão na cozinha',
-                percentual: 65,
+                origem: TextOrigin.pasted,
+                totalTrechos: 20,
+                trechosConcluidos: 13,
+                posicaoBloco: 13,
                 minutosRestantes: 6,
+                minutosTotais: 20,
               ),
-              libraryText(id: 'meu-2', titulo: 'Meu diário'),
+              libraryText(
+                id: 'meu-2',
+                titulo: 'Meu diário',
+                origem: TextOrigin.pasted,
+                totalTrechos: 40,
+                minutosTotais: 20,
+              ),
             ],
             readyTexts: [
               libraryText(id: 'pronto-1', titulo: 'A Cigarra e a Formiga'),
@@ -358,8 +377,11 @@ void main() {
             continueText: libraryText(
               id: 'continuar',
               titulo: 'A Cigarra e a Formiga',
-              percentual: 45,
-              minutosRestantes: 8,
+              totalTrechos: 40,
+              trechosConcluidos: 18,
+              posicaoBloco: 18,
+              minutosRestantes: 11,
+              minutosTotais: 20,
             ),
           ),
         ),
@@ -386,8 +408,10 @@ void main() {
       }
       expect(find.byType(NavigationBar), findsNothing);
       expect(find.byType(BottomNavigationBar), findsNothing);
-      expect(find.text('45% · ~8 min restantes'), findsOneWidget);
-      expect(find.text('65% · ~6 min'), findsOneWidget);
+      expect(find.text('18 de 40 trechos lidos · 45%'), findsOneWidget);
+      expect(find.text('~11 min restantes'), findsOneWidget);
+      expect(find.text('13 de 20 trechos\nlidos · 65%'), findsOneWidget);
+      expect(find.text('Não começou\n40 trechos'), findsOneWidget);
     });
 
     testWidgets('prateleiras na ordem Continuar, Meus, Prontos', (

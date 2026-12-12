@@ -12,20 +12,20 @@ LibraryText libraryTextFromRow(Map<String, Object?> row) {
   final wordsBeforeBlock = row['palavras_antes_do_bloco'] as int;
   final wordsUntilBlock = row['palavras_ate_bloco'] as int;
 
-  final wordsInCurrentBlock = wordsUntilBlock - wordsBeforeBlock;
-  final finished = isFinished(
+  final watermark = row['maior_posicao_bloco'] as int? ?? blockPosition;
+  final progress = ReadingProgress.from(
+    total: totalBlocks,
+    completedWatermark: watermark,
     blockPosition: blockPosition,
-    totalBlocks: totalBlocks,
+    opened:
+        row['ultima_leitura_em'] != null || blockPosition > 0 || watermark > 0,
   );
+  final wordsInCurrentBlock = wordsUntilBlock - wordsBeforeBlock;
+  final finished = progress.isFinished;
   final wordsRead = readingWordsRead(
     wordsBeforeBlock: wordsBeforeBlock,
     wordsInCurrentBlock: wordsInCurrentBlock,
     wordPosition: wordPosition,
-    totalWords: totalWords,
-    finished: finished,
-  );
-  final percentual = readingPercent(
-    wordsRead: wordsRead,
     totalWords: totalWords,
     finished: finished,
   );
@@ -39,8 +39,8 @@ LibraryText libraryTextFromRow(Map<String, Object?> row) {
     id: row['id'] as String,
     titulo: row['titulo'] as String,
     origem: TextOrigin.fromDb(row['origem'] as String),
-    percentual: percentual,
+    progress: progress,
     minutosRestantes: minutosRestantes,
-    lido: finished,
+    minutosTotais: totalMinutesFrom(totalWords: totalWords),
   );
 }

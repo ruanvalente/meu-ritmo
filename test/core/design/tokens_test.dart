@@ -149,5 +149,15 @@ void main() {
       expect(LibraryLayout.chipScaledHeight, 40);
       expect(LibraryLayout.skeletonHeaderShortWidthFraction, 0.6);
     });
+
+    test('cartão vertical de trechos: painel 72 e altura ~232 (C2)', () {
+      expect(LibraryLayout.shelfPanelHeight, 72);
+      expect(LibraryLayout.shelfCardHeight(1), 232);
+      expect(LibraryLayout.shelfProgressBarHeight, 8);
+      expect(LibraryLayout.wideProgressBarHeight, 12);
+      expect(LibraryLayout.progressBarMinFillWidth, 4);
+      expect(LibraryLayout.largeTextScaleThreshold, 1.5);
+      expect(LibraryLayout.continueTimeLimitMinutes, 60);
+    });
   });
 }

@@ -13,7 +13,7 @@ import 'library_text_mapper.dart';
 import 'ready_texts_source.dart';
 
 const String _databaseName = 'meu_ritmo.db';
-const int _databaseVersion = 1;
+const int _databaseVersion = 2;
 const String _readyOriginValue = 'pronto';
 
 const String _commonSelect = '''
@@ -67,6 +67,7 @@ class SqfliteTextRepository implements TextRepository, ImportRepository {
           version: _databaseVersion,
           onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
           onCreate: (db, _) => _createSchemaAndSeed(db),
+          onUpgrade: _upgradeSchema,
         ),
       );
       _database = database;
@@ -87,6 +88,8 @@ class SqfliteTextRepository implements TextRepository, ImportRepository {
         posicao_bloco INTEGER NOT NULL DEFAULT 0 CHECK (posicao_bloco >= 0),
         posicao_palavra INTEGER NOT NULL DEFAULT 0
           CHECK (posicao_palavra >= 0),
+        maior_posicao_bloco INTEGER NOT NULL DEFAULT 0
+          CHECK (maior_posicao_bloco >= 0),
         ultima_leitura_em INTEGER,
         criado_em INTEGER NOT NULL
       );
@@ -124,6 +127,22 @@ class SqfliteTextRepository implements TextRepository, ImportRepository {
       );
     }
     await batch.commit(noResult: true);
+  }
+
+  /// v1→v2: marca d'água de trechos concluídos, com backfill a
+  /// partir da posição salva (melhor aproximação legada).
+  Future<void> _upgradeSchema(
+    sqflite.Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
+    if (oldVersion < 2) {
+      await db.execute(
+        'ALTER TABLE textos ADD COLUMN maior_posicao_bloco '
+        'INTEGER NOT NULL DEFAULT 0 CHECK (maior_posicao_bloco >= 0)',
+      );
+      await db.execute('UPDATE textos SET maior_posicao_bloco = posicao_bloco');
+    }
   }
 
   void _insertText(
@@ -235,7 +254,7 @@ class SqfliteTextRepository implements TextRepository, ImportRepository {
       );
       final continueRows = await txn.rawQuery(
         '$_commonSelect WHERE t.ultima_leitura_em IS NOT NULL '
-        'AND t.posicao_bloco < '
+        'AND t.maior_posicao_bloco < '
         '(SELECT COUNT(*) FROM blocos b WHERE b.texto_id = t.id) '
         'ORDER BY t.ultima_leitura_em DESC, t.id DESC LIMIT 1',
       );
@@ -248,6 +267,35 @@ class SqfliteTextRepository implements TextRepository, ImportRepository {
             : libraryTextFromRow(continueRows.first),
       );
     });
+  }
+
+  @override
+  Future<void> saveReadingPosition({
+    required String textId,
+    required int blockPosition,
+    required int wordPosition,
+    required int completedBlocks,
+  }) async {
+    if (blockPosition < 0 || wordPosition < 0 || completedBlocks < 0) {
+      throw ArgumentError('posição e concluídos não podem ser negativos');
+    }
+    final db = await _open();
+    final count = await db.rawUpdate(
+      'UPDATE textos SET posicao_bloco = ?, posicao_palavra = ?, '
+      'maior_posicao_bloco = MAX(maior_posicao_bloco, MIN(?, '
+      '(SELECT COUNT(*) FROM blocos b WHERE b.texto_id = textos.id))), '
+      'ultima_leitura_em = ? WHERE id = ?',
+      [
+        blockPosition,
+        wordPosition,
+        completedBlocks,
+        DateTime.now().toUtc().millisecondsSinceEpoch,
+        textId,
+      ],
+    );
+    if (count != 1) {
+      throw StateError('Texto indisponível para salvar a posição.');
+    }
   }
 
   /// Fecha a base aberta. O fluxo da Home/Biblioteca não fecha o banco;

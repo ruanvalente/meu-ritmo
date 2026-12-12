@@ -15,10 +15,10 @@
 
 | Entidade | Campos | Observação |
 | --- | --- | --- |
-| `Texto` | `id`, `titulo`, `origem`, `conteudoEmBlocos`, `data`, `progressoEmParagrafoPalavra` | `origem` ∈ texto colado, PDF, foto/OCR, texto pronto |
+| `Texto` | `id`, `titulo`, `origem`, `conteudoEmBlocos`, `data`, `posicaoBloco`, `posicaoPalavra`, `maiorPosicaoBloco`, `ultimaLeituraEm` | `origem` ∈ texto colado, PDF, foto/OCR, texto pronto; `maiorPosicaoBloco` é a marca d'água de trechos concluídos (G-PA-01..10) |
 | `Bloco` | `paragrafo`, `resumoPorExtracao`, `pergunta`, `resposta` | 1 bloco = 1 parágrafo, ≤ ~120 palavras (D-11); `resposta` ∈ Entendi / Mais ou menos / Não entendi / Sem resposta |
 | `Sessao` | `texto`, `duracaoEscolhida`, `minutosLidos`, `paragrafoPalavraDeParada`, `terminadaOuInterrompida` | `duracaoEscolhida` ∈ 5 / 10 / 15 min |
-| `Progresso` | `minutosNaSemana`, `textosTerminados`, `contagemPorResposta` | read model agregado a partir das sessões salvas; não é fonte de verdade |
+| `Progresso` | `minutosNaSemana`, `textosTerminados`, `contagemPorResposta`, `leiturasEmAndamento` (por texto) | read model a partir das sessões salvas e da marca d'água; não é fonte de verdade; sem total somado de trechos da semana (G-PA-05) |
 
 Nada de idade, diagnóstico ou e-mail em nenhum contrato do MVP. O nome/apelido opcional da saudação (D-06) é preferência local isolada (`greeting_name_v1`), fora de qualquer contrato sincronizável e do relatório.
 
@@ -32,6 +32,7 @@ Nada de idade, diagnóstico ou e-mail em nenhum contrato do MVP. O nome/apelido 
 - `Texto` 1:N `Sessao` — cada sessão lê um texto; sair no meio salva a posição.
 - `Sessao` N:1 `Bloco` — a sessão para num parágrafo/palavra; a Compreensão acontece ao fim de cada bloco.
 - `Progresso` é derivado de `Sessao` + `Bloco` (minutos lidos, textos terminados, contagem por resposta) — não é persistido como fonte de verdade.
+- **Progresso absoluto em trechos (G-PA-01..10):** total = número de blocos do texto (título não conta; total 0 é inválido e nunca vira "0 de 0"); concluídos = `min(maiorPosicaoBloco, total)`; terminado = `maiorPosicaoBloco >= total`; posição exibida na Sessão futura = `posicaoBloco + 1`. Estado: terminado; em andamento (concluídos ≥ 1); aberto sem concluído (`ultimaLeituraEm` presente e concluídos = 0); não iniciado (nunca aberto). % = concluídos/total arredondada, travada em 1–99% em andamento, ausente no terminado e nunca 0%; barra na fração exata. Contrato de escrita (Sessão futura consome o método do repositório): avançar/sair do trecho grava posição e marca d'água com `max`; voltar grava só a posição; a marca nunca diminui e reler um terminado não apaga o terminado. "Apagar meus dados" (MR-09) apaga a marca junto com o texto, sem tratamento especial.
 
 ### Textos prontos (F-01, MR-03)
 
@@ -63,12 +64,14 @@ Duração (5/10/15, padrão 10), fonte (Padrão / Para dislexia), tamanho (A-/A+
 
 - Entidades, contratos, regras e implementação em `domain/`/`data/` dentro de cada feature; `viewmodels/` consome repositórios e expõe estado; `presentation/` apenas renderiza (ADR-0005).
 - Escolha de MR-03 ([ADR-0007](../adr/0007-banco-local-sqflite.md)): banco local `sqflite ^2.4.6` (Android/iOS/macOS) para os dados estruturados de textos e blocos; preferências simples continuam em `shared_preferences ^2.5.6`. `sqflite_common_ffi ^2.4.7` é dependência **só de teste** (`dev_dependencies`), nunca empacotada.
-- Esquema v1 (`SqfliteTextRepository`), criado na primeira abertura com `PRAGMA foreign_keys = ON`:
+- Esquema v2 (`SqfliteTextRepository`), criado na primeira abertura com `PRAGMA foreign_keys = ON`:
 
 | Tabela | Colunas |
 | --- | --- |
-| `textos` | `id TEXT PK`, `titulo TEXT`, `origem TEXT CHECK (pronto/colado/pdf/foto)`, `palavras INT`, `posicao_bloco INT`, `posicao_palavra INT`, `ultima_leitura_em INT NULL`, `criado_em INT`; índice `(origem, criado_em DESC)` |
+| `textos` | `id TEXT PK`, `titulo TEXT`, `origem TEXT CHECK (pronto/colado/pdf/foto)`, `palavras INT`, `posicao_bloco INT`, `posicao_palavra INT`, `maior_posicao_bloco INT NOT NULL DEFAULT 0 CHECK (>= 0)`, `ultima_leitura_em INT NULL`, `criado_em INT`; índice `(origem, criado_em DESC)` |
 | `blocos` | `id TEXT PK` (`textoId#ordem`), `texto_id FK ON DELETE CASCADE`, `ordem INT`, `conteudo TEXT`, `palavras INT`; `UNIQUE (texto_id, ordem)` |
+
+- Migração v1→v2: `ALTER TABLE textos ADD COLUMN maior_posicao_bloco …` + backfill `maior_posicao_bloco = posicao_bloco` (a posição salva é a melhor aproximação legada; texto no meio vira em andamento, no fim vira terminado, nunca aberto continua não iniciado). Textos novos e textos prontos semeados nascem com marca 0. Nenhum dado novo é coletado: a marca deriva da leitura local já guardada.
 
 - A base abre no primeiro `loadLibrary()` e só fica cacheada em caso de sucesso; falha de abertura não é cacheada, então "Tentar de novo" tenta outra vez (T-04). Consultas são parametrizadas; listas e contagem de progresso são calculadas na consulta, não na View.
 - Testes unitários cobrem a divisão em blocos (D-11), o parser dos textos prontos, o mapeamento de progresso, o estado dos ViewModels com repositórios falsos e o repositório real contra SQLite via FFI.
