@@ -68,6 +68,7 @@ class SessionViewModel extends ChangeNotifier {
   List<WordToken> _tokens = const [];
   final SpeechProgressTracker _tracker = SpeechProgressTracker();
   int _generation = 0;
+  int _retryEpoch = 0;
   bool _disposed = false;
   bool _started = false;
   SessionMode _modeBeforeTimeUp = SessionMode.visual;
@@ -180,7 +181,17 @@ class SessionViewModel extends ChangeNotifier {
 
   Future<void> retryVoice() async {
     if (_mode != SessionMode.voiceFailed) return;
-    _voiceAvailable = await _speechEngine.probe();
+    final epoch = _retryEpoch;
+    final available = await _speechEngine.probe();
+    // A sessão pode ter sido interrompida durante a sondagem (segundo
+    // plano, saída ou fim do tempo): só retoma a voz se a tentativa
+    // ainda vale e a tela continua em falha de voz.
+    if (_disposed ||
+        epoch != _retryEpoch ||
+        _mode != SessionMode.voiceFailed) {
+      return;
+    }
+    _voiceAvailable = available;
     if (!_voiceAvailable || !_preferences.voiceEnabled) {
       _notify();
       return;
@@ -212,6 +223,7 @@ class SessionViewModel extends ChangeNotifier {
   /// Segundo plano/bloqueio: voz para, posição salva, tempo pausa.
   /// Voltar nunca recomeça o som sozinho.
   Future<void> onAppBackgrounded() async {
+    _retryEpoch++;
     if (_mode == SessionMode.speaking) {
       _generation++;
       await _speechEngine.stop();
@@ -233,6 +245,7 @@ class SessionViewModel extends ChangeNotifier {
   /// Sair/Pausar sessão/voltar do sistema: para, salva e sinaliza.
   /// Timeout curto: motor ou disco travados não prendem a saída.
   Future<void> exit() async {
+    _retryEpoch++;
     _generation++;
     await _withExitTimeout(_speechEngine.stop());
     _timer.pause();
@@ -359,6 +372,7 @@ class SessionViewModel extends ChangeNotifier {
   void _onTimeUp() {
     if (_mode == SessionMode.finished) return;
     _modeBeforeTimeUp = _mode;
+    _retryEpoch++;
     _generation++;
     unawaited(_speechEngine.stop());
     _mode = SessionMode.timeUp;

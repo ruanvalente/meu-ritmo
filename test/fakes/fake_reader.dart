@@ -86,6 +86,9 @@ class FakeSpeechEngine implements SpeechEngine {
   int probes = 0;
   int stops = 0;
 
+  /// Quando posto, a próxima sondagem só conclui quando o teste liberar.
+  Completer<bool>? probeGate;
+
   /// Quando posto, a próxima fala só "começa" quando o teste liberar:
   /// reproduz a pausa durante o setup assíncrono do motor.
   Completer<bool>? speakGate;
@@ -103,6 +106,11 @@ class FakeSpeechEngine implements SpeechEngine {
   @override
   Future<bool> probe() async {
     probes++;
+    final gate = probeGate;
+    if (gate != null) {
+      probeGate = null;
+      return gate.future;
+    }
     return available;
   }
 

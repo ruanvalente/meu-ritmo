@@ -152,6 +152,29 @@ void main() {
       harness.viewModel.dispose();
     });
 
+    test('bloquear o aparelho durante a sondagem não inicia voz', () async {
+      final harness = _Harness();
+      await harness.viewModel.start(autoSpeak: true);
+      harness.speech.emitFailed();
+      await harness.settle();
+      expect(harness.viewModel.mode, SessionMode.voiceFailed);
+      final spokenBefore = harness.speech.spoken.length;
+
+      final gate = Completer<bool>();
+      harness.speech.probeGate = gate;
+      final retrying = harness.viewModel.retryVoice();
+      await harness.settle();
+      await harness.viewModel.onAppBackgrounded();
+
+      gate.complete(true);
+      await retrying;
+      await harness.settle();
+
+      expect(harness.viewModel.mode, SessionMode.voiceFailed);
+      expect(harness.speech.spoken.length, spokenBefore);
+      harness.viewModel.dispose();
+    });
+
     test('motor recusa começar: falha calma, sem travar', () async {
       final harness = _Harness();
       harness.speech.startResult = false;
@@ -439,6 +462,34 @@ void main() {
       await harness.viewModel.continueFiveMore();
       expect(harness.viewModel.mode, SessionMode.visual);
       expect(harness.speech.spoken, isEmpty);
+      harness.viewModel.dispose();
+    });
+
+    test('tempo esgotado durante a sondagem mantém a escolha de continuar', () async {
+      final setup = await expiringTimer();
+      final harness = _Harness(timer: setup.timer);
+      await harness.viewModel.start(autoSpeak: true);
+      harness.speech.emitFailed();
+      await harness.settle();
+      expect(harness.viewModel.mode, SessionMode.voiceFailed);
+      final spokenBefore = harness.speech.spoken.length;
+
+      final gate = Completer<bool>();
+      harness.speech.probeGate = gate;
+      final retrying = harness.viewModel.retryVoice();
+      await harness.settle();
+
+      setup.expire();
+      await harness.settle();
+      expect(harness.viewModel.mode, SessionMode.timeUp);
+
+      gate.complete(true);
+      await retrying;
+      await harness.settle();
+
+      expect(harness.viewModel.mode, SessionMode.timeUp);
+      expect(setup.timer.minutesRemaining, 0);
+      expect(harness.speech.spoken.length, spokenBefore);
       harness.viewModel.dispose();
     });
 
