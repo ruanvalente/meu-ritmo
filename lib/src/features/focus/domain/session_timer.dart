@@ -81,10 +81,11 @@ class SessionTimer extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// "Continuar mais 5 min": tempo novo a partir do ponto parado.
-  void extend(Duration extra) {
-    _total = extra;
-    _remaining = extra;
+  /// "Continuar mais 5 min": reinicia a contagem com um tempo novo,
+  /// a partir de agora.
+  void restartWith(Duration duration) {
+    _total = duration;
+    _remaining = duration;
     _expired = false;
     _runningSince = null;
     start();

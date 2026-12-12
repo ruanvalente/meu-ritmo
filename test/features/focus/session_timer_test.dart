@@ -83,7 +83,7 @@ void main() {
       now += const Duration(minutes: 10);
       timer.checkNow();
       expect(timer.expired, isTrue);
-      timer.extend(const Duration(minutes: 5));
+      timer.restartWith(const Duration(minutes: 5));
       expect(timer.expired, isFalse);
       expect(timer.minutesRemaining, 5);
       expect(timer.fraction, 1);

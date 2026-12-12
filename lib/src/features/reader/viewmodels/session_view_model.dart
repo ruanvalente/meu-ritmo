@@ -8,12 +8,12 @@ import '../../library/domain/text_repository.dart';
 import '../../settings/domain/reading_preferences.dart';
 import '../../settings/domain/reading_preferences_store.dart';
 import '../domain/reading_text.dart';
+import '../domain/speech_progress_tracker.dart';
 import '../domain/word_tokens.dart';
 import 'configure_reading_view_model.dart';
+import 'reading_position_saver.dart';
 
 enum SessionMode { visual, speaking, paused, voiceFailed, finished, timeUp }
-
-enum _BoundaryMode { unknown, word, block }
 
 /// Máquina de estados da Sessão: posição em trechos, voz, destaque,
 /// marca d'água, salvamento e tempo. Sem `BuildContext`, sem rota.
@@ -34,6 +34,7 @@ class SessionViewModel extends ChangeNotifier {
            SessionTimer(
              duration: Duration(minutes: opening.preferences.durationMinutes),
            ) {
+    _saver = ReadingPositionSaver(repository: _positionSaver, textId: _text.id);
     _watermark = _text.progress.completed;
     final finished = _text.progress.isFinished;
     _blockIndex = finished ? 0 : _text.blockPosition;
@@ -65,13 +66,8 @@ class SessionViewModel extends ChangeNotifier {
   int _tokenIndex = 0;
   int _watermark = 0;
   List<WordToken> _tokens = const [];
-  _BoundaryMode _boundaryMode = _BoundaryMode.unknown;
-  bool _blockBoundaryDegraded = false;
+  final SpeechProgressTracker _tracker = SpeechProgressTracker();
   int _generation = 0;
-  int _lastBoundaryStart = -1;
-  int _invalidBoundaries = 0;
-  bool _sawBoundaryInBlock = false;
-  int _tokensSinceSave = 0;
   bool _disposed = false;
   bool _started = false;
   SessionMode _modeBeforeTimeUp = SessionMode.visual;
@@ -83,9 +79,7 @@ class SessionViewModel extends ChangeNotifier {
 
   ValueListenable<int?> get highlightedTokenListenable => _highlightedToken;
 
-  Future<void>? _saving;
-  ({int block, int word, int completed})? _pendingSave;
-  bool _lastSaveFailed = false;
+  late final ReadingPositionSaver _saver;
 
   ReadingText get text => _text;
   ReadingPreferences get preferences => _preferences;
@@ -94,7 +88,7 @@ class SessionViewModel extends ChangeNotifier {
   int get blockIndex => _blockIndex;
   int get tokenIndex => _tokenIndex;
   int get completedBlocks => _watermark;
-  bool get lastSaveFailed => _lastSaveFailed;
+  bool get lastSaveFailed => _saver.lastFailed;
   bool get voiceAvailable => _voiceAvailable;
   bool get _voiceUsable => _preferences.voiceEnabled && _voiceAvailable;
 
@@ -117,9 +111,7 @@ class SessionViewModel extends ChangeNotifier {
     if (_mode != SessionMode.speaking && _mode != SessionMode.paused) {
       return null;
     }
-    if (_boundaryMode != _BoundaryMode.word || _blockBoundaryDegraded) {
-      return null;
-    }
+    if (!_tracker.wordHighlightUsable) return null;
     if (_tokens.isEmpty || _tokenIndex >= _tokens.length) return null;
     return _tokenIndex;
   }
@@ -198,7 +190,7 @@ class SessionViewModel extends ChangeNotifier {
 
   Future<void> continueFiveMore() async {
     if (_mode != SessionMode.timeUp) return;
-    _timer.extend(const Duration(minutes: 5));
+    _timer.restartWith(const Duration(minutes: 5));
     // Retoma do modo em que o tempo acabou: voz só volta a tocar se
     // estava tocando; pausada, em falha ou visual continua como estava.
     _mode = _modeBeforeTimeUp;
@@ -267,9 +259,7 @@ class SessionViewModel extends ChangeNotifier {
     }
     final token = _tokens[_tokenIndex.clamp(0, _tokens.length - 1).toInt()];
     final generation = ++_generation;
-    _lastBoundaryStart = -1;
-    _invalidBoundaries = 0;
-    _sawBoundaryInBlock = false;
+    _tracker.resetForSpeech();
     _mode = SessionMode.speaking;
     _notify();
     final started = await _speechEngine.speak(
@@ -328,42 +318,22 @@ class SessionViewModel extends ChangeNotifier {
 
   void _onBoundary(SpeechWordBoundary event) {
     if (_mode != SessionMode.speaking) return;
-    if (_boundaryMode == _BoundaryMode.block || _blockBoundaryDegraded) {
-      return;
-    }
-    final index = tokenIndexAtOffset(_tokens, event.start);
-    final valid =
-        index != null &&
-        event.start >= _lastBoundaryStart &&
-        event.end > event.start &&
-        event.end <= currentBlock.content.length;
-    if (!valid) {
-      _invalidBoundaries++;
-      if (_invalidBoundaries >= 2) {
-        _blockBoundaryDegraded = true;
-        _highlightedToken.value = highlightedToken;
-      }
-      return;
-    }
-    _lastBoundaryStart = event.start;
-    _sawBoundaryInBlock = true;
-    _boundaryMode = _BoundaryMode.word;
-    if (index != _tokenIndex) {
+    final index = _tracker.onBoundary(
+      start: event.start,
+      end: event.end,
+      blockLength: currentBlock.content.length,
+      tokens: _tokens,
+    );
+    if (index != null && index != _tokenIndex) {
       _tokenIndex = index;
-      _tokensSinceSave++;
-      if (_tokensSinceSave >= 10) {
-        _tokensSinceSave = 0;
-        _scheduleSave();
-      }
+      if (_tracker.noteTokenAdvanced()) _scheduleSave();
     }
     _highlightedToken.value = highlightedToken;
   }
 
   void _onBlockSpoken() {
     if (_mode != SessionMode.speaking) return;
-    if (!_sawBoundaryInBlock && _boundaryMode == _BoundaryMode.unknown) {
-      _boundaryMode = _BoundaryMode.block;
-    }
+    _tracker.onCompleted();
     if (isLastBlock) {
       _completeText();
       return;
@@ -400,48 +370,18 @@ class SessionViewModel extends ChangeNotifier {
     _blockIndex = block;
     _tokens = tokenizeWords(currentBlock.content);
     _tokenIndex = token;
-    _blockBoundaryDegraded = false;
-    _lastBoundaryStart = -1;
-    _invalidBoundaries = 0;
-    _sawBoundaryInBlock = false;
-    _tokensSinceSave = 0;
+    _tracker.resetForBlock();
   }
 
   void _scheduleSave() {
-    _pendingSave = (
+    _saver.schedule(
       block: _blockIndex,
       word: _tokenIndex,
       completed: _watermark,
     );
-    _saving ??= _drainSaves();
   }
 
-  Future<void> _drainSaves() async {
-    while (_pendingSave != null) {
-      final save = _pendingSave!;
-      _pendingSave = null;
-      try {
-        await _positionSaver.saveReadingPosition(
-          textId: _text.id,
-          blockPosition: save.block,
-          wordPosition: save.word,
-          completedBlocks: save.completed,
-        );
-        _lastSaveFailed = false;
-      } on Exception {
-        _lastSaveFailed = true;
-      }
-    }
-    _saving = null;
-  }
-
-  Future<void> _flushSaves() async {
-    await _saving;
-    if (_lastSaveFailed) {
-      _scheduleSave();
-      await _saving;
-    }
-  }
+  Future<void> _flushSaves() => _saver.flush();
 
   void _notify() {
     _highlightedToken.value = highlightedToken;
@@ -453,6 +393,7 @@ class SessionViewModel extends ChangeNotifier {
     _disposed = true;
     _generation++;
     unawaited(_speechEngine.stop());
+    unawaited(_flushSaves());
     unawaited(_subscription.cancel());
     _highlightedToken.dispose();
     _timer.dispose();
