@@ -193,7 +193,11 @@ class _ConfigureReadingScreenState extends State<ConfigureReadingScreen> {
                 const SizedBox(height: 24),
                 ReaderSwitchRow(
                   label: 'Ler em voz alta',
-                  value: viewModel.preferences.voiceEnabled,
+                  // Sem voz no aparelho o interruptor aparece desligado
+                  // e inerte, sem apagar a escolha salva da pessoa.
+                  value:
+                      viewModel.voiceAvailable &&
+                      viewModel.preferences.voiceEnabled,
                   onChanged: viewModel.voiceAvailable
                       ? viewModel.setVoiceEnabled
                       : null,

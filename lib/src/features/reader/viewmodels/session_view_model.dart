@@ -24,6 +24,7 @@ class SessionViewModel extends ChangeNotifier {
     required this._speechEngine,
     this._preferencesStore,
     SessionTimer? timer,
+    this._exitTimeout = const Duration(seconds: 2),
   }) : _text = opening.text,
        _preferences = opening.preferences,
        _voiceAvailable = opening.voiceAvailable,
@@ -44,7 +45,6 @@ class SessionViewModel extends ChangeNotifier {
       _tokenIndex = _tokens.length - 1;
     }
     _mode = _voiceUsable ? SessionMode.paused : SessionMode.visual;
-    _timer.onTick = _notify;
     _timer.onExpire = _onTimeUp;
     _subscription = _speechEngine.events.listen(_onSpeechEvent);
   }
@@ -55,6 +55,7 @@ class SessionViewModel extends ChangeNotifier {
   final SpeechEngine _speechEngine;
   final ReadingPreferencesStore? _preferencesStore;
   final SessionTimer _timer;
+  final Duration _exitTimeout;
   bool _voiceAvailable;
   bool _preferencesSaveFailed;
 
@@ -73,6 +74,14 @@ class SessionViewModel extends ChangeNotifier {
   int _tokensSinceSave = 0;
   bool _disposed = false;
   bool _started = false;
+  SessionMode _modeBeforeTimeUp = SessionMode.visual;
+
+  /// Destaque da palavra num ouvinte estreito: trocar de palavra
+  /// redesenha só o trecho atual, nunca a tela toda (nem a barra
+  /// de tempo, que tem o ouvinte próprio do timer).
+  final ValueNotifier<int?> _highlightedToken = ValueNotifier<int?>(null);
+
+  ValueListenable<int?> get highlightedTokenListenable => _highlightedToken;
 
   Future<void>? _saving;
   ({int block, int word, int completed})? _pendingSave;
@@ -190,9 +199,11 @@ class SessionViewModel extends ChangeNotifier {
   Future<void> continueFiveMore() async {
     if (_mode != SessionMode.timeUp) return;
     _timer.extend(const Duration(minutes: 5));
-    _mode = _voiceUsable ? SessionMode.paused : SessionMode.visual;
+    // Retoma do modo em que o tempo acabou: voz só volta a tocar se
+    // estava tocando; pausada, em falha ou visual continua como estava.
+    _mode = _modeBeforeTimeUp;
     _notify();
-    if (_voiceUsable) await _speakCurrent();
+    if (_mode == SessionMode.speaking) await _speakCurrent();
   }
 
   void readAgain() {
@@ -228,15 +239,16 @@ class SessionViewModel extends ChangeNotifier {
   }
 
   /// Sair/Pausar sessão/voltar do sistema: para, salva e sinaliza.
+  /// Timeout curto: motor ou disco travados não prendem a saída.
   Future<void> exit() async {
     _generation++;
-    await _speechEngine.stop();
+    await _withExitTimeout(_speechEngine.stop());
     _timer.pause();
     _scheduleSave();
-    await _flushSaves();
+    await _withExitTimeout(_flushSaves());
     if (_preferencesSaveFailed && _preferencesStore != null) {
       try {
-        await _preferencesStore.save(_preferences);
+        await _withExitTimeout(_preferencesStore.save(_preferences));
         _preferencesSaveFailed = false;
       } on Exception {
         // Nova tentativa feita; sair não fica preso por isso.
@@ -244,9 +256,13 @@ class SessionViewModel extends ChangeNotifier {
     }
   }
 
+  Future<void> _withExitTimeout(Future<void> operation) {
+    return operation.timeout(_exitTimeout, onTimeout: () {});
+  }
+
   Future<void> _speakCurrent() async {
     if (_tokens.isEmpty) {
-      _onBlockSpoken();
+      _skipWordlessBlocks();
       return;
     }
     final token = _tokens[_tokenIndex.clamp(0, _tokens.length - 1).toInt()];
@@ -262,11 +278,36 @@ class SessionViewModel extends ChangeNotifier {
       rate: _preferences.speechRate,
       generation: generation,
     );
-    if (!started && generation == _generation && !_disposed) {
+    if (generation != _generation || _disposed) {
+      // Pausaram/saíram durante o setup e a fala começou tarde:
+      // para o motor, a menos que uma fala nova já esteja tocando.
+      if (started && _mode != SessionMode.speaking) {
+        unawaited(_speechEngine.stop());
+      }
+      return;
+    }
+    if (!started) {
       _mode = SessionMode.voiceFailed;
       _scheduleSave();
       _notify();
     }
+  }
+
+  /// Trecho só de pontuação não tem o que falar: conclui e segue
+  /// para o próximo (ou termina o texto), sem travar a voz.
+  void _skipWordlessBlocks() {
+    while (_tokens.isEmpty && !isLastBlock) {
+      final next = _blockIndex + 1;
+      if (next > _watermark) _watermark = next;
+      _enterBlock(next, token: 0);
+    }
+    _scheduleSave();
+    if (_tokens.isEmpty) {
+      _completeText();
+      return;
+    }
+    _notify();
+    unawaited(_speakCurrent());
   }
 
   void _onSpeechEvent(SpeechEvent event) {
@@ -300,7 +341,7 @@ class SessionViewModel extends ChangeNotifier {
       _invalidBoundaries++;
       if (_invalidBoundaries >= 2) {
         _blockBoundaryDegraded = true;
-        _notify();
+        _highlightedToken.value = highlightedToken;
       }
       return;
     }
@@ -314,8 +355,8 @@ class SessionViewModel extends ChangeNotifier {
         _tokensSinceSave = 0;
         _scheduleSave();
       }
-      _notify();
     }
+    _highlightedToken.value = highlightedToken;
   }
 
   void _onBlockSpoken() {
@@ -347,6 +388,7 @@ class SessionViewModel extends ChangeNotifier {
 
   void _onTimeUp() {
     if (_mode == SessionMode.finished) return;
+    _modeBeforeTimeUp = _mode;
     _generation++;
     unawaited(_speechEngine.stop());
     _mode = SessionMode.timeUp;
@@ -402,13 +444,17 @@ class SessionViewModel extends ChangeNotifier {
   }
 
   void _notify() {
+    _highlightedToken.value = highlightedToken;
     if (!_disposed) notifyListeners();
   }
 
   @override
   void dispose() {
     _disposed = true;
+    _generation++;
+    unawaited(_speechEngine.stop());
     unawaited(_subscription.cancel());
+    _highlightedToken.dispose();
     _timer.dispose();
     super.dispose();
   }

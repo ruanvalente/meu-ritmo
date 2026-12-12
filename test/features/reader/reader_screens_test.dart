@@ -196,6 +196,22 @@ void main() {
       expect(node.flagsCollection.isButton, isTrue);
       handle.dispose();
     });
+
+    testWidgets('interruptores têm nome para o leitor de tela (F6)', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_app(_configure()));
+      await tester.pumpAndSettle();
+      final voice = tester.getSemantics(find.byType(Switch).first);
+      expect(voice.label, contains('Ler em voz alta'));
+      expect(voice.flagsCollection.isToggled, isNot(ui.Tristate.none));
+      expect(voice.flagsCollection.isToggled, ui.Tristate.isTrue);
+      final focus = tester.getSemantics(find.byType(Switch).last);
+      expect(focus.label, contains('Mostrar só um parágrafo por vez'));
+      expect(focus.flagsCollection.isToggled, ui.Tristate.isFalse);
+      handle.dispose();
+    });
   });
 
   group('Sessão', () {

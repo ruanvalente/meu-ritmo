@@ -55,6 +55,22 @@ void main() {
       expect(text.substring(tokens[1].start, tokens[1].end), 'b');
     });
 
+    test('acento decomposto fica dentro da palavra (F7)', () {
+      const text = 'cafe\u0301 com leite';
+      expect(_words(text), ['cafe\u0301', 'com', 'leite']);
+      final token = tokenizeWords(text).first;
+      expect(token.end, 5);
+    });
+
+    test('letra fora do BMP é palavra (F7)', () {
+      // 𝐀 = U+1D400 (letra maiúscula matemática), 2 unidades UTF-16.
+      const text = 'a \u{1D400}b c';
+      expect(_words(text), ['a', '\u{1D400}b', 'c']);
+      final token = tokenizeWords(text)[1];
+      expect(token.start, 2);
+      expect(token.end, 5);
+    });
+
     test('índices são sequenciais a partir de 0', () {
       final tokens = tokenizeWords('um dois três');
       expect([for (final token in tokens) token.index], [0, 1, 2]);

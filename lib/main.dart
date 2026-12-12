@@ -13,6 +13,7 @@ import 'src/features/import/viewmodels/import_view_model.dart';
 import 'src/features/library/data/ready_texts_source.dart';
 import 'src/features/library/data/sqflite_text_repository.dart';
 import 'src/core/tts/flutter_tts_speech_engine.dart';
+import 'src/core/tts/lazy_speech_engine.dart';
 import 'src/features/library/viewmodels/library_view_model.dart';
 import 'src/features/reader/viewmodels/configure_reading_view_model.dart';
 import 'src/features/reader/viewmodels/session_view_model.dart';
@@ -40,7 +41,9 @@ Future<void> main() async {
     prepareStorage: excludeDatabaseFromBackup,
   );
   const preferencesStore = SharedPreferencesReadingPreferencesStore();
-  final speechEngine = FlutterTtsSpeechEngine();
+  // Preguiçoso: o motor só nasce na primeira abertura de Configurar
+  // Leitura; abrir o app/Home não inicializa TTS.
+  final speechEngine = LazySpeechEngine(FlutterTtsSpeechEngine.new);
   runApp(
     MeuRitmoApp(
       onboardingViewModel: OnboardingViewModel(store, seen: seen),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:meu_ritmo/src/features/focus/domain/session_timer.dart';
@@ -15,8 +17,10 @@ class _Harness {
     ReadingPreferences preferences = const ReadingPreferences(),
     bool voiceAvailable = true,
     SessionTimer? timer,
+    FakeTextRepository? saver,
+    Duration? exitTimeout,
   }) : speech = FakeSpeechEngine(available: voiceAvailable),
-       saver = FakeTextRepository() {
+       saver = saver ?? FakeTextRepository() {
     viewModel = SessionViewModel(
       opening: SessionOpening(
         text: text ?? readingTextFixture(),
@@ -24,9 +28,10 @@ class _Harness {
         voiceAvailable: voiceAvailable,
         preferencesSaveFailed: false,
       ),
-      positionSaver: saver,
+      positionSaver: this.saver,
       speechEngine: speech,
       timer: timer,
+      exitTimeout: exitTimeout ?? const Duration(seconds: 2),
     );
   }
 
@@ -35,6 +40,18 @@ class _Harness {
   late final SessionViewModel viewModel;
 
   Future<void> settle() => Future<void>.delayed(Duration.zero);
+}
+
+class _HangingSaver extends FakeTextRepository {
+  @override
+  Future<void> saveReadingPosition({
+    required String textId,
+    required int blockPosition,
+    required int wordPosition,
+    required int completedBlocks,
+  }) {
+    return Completer<void>().future;
+  }
 }
 
 void main() {
@@ -141,6 +158,79 @@ void main() {
       await harness.viewModel.start(autoSpeak: true);
       expect(harness.viewModel.mode, SessionMode.voiceFailed);
       harness.viewModel.dispose();
+    });
+
+    test('pausa durante o setup: fala tardia é parada (F1)', () async {
+      final harness = _Harness();
+      final gate = Completer<bool>();
+      harness.speech.speakGate = gate;
+      final starting = harness.viewModel.start(autoSpeak: true);
+      await harness.settle();
+      expect(harness.viewModel.mode, SessionMode.speaking);
+      await harness.viewModel.toggleVoice();
+      expect(harness.viewModel.mode, SessionMode.paused);
+      final stopsAtPause = harness.speech.stops;
+      gate.complete(true);
+      await starting;
+      await harness.settle();
+      expect(harness.viewModel.mode, SessionMode.paused);
+      expect(harness.speech.stops, greaterThan(stopsAtPause));
+      harness.viewModel.dispose();
+    });
+
+    test('fronteira de palavra não notifica a tela toda (F4)', () async {
+      final harness = _Harness();
+      await harness.viewModel.start(autoSpeak: true);
+      var notifications = 0;
+      harness.viewModel.addListener(() => notifications++);
+      final token = harness.viewModel.currentTokens[1];
+      harness.speech.emitBoundary(token.start, token.end);
+      await harness.settle();
+      expect(harness.viewModel.highlightedToken, 1);
+      expect(notifications, 0);
+      harness.viewModel.dispose();
+    });
+
+    test('trecho só de pontuação não trava a voz (F5)', () async {
+      final harness = _Harness(
+        text: readingTextFixture(blocks: ['... — !!!', 'Texto de verdade.']),
+      );
+      await harness.viewModel.start(autoSpeak: true);
+      await harness.settle();
+      expect(harness.viewModel.blockIndex, 1);
+      expect(harness.viewModel.completedBlocks, 1);
+      expect(harness.viewModel.mode, SessionMode.speaking);
+      expect(harness.speech.spoken.single.text, 'Texto de verdade.');
+      harness.viewModel.dispose();
+    });
+
+    test('último trecho só de pontuação conclui o texto (F5)', () async {
+      final harness = _Harness(
+        text: readingTextFixture(blocks: ['Texto de verdade.', '...']),
+      );
+      await harness.viewModel.start(autoSpeak: true);
+      harness.speech.emitCompleted();
+      await harness.settle();
+      expect(harness.viewModel.mode, SessionMode.finished);
+      expect(harness.viewModel.completedBlocks, 2);
+      harness.viewModel.dispose();
+    });
+
+    test('sair não fica preso em salvamento travado (F8)', () async {
+      final harness = _Harness(
+        saver: _HangingSaver(),
+        exitTimeout: const Duration(milliseconds: 50),
+      );
+      await harness.viewModel.start(autoSpeak: false);
+      await harness.viewModel.exit().timeout(const Duration(seconds: 5));
+      harness.viewModel.dispose();
+    });
+
+    test('dispose para o motor (F8)', () async {
+      final harness = _Harness();
+      await harness.viewModel.start(autoSpeak: true);
+      harness.viewModel.dispose();
+      expect(harness.speech.stops, 1);
     });
 
     test('fim do texto pela voz e reler não apaga o terminado', () async {
@@ -269,7 +359,7 @@ void main() {
     });
 
     test('fim do tempo para a voz e continuar concede 5 min', () async {
-      var now = DateTime(2026, 12, 12, 16);
+      var now = Duration.zero;
       final timer = SessionTimer(
         duration: const Duration(minutes: 5),
         clock: () => now,
@@ -277,7 +367,7 @@ void main() {
       );
       final harness = _Harness(timer: timer);
       await harness.viewModel.start(autoSpeak: true);
-      now = now.add(const Duration(minutes: 6));
+      now += const Duration(minutes: 6);
       timer.checkNow();
       await harness.settle();
       expect(harness.viewModel.mode, SessionMode.timeUp);
@@ -285,6 +375,70 @@ void main() {
       await harness.viewModel.continueFiveMore();
       expect(harness.viewModel.mode, SessionMode.speaking);
       expect(timer.minutesRemaining, 5);
+      harness.viewModel.dispose();
+    });
+
+    Future<({SessionTimer timer, void Function() expire})>
+    expiringTimer() async {
+      var now = Duration.zero;
+      final timer = SessionTimer(
+        duration: const Duration(minutes: 5),
+        clock: () => now,
+        tickInterval: const Duration(days: 1),
+      );
+      return (
+        timer: timer,
+        expire: () {
+          now += const Duration(minutes: 6);
+          timer.checkNow();
+        },
+      );
+    }
+
+    test('continuar mais 5 min com voz pausada não retoma (F3)', () async {
+      final setup = await expiringTimer();
+      final harness = _Harness(timer: setup.timer);
+      await harness.viewModel.start(autoSpeak: true);
+      await harness.viewModel.toggleVoice();
+      expect(harness.viewModel.mode, SessionMode.paused);
+      final spokenBefore = harness.speech.spoken.length;
+      setup.expire();
+      await harness.settle();
+      expect(harness.viewModel.mode, SessionMode.timeUp);
+      await harness.viewModel.continueFiveMore();
+      expect(harness.viewModel.mode, SessionMode.paused);
+      expect(harness.speech.spoken.length, spokenBefore);
+      harness.viewModel.dispose();
+    });
+
+    test('continuar mais 5 min em falha mantém a falha (F3)', () async {
+      final setup = await expiringTimer();
+      final harness = _Harness(timer: setup.timer);
+      await harness.viewModel.start(autoSpeak: true);
+      harness.speech.emitFailed();
+      await harness.settle();
+      expect(harness.viewModel.mode, SessionMode.voiceFailed);
+      final spokenBefore = harness.speech.spoken.length;
+      setup.expire();
+      await harness.settle();
+      await harness.viewModel.continueFiveMore();
+      expect(harness.viewModel.mode, SessionMode.voiceFailed);
+      expect(harness.speech.spoken.length, spokenBefore);
+      harness.viewModel.dispose();
+    });
+
+    test('continuar mais 5 min sem voz segue visual (F3)', () async {
+      final setup = await expiringTimer();
+      final harness = _Harness(
+        timer: setup.timer,
+        preferences: const ReadingPreferences(voiceEnabled: false),
+      );
+      await harness.viewModel.start(autoSpeak: false);
+      setup.expire();
+      await harness.settle();
+      await harness.viewModel.continueFiveMore();
+      expect(harness.viewModel.mode, SessionMode.visual);
+      expect(harness.speech.spoken, isEmpty);
       harness.viewModel.dispose();
     });
 

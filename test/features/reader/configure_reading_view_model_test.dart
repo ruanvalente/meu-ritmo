@@ -38,17 +38,31 @@ void main() {
       expect(await viewModel.start(), isNull);
     });
 
-    test('sem voz: interruptor desligado e inerte, resto funciona', () async {
-      final viewModel = _viewModel(speech: FakeSpeechEngine(available: false));
-      await viewModel.load();
-      expect(viewModel.voiceAvailable, isFalse);
-      expect(viewModel.preferences.voiceEnabled, isFalse);
-      viewModel.setVoiceEnabled(true);
-      expect(viewModel.preferences.voiceEnabled, isFalse);
-      final opening = await viewModel.start();
-      expect(opening, isNotNull);
-      expect(opening!.autoSpeak, isFalse);
-    });
+    test(
+      'sem voz: inerte, mas a escolha da pessoa é preservada (F2)',
+      () async {
+        final store = FakeReadingPreferencesStore(
+          saved: const ReadingPreferences(voiceEnabled: true),
+        );
+        final viewModel = _viewModel(
+          store: store,
+          speech: FakeSpeechEngine(available: false),
+        );
+        await viewModel.load();
+        expect(viewModel.voiceAvailable, isFalse);
+        // Disponibilidade não é escolha: o padrão "voz ligada" não vira
+        // "desligada" só porque este aparelho não tem voz.
+        expect(viewModel.preferences.voiceEnabled, isTrue);
+        viewModel.setVoiceEnabled(false);
+        expect(viewModel.preferences.voiceEnabled, isTrue);
+        viewModel.applySavedPreferences();
+        expect(viewModel.preferences.voiceEnabled, isTrue);
+        final opening = await viewModel.start();
+        expect(opening, isNotNull);
+        expect(opening!.autoSpeak, isFalse);
+        expect(store.saved?.voiceEnabled, isTrue);
+      },
+    );
 
     test('A-/A+ percorrem 16-24 de 2 em 2 e param nos limites', () async {
       final viewModel = _viewModel();

@@ -28,23 +28,53 @@ class WordToken {
 }
 
 final RegExp _wordCharacter = RegExp(r'[\p{L}\p{N}]', unicode: true);
+final RegExp _combiningMark = RegExp(r'\p{M}', unicode: true);
 const String _internalJoiners = "-'’";
 const String _numberSeparators = '.,';
 const String _trailingPunctuation = '.,;:!?…)]»”’\'"';
 
-bool _isWordCharacter(String text, int index) {
-  final codeUnit = text.codeUnitAt(index);
-  if (codeUnit < 128) {
-    return (codeUnit >= 0x30 && codeUnit <= 0x39) ||
-        (codeUnit >= 0x41 && codeUnit <= 0x5A) ||
-        (codeUnit >= 0x61 && codeUnit <= 0x7A);
-  }
-  return _wordCharacter.hasMatch(text[index]);
+/// Um caractere Unicode (code point) e onde ele começa no texto em
+/// unidades UTF-16. Letras fora do BMP ocupam 2 unidades e mesmo
+/// assim são uma palavra só.
+class _Character {
+  const _Character(this.rune, this.start);
+
+  final int rune;
+  final int start;
+
+  int get end => start + (rune > 0xFFFF ? 2 : 1);
+  String get text => String.fromCharCode(rune);
 }
 
-bool _isDigit(String text, int index) {
-  final codeUnit = text.codeUnitAt(index);
-  return codeUnit >= 0x30 && codeUnit <= 0x39;
+List<_Character> _charactersOf(String text) {
+  final characters = <_Character>[];
+  var start = 0;
+  for (final rune in text.runes) {
+    final character = _Character(rune, start);
+    characters.add(character);
+    start = character.end;
+  }
+  return characters;
+}
+
+bool _isWordCharacter(_Character character) {
+  final rune = character.rune;
+  if (rune < 128) {
+    return (rune >= 0x30 && rune <= 0x39) ||
+        (rune >= 0x41 && rune <= 0x5A) ||
+        (rune >= 0x61 && rune <= 0x7A);
+  }
+  return _wordCharacter.hasMatch(character.text);
+}
+
+/// Acento decomposto (ex.: "cafe" + U+0301) pertence à palavra que o
+/// precede; sozinho, não começa palavra.
+bool _isCombiningMark(_Character character) {
+  return character.rune >= 128 && _combiningMark.hasMatch(character.text);
+}
+
+bool _isDigit(_Character character) {
+  return character.rune >= 0x30 && character.rune <= 0x39;
 }
 
 /// Divide [text] em palavras para o destaque e para a posição salva.
@@ -54,38 +84,42 @@ bool _isDigit(String text, int index) {
 /// fim acompanha a palavra destacada. Símbolos e emoji não são
 /// palavra, mas continuam no texto desenhado.
 List<WordToken> tokenizeWords(String text) {
+  final characters = _charactersOf(text);
   final tokens = <WordToken>[];
   var index = 0;
-  while (index < text.length) {
-    if (!_isWordCharacter(text, index)) {
+  while (index < characters.length) {
+    if (!_isWordCharacter(characters[index])) {
       index++;
       continue;
     }
-    final start = index;
+    final start = characters[index].start;
     index++;
-    while (index < text.length) {
-      if (_isWordCharacter(text, index)) {
+    while (index < characters.length) {
+      final character = characters[index];
+      if (_isWordCharacter(character) || _isCombiningMark(character)) {
         index++;
         continue;
       }
-      final joiner = text[index];
       final nextIsWord =
-          index + 1 < text.length && _isWordCharacter(text, index + 1);
-      final internalJoiner = _internalJoiners.contains(joiner) && nextIsWord;
+          index + 1 < characters.length &&
+          _isWordCharacter(characters[index + 1]);
+      final internalJoiner =
+          _internalJoiners.contains(character.text) && nextIsWord;
       final numberSeparator =
-          _numberSeparators.contains(joiner) &&
-          _isDigit(text, index - 1) &&
-          index + 1 < text.length &&
-          _isDigit(text, index + 1);
+          _numberSeparators.contains(character.text) &&
+          _isDigit(characters[index - 1]) &&
+          index + 1 < characters.length &&
+          _isDigit(characters[index + 1]);
       if (!internalJoiner && !numberSeparator) break;
       index++;
     }
-    var end = index;
-    while (end < text.length && _trailingPunctuation.contains(text[end])) {
-      end++;
+    var end = characters[index - 1].end;
+    while (index < characters.length &&
+        _trailingPunctuation.contains(characters[index].text)) {
+      end = characters[index].end;
+      index++;
     }
     tokens.add(WordToken(start: start, end: end, index: tokens.length));
-    index = end;
   }
   return tokens;
 }

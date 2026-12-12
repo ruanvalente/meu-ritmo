@@ -76,6 +76,14 @@ int? _lastSpace(String text, int start, int end) {
 /// Adaptador do `flutter_tts` (aprovado no gate G-MR05-02) atrás do
 /// contrato [SpeechEngine]. Pausar é parar e retomar da palavra —
 /// o `pause()` do plugin não é usado.
+///
+/// Falar e parar são serializados numa fila e cada pedido carrega
+/// uma época: parar durante o setup assíncrono de uma fala invalida
+/// a época dela, e a fala aborta antes de chegar ao motor. O
+/// cancelamento do motor não traz identificação da fala, então os
+/// cancelamentos esperados (dos nossos próprios `stop()`) são
+/// contados: um cancelamento tardio da fala anterior não derruba a
+/// fala nova que já começou.
 class FlutterTtsSpeechEngine implements SpeechEngine {
   FlutterTtsSpeechEngine({FlutterTts? tts}) : _tts = tts ?? FlutterTts() {
     _tts.setProgressHandler(_onProgress);
@@ -96,12 +104,24 @@ class FlutterTtsSpeechEngine implements SpeechEngine {
   int _partIndex = 0;
   double _rate = 1.0;
   bool _speaking = false;
+  int _epoch = 0;
+  int _activeUtterances = 0;
+  int _expectedCancels = 0;
+  Future<void> _queue = Future<void>.value();
 
   @override
   Stream<SpeechEvent> get events => _events.stream;
 
+  Future<T> _enqueue<T>(Future<T> Function() operation) {
+    final result = _queue.then((_) => operation());
+    _queue = result.then((_) {}, onError: (Object _) {});
+    return result;
+  }
+
   @override
-  Future<bool> probe() async {
+  Future<bool> probe() => _enqueue(_probe);
+
+  Future<bool> _probe() async {
     try {
       final voices = await _tts.getVoices.timeout(const Duration(seconds: 5));
       _voice = selectLocalPtBrVoice(voices);
@@ -119,15 +139,41 @@ class FlutterTtsSpeechEngine implements SpeechEngine {
     required int baseOffset,
     required double rate,
     required int generation,
+  }) {
+    final epoch = ++_epoch;
+    return _enqueue(
+      () => _speak(
+        epoch: epoch,
+        text: text,
+        baseOffset: baseOffset,
+        rate: rate,
+        generation: generation,
+      ),
+    );
+  }
+
+  Future<bool> _speak({
+    required int epoch,
+    required String text,
+    required int baseOffset,
+    required double rate,
+    required int generation,
   }) async {
-    if (_available != true && !await probe()) return false;
+    if (epoch != _epoch) return false;
+    if (_available != true && !await _probe()) return false;
+    if (epoch != _epoch) return false;
+    if (_activeUtterances > 0) {
+      await _stopMotor();
+      if (epoch != _epoch) return false;
+    }
     _generation = generation;
     _baseOffset = baseOffset;
     _rate = rate;
     final maxLength = await _maxInputLength();
+    if (epoch != _epoch) return false;
     _parts = splitUtterance(text, maxLength);
     _partIndex = 0;
-    return _speakPart();
+    return _speakPart(epoch);
   }
 
   Future<int> _maxInputLength() async {
@@ -138,8 +184,9 @@ class FlutterTtsSpeechEngine implements SpeechEngine {
     }
   }
 
-  Future<bool> _speakPart() async {
+  Future<bool> _speakPart(int epoch) async {
     final part = _parts[_partIndex];
+    var sentToMotor = false;
     try {
       final voice = _voice!;
       await _tts.setVoice({
@@ -147,24 +194,44 @@ class FlutterTtsSpeechEngine implements SpeechEngine {
         'locale': voice['locale']!,
         if (voice['identifier'] != null) 'identifier': voice['identifier']!,
       });
+      if (epoch != _epoch) return false;
       await _tts.setSpeechRate(pluginSpeechRate(_rate));
+      if (epoch != _epoch) return false;
       _speaking = true;
+      _activeUtterances++;
+      sentToMotor = true;
       final result = await _tts.speak(part.text, focus: true);
+      if (epoch != _epoch) {
+        // Pararam enquanto o motor aceitava a fala: para de novo
+        // para a fala não continuar depois do stop().
+        await _stopMotor();
+        return false;
+      }
       if (result != 1) {
         _speaking = false;
+        _activeUtterances--;
         return false;
       }
       return true;
     } on Exception {
-      _speaking = false;
+      if (sentToMotor && _activeUtterances > 0) _activeUtterances--;
+      if (epoch == _epoch) _speaking = false;
       return false;
     }
   }
 
   @override
-  Future<void> stop() async {
+  Future<void> stop() {
+    _epoch++;
     _speaking = false;
     _generation = -1;
+    return _enqueue(_stopMotor);
+  }
+
+  Future<void> _stopMotor() async {
+    if (_activeUtterances > 0) {
+      _expectedCancels += _activeUtterances;
+    }
     try {
       await _tts.stop();
     } on Exception {
@@ -174,18 +241,23 @@ class FlutterTtsSpeechEngine implements SpeechEngine {
 
   void _onProgress(String text, int start, int end, String word) {
     if (!_speaking || _generation < 0) return;
+    if (text != _parts[_partIndex].text) return;
     final offset = _baseOffset + _parts[_partIndex].offset;
     _events.add(SpeechWordBoundary(_generation, offset + start, offset + end));
   }
 
   void _onPartCompleted() {
+    if (_activeUtterances > 0) _activeUtterances--;
     if (!_speaking || _generation < 0) return;
     if (_partIndex + 1 < _parts.length) {
       _partIndex++;
+      final epoch = _epoch;
+      final generation = _generation;
       unawaited(
-        _speakPart().then((started) {
-          if (!started && _generation >= 0) {
-            _events.add(SpeechFailed(_generation));
+        _enqueue(() => _speakPart(epoch)).then((started) {
+          if (!started && epoch == _epoch && generation == _generation) {
+            _speaking = false;
+            _events.add(SpeechFailed(generation));
           }
         }),
       );
@@ -196,6 +268,7 @@ class FlutterTtsSpeechEngine implements SpeechEngine {
   }
 
   void _onError(dynamic message) {
+    if (_activeUtterances > 0) _activeUtterances--;
     if (!_speaking || _generation < 0) return;
     _speaking = false;
     _available = null;
@@ -203,7 +276,15 @@ class FlutterTtsSpeechEngine implements SpeechEngine {
   }
 
   void _onCancel() {
-    // Cancelamento é o nosso próprio stop(); quem pediu já sabe.
+    if (_activeUtterances > 0) _activeUtterances--;
+    if (_expectedCancels > 0) {
+      // Cancelamento do nosso próprio stop(), possivelmente tardio:
+      // não derruba a fala nova que já começou.
+      _expectedCancels--;
+      return;
+    }
+    if (!_speaking || _generation < 0) return;
     _speaking = false;
+    _events.add(SpeechFailed(_generation));
   }
 }

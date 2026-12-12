@@ -102,21 +102,32 @@ class _SessionScreenState extends State<SessionScreen>
         children: [
           _topBar(context),
           const SizedBox(height: 16),
-          ReaderProgressBar(
-            fraction: viewModel.timer.fraction,
-            height: AppRadius.timeBarHeight,
-          ),
-          const SizedBox(height: 8),
-          Semantics(
-            label: '${viewModel.timer.minutesRemaining} minutos restantes',
-            child: ExcludeSemantics(
-              child: Text(
-                '${viewModel.timer.minutesRemaining} min restantes',
-                style: AppTextStyles.interfaceBody.copyWith(
-                  color: palette.text,
-                  fontWeight: AppTypography.emphasisWeight,
+          // Ouvinte estreito do timer: a barra só redesenha quando o
+          // minuto exibido muda, nunca a cada palavra destacada.
+          ListenableBuilder(
+            listenable: viewModel.timer,
+            builder: (context, _) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ReaderProgressBar(
+                  fraction: viewModel.timer.fraction,
+                  height: AppRadius.timeBarHeight,
                 ),
-              ),
+                const SizedBox(height: 8),
+                Semantics(
+                  label:
+                      '${viewModel.timer.minutesRemaining} minutos restantes',
+                  child: ExcludeSemantics(
+                    child: Text(
+                      '${viewModel.timer.minutesRemaining} min restantes',
+                      style: AppTextStyles.interfaceBody.copyWith(
+                        color: palette.text,
+                        fontWeight: AppTypography.emphasisWeight,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16),
@@ -181,12 +192,15 @@ class _SessionScreenState extends State<SessionScreen>
       ),
       child: Text('Sair', style: interfaceStyle(palette, muted: true)),
     );
-    final minutes = ExcludeSemantics(
-      child: Text(
-        '${viewModel.timer.minutesRemaining} min',
-        style: AppTextStyles.interfaceBody.copyWith(
-          color: palette.text,
-          fontWeight: AppTypography.emphasisWeight,
+    final minutes = ListenableBuilder(
+      listenable: viewModel.timer,
+      builder: (context, _) => ExcludeSemantics(
+        child: Text(
+          '${viewModel.timer.minutesRemaining} min',
+          style: AppTextStyles.interfaceBody.copyWith(
+            color: palette.text,
+            fontWeight: AppTypography.emphasisWeight,
+          ),
         ),
       ),
     );
@@ -276,10 +290,19 @@ class _SessionScreenState extends State<SessionScreen>
   }
 
   Widget _currentText(BuildContext context) {
+    // Ouvinte estreito do destaque: trocar de palavra redesenha só
+    // este trecho, sem rebuild da tela toda.
+    return ValueListenableBuilder<int?>(
+      valueListenable: viewModel.highlightedTokenListenable,
+      builder: (context, highlighted, _) =>
+          _currentTextWithHighlight(context, highlighted),
+    );
+  }
+
+  Widget _currentTextWithHighlight(BuildContext context, int? highlighted) {
     final palette = AppPalette.of(context);
     final style = readingTextStyle(palette, viewModel.preferences);
     final content = viewModel.currentBlock.content;
-    final highlighted = viewModel.highlightedToken;
     if (highlighted == null) {
       return Text(content, style: style);
     }

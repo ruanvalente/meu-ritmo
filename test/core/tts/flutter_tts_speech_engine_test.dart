@@ -1,8 +1,68 @@
+import 'dart:async';
+
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:meu_ritmo/src/core/tts/flutter_tts_speech_engine.dart';
+import 'package:meu_ritmo/src/core/tts/speech_engine.dart';
+
+class _FakeFlutterTts extends FlutterTts {
+  void Function()? cancelCallback;
+  void Function()? completionCallback;
+  Completer<dynamic>? setVoiceGate;
+  final List<String> spoken = [];
+  int stops = 0;
+
+  @override
+  void setCancelHandler(void Function() callback) => cancelCallback = callback;
+
+  @override
+  void setCompletionHandler(void Function() callback) =>
+      completionCallback = callback;
+
+  @override
+  void setProgressHandler(void Function(String, int, int, String) callback) {}
+
+  @override
+  void setErrorHandler(void Function(dynamic) handler) {}
+
+  @override
+  Future<dynamic> get getVoices async => [
+    {'name': 'voz', 'locale': 'pt-BR', 'network_required': '0'},
+  ];
+
+  @override
+  Future<int?> get getMaxSpeechInputLength async => 0;
+
+  @override
+  Future<dynamic> setVoice(Map<String, String> voice) async {
+    final gate = setVoiceGate;
+    if (gate != null) {
+      setVoiceGate = null;
+      await gate.future;
+    }
+    return 1;
+  }
+
+  @override
+  Future<dynamic> setSpeechRate(double rate) async => 1;
+
+  @override
+  Future<dynamic> speak(String text, {bool focus = false}) async {
+    spoken.add(text);
+    return 1;
+  }
+
+  @override
+  Future<dynamic> stop() async {
+    stops++;
+    return 1;
+  }
+}
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('pluginSpeechRate', () {
     test('mapeia as 4 velocidades do produto', () {
       expect(pluginSpeechRate(0.75), 0.375);
@@ -102,6 +162,65 @@ void main() {
         expect(part.text.length, lessThanOrEqualTo(40));
       }
       expect(parts.map((part) => part.text).join(' '), text);
+    });
+  });
+
+  group('FlutterTtsSpeechEngine cancelamento (F1)', () {
+    test('pausa durante o setup impede a fala de começar', () async {
+      final tts = _FakeFlutterTts();
+      final engine = FlutterTtsSpeechEngine(tts: tts);
+      expect(await engine.probe(), isTrue);
+
+      final gate = Completer<dynamic>();
+      tts.setVoiceGate = gate;
+      final speaking = engine.speak(
+        text: 'Um trecho.',
+        baseOffset: 0,
+        rate: 1,
+        generation: 1,
+      );
+      await Future<void>.delayed(Duration.zero);
+      final stopping = engine.stop();
+      gate.complete(1);
+
+      expect(await speaking, isFalse);
+      await stopping;
+      expect(tts.spoken, isEmpty);
+    });
+
+    test('cancelamento tardio não mata a fala nova', () async {
+      final tts = _FakeFlutterTts();
+      final engine = FlutterTtsSpeechEngine(tts: tts);
+      final events = <SpeechEvent>[];
+      final subscription = engine.events.listen(events.add);
+      expect(await engine.probe(), isTrue);
+
+      expect(
+        await engine.speak(
+          text: 'Primeiro.',
+          baseOffset: 0,
+          rate: 1,
+          generation: 1,
+        ),
+        isTrue,
+      );
+      await engine.stop();
+      expect(
+        await engine.speak(
+          text: 'Segundo.',
+          baseOffset: 0,
+          rate: 1,
+          generation: 2,
+        ),
+        isTrue,
+      );
+      // O onCancel da primeira fala só chega agora, com a segunda tocando.
+      tts.cancelCallback!();
+      tts.completionCallback!();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(events.whereType<SpeechCompleted>().single.generation, 2);
+      await subscription.cancel();
     });
   });
 }

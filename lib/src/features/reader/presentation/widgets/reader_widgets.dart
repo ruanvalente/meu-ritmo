@@ -350,20 +350,26 @@ class ReaderSwitchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return Row(
-      children: [
-        Expanded(child: Text(label, style: interfaceStyle(palette))),
-        const SizedBox(width: 12),
-        Switch(
-          value: value,
-          onChanged: onChanged,
-          activeTrackColor: palette.primary,
-          activeThumbColor: dark ? AppColorsDark.bg : AppColors.surface,
-          inactiveTrackColor: palette.surface2,
-          inactiveThumbColor: dark ? AppColorsDark.surface : AppColors.surface,
-          trackOutlineColor: WidgetStatePropertyAll(palette.textMuted),
-        ),
-      ],
+    // Rótulo e interruptor num nó só: o leitor de tela diz o nome,
+    // o estado ligado/desligado e se está desativado.
+    return MergeSemantics(
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: interfaceStyle(palette))),
+          const SizedBox(width: 12),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            activeTrackColor: palette.primary,
+            activeThumbColor: dark ? AppColorsDark.bg : AppColors.surface,
+            inactiveTrackColor: palette.surface2,
+            inactiveThumbColor: dark
+                ? AppColorsDark.surface
+                : AppColors.surface,
+            trackOutlineColor: WidgetStatePropertyAll(palette.textMuted),
+          ),
+        ],
+      ),
     );
   }
 }

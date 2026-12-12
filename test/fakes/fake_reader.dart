@@ -85,6 +85,10 @@ class FakeSpeechEngine implements SpeechEngine {
   bool startResult;
   int probes = 0;
   int stops = 0;
+
+  /// Quando posto, a próxima fala só "começa" quando o teste liberar:
+  /// reproduz a pausa durante o setup assíncrono do motor.
+  Completer<bool>? speakGate;
   final List<({String text, int baseOffset, double rate, int generation})>
   spoken = [];
 
@@ -115,6 +119,11 @@ class FakeSpeechEngine implements SpeechEngine {
       rate: rate,
       generation: generation,
     ));
+    final gate = speakGate;
+    if (gate != null) {
+      speakGate = null;
+      return gate.future;
+    }
     return startResult;
   }
 

@@ -68,10 +68,10 @@ class ConfigureReadingViewModel extends ChangeNotifier {
       }
       _text = text;
       _savedPreferences = saved;
+      // Disponibilidade não é escolha: sem voz neste aparelho, a
+      // preferência da pessoa continua como está (a tela mostra o
+      // interruptor desligado e inerte, mas nada é sobrescrito).
       _voiceAvailable = voiceAvailable;
-      if (!voiceAvailable) {
-        _preferences = _preferences.copyWith(voiceEnabled: false);
-      }
       _status = ConfigureStatus.ready;
     } on Exception {
       _status = ConfigureStatus.unavailable;
@@ -144,9 +144,7 @@ class ConfigureReadingViewModel extends ChangeNotifier {
   void applySavedPreferences() {
     final saved = _savedPreferences;
     if (saved == null) return;
-    _preferences = _voiceAvailable
-        ? saved
-        : saved.copyWith(voiceEnabled: false);
+    _preferences = saved;
     _notify();
   }
 
