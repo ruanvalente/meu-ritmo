@@ -229,8 +229,11 @@ class FlutterTtsSpeechEngine implements SpeechEngine {
   }
 
   Future<void> _stopMotor() async {
-    if (_activeUtterances > 0) {
-      _expectedCancels += _activeUtterances;
+    // Teto, não soma: parar de novo a mesma utterance ainda não
+    // reportada não cria outro cancelamento esperado. Sem o teto,
+    // o resíduo engoliria o próximo cancelamento genuíno.
+    if (_expectedCancels < _activeUtterances) {
+      _expectedCancels = _activeUtterances;
     }
     try {
       await _tts.stop();

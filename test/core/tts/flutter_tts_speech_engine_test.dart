@@ -10,6 +10,7 @@ class _FakeFlutterTts extends FlutterTts {
   void Function()? cancelCallback;
   void Function()? completionCallback;
   Completer<dynamic>? setVoiceGate;
+  Completer<dynamic>? speakGate;
   final List<String> spoken = [];
   int stops = 0;
 
@@ -50,6 +51,11 @@ class _FakeFlutterTts extends FlutterTts {
   @override
   Future<dynamic> speak(String text, {bool focus = false}) async {
     spoken.add(text);
+    final gate = speakGate;
+    if (gate != null) {
+      speakGate = null;
+      await gate.future;
+    }
     return 1;
   }
 
@@ -222,5 +228,102 @@ void main() {
       expect(events.whereType<SpeechCompleted>().single.generation, 2);
       await subscription.cancel();
     });
+
+    test(
+      'cancelamento genuíno após stop, fala nova e cancel tardio vira falha',
+      () async {
+        final tts = _FakeFlutterTts();
+        final engine = FlutterTtsSpeechEngine(tts: tts);
+        final events = <SpeechEvent>[];
+        final subscription = engine.events.listen(events.add);
+        expect(await engine.probe(), isTrue);
+
+        expect(
+          await engine.speak(
+            text: 'Primeiro.',
+            baseOffset: 0,
+            rate: 1,
+            generation: 1,
+          ),
+          isTrue,
+        );
+        await engine.stop();
+        expect(
+          await engine.speak(
+            text: 'Segundo.',
+            baseOffset: 0,
+            rate: 1,
+            generation: 2,
+          ),
+          isTrue,
+        );
+        // O onCancel da primeira fala só chega agora, com a segunda tocando.
+        tts.cancelCallback!();
+        tts.completionCallback!();
+        await Future<void>.delayed(Duration.zero);
+        expect(events.whereType<SpeechCompleted>().single.generation, 2);
+
+        expect(
+          await engine.speak(
+            text: 'Terceiro.',
+            baseOffset: 0,
+            rate: 1,
+            generation: 3,
+          ),
+          isTrue,
+        );
+        // Cancelamento externo da fala corrente: não é resíduo do stop().
+        tts.cancelCallback!();
+        await Future<void>.delayed(Duration.zero);
+
+        expect(events.whereType<SpeechFailed>().single.generation, 3);
+        await subscription.cancel();
+      },
+    );
+
+    test(
+      'cancelamento genuíno após pausa durante a aceitação vira falha',
+      () async {
+        final tts = _FakeFlutterTts();
+        final engine = FlutterTtsSpeechEngine(tts: tts);
+        final events = <SpeechEvent>[];
+        final subscription = engine.events.listen(events.add);
+        expect(await engine.probe(), isTrue);
+
+        final gate = Completer<dynamic>();
+        tts.speakGate = gate;
+        final speaking = engine.speak(
+          text: 'Primeiro.',
+          baseOffset: 0,
+          rate: 1,
+          generation: 1,
+        );
+        await Future<void>.delayed(Duration.zero);
+        final stopping = engine.stop();
+        gate.complete(1);
+
+        expect(await speaking, isFalse);
+        await stopping;
+        // O onCancel da fala pausada só chega agora.
+        tts.cancelCallback!();
+        await Future<void>.delayed(Duration.zero);
+        expect(events.whereType<SpeechFailed>(), isEmpty);
+
+        expect(
+          await engine.speak(
+            text: 'Segundo.',
+            baseOffset: 0,
+            rate: 1,
+            generation: 2,
+          ),
+          isTrue,
+        );
+        tts.cancelCallback!();
+        await Future<void>.delayed(Duration.zero);
+
+        expect(events.whereType<SpeechFailed>().single.generation, 2);
+        await subscription.cancel();
+      },
+    );
   });
 }
