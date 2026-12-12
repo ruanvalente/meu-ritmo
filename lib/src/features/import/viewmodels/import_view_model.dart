@@ -22,6 +22,10 @@ class ImportViewModel extends ChangeNotifier {
   bool _disposed = false;
 
   static final _heading = RegExp(r'^#{1,6}[^\S\n]+([^\n]+)(?:\n|$)');
+  static final _headingLine = RegExp(
+    r'^#{1,6}[^\S\n]+[^\n]*(?:\n|$)',
+    multiLine: true,
+  );
 
   bool get busy => readingFile || loadingReadyTexts || saving;
 
@@ -124,9 +128,9 @@ class ImportViewModel extends ChangeNotifier {
           proposedTitle != null && proposedTitle.length <= maxImportTitleLength
           ? proposedTitle
           : title,
-      body: heading == null
-          ? normalized
-          : normalized.substring(heading.end).trim(),
+      body: (heading == null ? normalized : normalized.substring(heading.end))
+          .replaceAll(_headingLine, '')
+          .trim(),
     );
   }
 

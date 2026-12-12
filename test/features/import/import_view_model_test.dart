@@ -26,6 +26,36 @@ void main() {
     expect(store.savedDraft?.origin, TextOrigin.pasted);
   });
 
+  test('títulos Markdown subsequentes não viram bloco nem contam', () {
+    final model = ImportViewModel(FakeImportRepository(), FakeImportFiles());
+    addTearDown(model.dispose);
+
+    model.setPastedText(
+      '# Title\n\nFirst paragraph.\n\n## Section\n\nSecond paragraph.',
+    );
+
+    expect(model.draft?.title, 'Title');
+    expect(model.draft?.body, isNot(contains('Section')));
+    expect(model.draft?.wordCount, 4);
+    expect(model.draft?.toBlocks(), ['First paragraph.', 'Second paragraph.']);
+  });
+
+  test('remove vários títulos, mas preserva hashtag sem espaço', () {
+    final model = ImportViewModel(FakeImportRepository(), FakeImportFiles());
+    addTearDown(model.dispose);
+
+    model.setPastedText(
+      'Começo aqui.\n## Meio\n#hashtag fica.\n### Fim\nÚltima linha.',
+    );
+
+    expect(model.draft?.wordCount, 6);
+    expect(model.draft?.toBlocks(), [
+      'Começo aqui.',
+      '#hashtag fica.',
+      'Última linha.',
+    ]);
+  });
+
   test(
     'PDF cancelado conserva a prévia e OCR sem texto oferece erro',
     () async {
