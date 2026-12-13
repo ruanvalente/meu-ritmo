@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/palette.dart';
@@ -38,6 +39,7 @@ class _SessionScreenState extends State<SessionScreen>
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _currentBlockKey = GlobalKey();
   int _lastBlockIndex = 0;
+  int _manualMoveEpoch = 0;
 
   SessionViewModel get viewModel => widget.viewModel;
 
@@ -103,6 +105,24 @@ class _SessionScreenState extends State<SessionScreen>
       case AppLifecycleState.detached:
         break;
     }
+  }
+
+  /// Avanço manual anuncia a nova posição uma vez ao leitor de tela;
+  /// a troca automática pela voz não anuncia (UX-MR06-04). Toques
+  /// seguidos anunciam só a posição final.
+  Future<void> _moveManually(Future<void> Function() move) async {
+    final epoch = ++_manualMoveEpoch;
+    final before = viewModel.blockIndex;
+    await move();
+    if (!mounted || epoch != _manualMoveEpoch) return;
+    if (viewModel.blockIndex == before) return;
+    unawaited(
+      SemanticsService.sendAnnouncement(
+        View.of(context),
+        sessionPositionPhrase(viewModel.blockIndex, viewModel.text.totalBlocks),
+        Directionality.of(context),
+      ),
+    );
   }
 
   Future<void> _exit() async {
@@ -390,7 +410,8 @@ class _SessionScreenState extends State<SessionScreen>
           glyph: '◀',
           semanticLabel: 'Parágrafo anterior',
           enabled: !viewModel.isFirstBlock,
-          onPressed: () => unawaited(viewModel.previousBlockAction()),
+          onPressed: () =>
+              unawaited(_moveManually(viewModel.previousBlockAction)),
         ),
         const SizedBox(width: AppSpacing.cardPadding),
         _voiceButton(context),
@@ -399,7 +420,7 @@ class _SessionScreenState extends State<SessionScreen>
           glyph: '▶',
           semanticLabel: 'Próximo parágrafo',
           enabled: !viewModel.isLastBlock,
-          onPressed: () => unawaited(viewModel.nextBlockAction()),
+          onPressed: () => unawaited(_moveManually(viewModel.nextBlockAction)),
         ),
       ],
     );

@@ -110,6 +110,51 @@ void main() {
       expect(opening?.preferencesSaveFailed, isFalse);
     });
 
+    test('alternar o foco sem começar não grava preferência', () async {
+      final store = FakeReadingPreferencesStore(
+        saved: const ReadingPreferences(focusMode: true),
+      );
+      final viewModel = _viewModel(store: store);
+      await viewModel.load();
+      viewModel.setFocusMode(true);
+      viewModel.setFocusMode(false);
+      expect(store.saves, 0);
+      expect(store.saved!.focusMode, isTrue);
+    });
+
+    test(
+      'começar com foco ligado grava ligado; desligar grava desligado',
+      () async {
+        final store = FakeReadingPreferencesStore();
+        final viewModel = _viewModel(store: store);
+        await viewModel.load();
+        viewModel.setFocusMode(true);
+        final opening = await viewModel.start();
+        expect(opening!.preferences.focusMode, isTrue);
+        expect(store.saved!.focusMode, isTrue);
+
+        final reopened = _viewModel(store: store);
+        await reopened.load();
+        reopened.applySavedPreferences();
+        expect(reopened.preferences.focusMode, isTrue);
+        reopened.setFocusMode(false);
+        final secondOpening = await reopened.start();
+        expect(secondOpening!.preferences.focusMode, isFalse);
+        expect(store.saved!.focusMode, isFalse);
+      },
+    );
+
+    test('falha ao salvar mantém o foco ligado na abertura', () async {
+      final viewModel = _viewModel(
+        store: FakeReadingPreferencesStore(failSave: true),
+      );
+      await viewModel.load();
+      viewModel.setFocusMode(true);
+      final opening = await viewModel.start();
+      expect(opening!.preferences.focusMode, isTrue);
+      expect(opening.preferencesSaveFailed, isTrue);
+    });
+
     test('falha ao salvar ajustes não bloqueia começar', () async {
       final viewModel = _viewModel(
         store: FakeReadingPreferencesStore(failSave: true),
