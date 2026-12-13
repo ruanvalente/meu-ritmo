@@ -6,6 +6,10 @@ import '../features/import/viewmodels/import_view_model.dart';
 import '../features/library/domain/library_text.dart';
 import '../features/library/presentation/screens/library_screen.dart';
 import '../features/library/viewmodels/library_view_model.dart';
+import '../features/reader/presentation/configure_reading_screen.dart';
+import '../features/reader/presentation/session_screen.dart';
+import '../features/reader/viewmodels/configure_reading_view_model.dart';
+import '../features/reader/viewmodels/session_view_model.dart';
 import 'greeting_name_view_model.dart';
 import 'onboarding_screen.dart';
 import 'onboarding_view_model.dart';
@@ -18,6 +22,8 @@ class MeuRitmoApp extends StatefulWidget {
     required this.greetingNameViewModel,
     required this.libraryViewModel,
     required this.createImportViewModel,
+    required this.createConfigureViewModel,
+    required this.createSessionViewModel,
     super.key,
   });
 
@@ -25,6 +31,10 @@ class MeuRitmoApp extends StatefulWidget {
   final GreetingNameViewModel greetingNameViewModel;
   final LibraryViewModel libraryViewModel;
   final ImportViewModel Function() createImportViewModel;
+  final ConfigureReadingViewModel Function(String textId)
+  createConfigureViewModel;
+  final SessionViewModel Function(SessionOpening opening)
+  createSessionViewModel;
 
   @override
   State<MeuRitmoApp> createState() => _MeuRitmoAppState();
@@ -88,8 +98,28 @@ class _MeuRitmoAppState extends State<MeuRitmoApp> {
     Navigator.of(context).push<void>(
       _route(
         title,
-        PendingScreen(title: title, mr: 'MR-05', detail: text.title),
+        ConfigureReadingScreen(
+          viewModel: widget.createConfigureViewModel(text.id),
+          onStart: (opening) => _openSession(context, opening),
+        ),
         arguments: text.id,
+      ),
+    );
+  }
+
+  void _openSession(BuildContext context, SessionOpening opening) {
+    Navigator.of(context).pushReplacement<void, void>(
+      _route(
+        'Sessão',
+        SessionScreen(
+          viewModel: widget.createSessionViewModel(opening),
+          autoSpeak: opening.autoSpeak,
+          onExit: () {
+            Navigator.of(context).pop();
+            widget.libraryViewModel.load();
+          },
+        ),
+        arguments: opening.text.id,
       ),
     );
   }

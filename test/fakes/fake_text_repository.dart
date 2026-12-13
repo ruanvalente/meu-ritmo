@@ -12,6 +12,8 @@ class FakeTextRepository implements TextRepository {
   int calls = 0;
 
   int savedPositions = 0;
+  int saveFailuresRemaining = 0;
+  final List<({String textId, int block, int word, int completed})> saves = [];
 
   @override
   Future<void> saveReadingPosition({
@@ -21,6 +23,16 @@ class FakeTextRepository implements TextRepository {
     required int completedBlocks,
   }) async {
     savedPositions++;
+    if (saveFailuresRemaining > 0) {
+      saveFailuresRemaining--;
+      throw Exception('falha simulada ao salvar posição');
+    }
+    saves.add((
+      textId: textId,
+      block: blockPosition,
+      word: wordPosition,
+      completed: completedBlocks,
+    ));
   }
 
   @override
