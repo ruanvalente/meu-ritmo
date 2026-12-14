@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meu_ritmo/src/app/app.dart';
 import 'package:meu_ritmo/src/app/greeting_name_view_model.dart';
 import 'package:meu_ritmo/src/app/onboarding_view_model.dart';
+import 'package:meu_ritmo/src/features/focus/domain/session_timer.dart';
 import 'package:meu_ritmo/src/features/import/viewmodels/import_view_model.dart';
 import 'package:meu_ritmo/src/features/library/viewmodels/library_view_model.dart';
 import 'package:meu_ritmo/src/features/reader/viewmodels/configure_reading_view_model.dart';
@@ -13,10 +14,15 @@ import '../fakes/fake_first_run_store.dart';
 import '../fakes/fake_greeting_name_store.dart';
 import '../fakes/fake_import.dart';
 import '../fakes/fake_reader.dart';
+import '../fakes/fake_session_repository.dart';
 import '../fakes/fake_text_repository.dart';
 import '../fakes/library_fixtures.dart';
 
-MeuRitmoApp _buildApp() {
+MeuRitmoApp _buildApp({
+  List<SessionTimer>? sessionTimers,
+  Duration Function()? sessionClock,
+  FakeSessionRepository? sessions,
+}) {
   final repository = FakeTextRepository(
     snapshot: librarySnapshot(readyTexts: readyFixtures(2)),
   );
@@ -33,11 +39,21 @@ MeuRitmoApp _buildApp() {
       preferencesStore: FakeReadingPreferencesStore(),
       speechEngine: speech,
     ),
-    createSessionViewModel: (opening) => SessionViewModel(
-      opening: opening,
-      positionSaver: repository,
-      speechEngine: speech,
-    ),
+    createSessionViewModel: (opening) {
+      final timer = SessionTimer(
+        duration: Duration(minutes: opening.preferences.durationMinutes),
+        clock: sessionClock,
+        tickInterval: const Duration(days: 1),
+      );
+      sessionTimers?.add(timer);
+      return SessionViewModel(
+        opening: opening,
+        positionSaver: repository,
+        sessionRepository: sessions ?? FakeSessionRepository(),
+        speechEngine: speech,
+        timer: timer,
+      );
+    },
   );
 }
 
@@ -172,5 +188,110 @@ void main() {
 
     expect(find.text('Olá.'), findsOneWidget);
     expect(placeholder, findsNothing);
+  });
+  testWidgets('fim do tempo → Pausa → Voltar a ler → Pausa → Home, '
+      'sem empilhar telas (MR-07)', (tester) async {
+    var now = Duration.zero;
+    final timers = <SessionTimer>[];
+    final sessions = FakeSessionRepository();
+    await tester.pumpWidget(
+      _buildApp(
+        sessionTimers: timers,
+        sessionClock: () => now,
+        sessions: sessions,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Pronto 0'),
+      100,
+      scrollable: find
+          .byWidgetPredicate(
+            (widget) =>
+                widget is Scrollable &&
+                widget.axisDirection == AxisDirection.down,
+          )
+          .last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pronto 0'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Começar a ler'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trecho 1 de 3'), findsOneWidget);
+    expect(find.text('10 min restantes'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Próximo parágrafo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trecho 2 de 3'), findsOneWidget);
+
+    now += const Duration(minutes: 10);
+    timers.last.checkNow();
+    await tester.pumpAndSettle();
+    expect(find.text('0 min restantes'), findsOneWidget);
+    expect(find.text('Continuar mais 5 min'), findsOneWidget);
+
+    await tester.tap(find.text('Terminar sessão'));
+    await tester.pumpAndSettle();
+    expect(find.text('Respire. Você já leu bastante.'), findsOneWidget);
+    expect(find.text('Você leu 1 trecho nesta sessão'), findsOneWidget);
+    expect(find.text('No texto: 1 de 3 trecho lido · 33%'), findsOneWidget);
+    expect(find.text('Trecho 2 de 3'), findsNothing);
+    expect(sessions.records.single.outcome?.name, 'time');
+    expect(sessions.records.single.readSeconds, 600);
+
+    await tester.tap(find.text('Voltar a ler'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trecho 2 de 3'), findsOneWidget);
+    expect(find.text('10 min restantes'), findsOneWidget);
+    expect(find.text('Respire. Você já leu bastante.'), findsNothing);
+    expect(sessions.records, hasLength(2));
+
+    now += const Duration(minutes: 10);
+    timers.last.checkNow();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terminar sessão'));
+    await tester.pumpAndSettle();
+    expect(find.text('Respire. Você já leu bastante.'), findsOneWidget);
+    expect(find.textContaining('nesta sessão'), findsNothing);
+
+    await tester.tap(find.text('Terminar por hoje'));
+    await tester.pumpAndSettle();
+    expect(find.text('Olá.'), findsOneWidget);
+    expect(find.text('Respire. Você já leu bastante.'), findsNothing);
+    expect(find.text('Trecho 2 de 3'), findsNothing);
+    expect(sessions.records, hasLength(2));
+    expect(
+      sessions.records.every((record) => record.outcome?.name == 'time'),
+      isTrue,
+    );
+  });
+
+  testWidgets('Pausar sessão no meio volta direto à Home, sem Pausa '
+      '(MR-07)', (tester) async {
+    final sessions = FakeSessionRepository();
+    await tester.pumpWidget(_buildApp(sessions: sessions));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Pronto 0'),
+      100,
+      scrollable: find
+          .byWidgetPredicate(
+            (widget) =>
+                widget is Scrollable &&
+                widget.axisDirection == AxisDirection.down,
+          )
+          .last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pronto 0'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Começar a ler'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pausar sessão'));
+    await tester.pumpAndSettle();
+    expect(find.text('Olá.'), findsOneWidget);
+    expect(find.text('Respire. Você já leu bastante.'), findsNothing);
+    expect(sessions.records.single.outcome?.name, 'interrupted');
   });
 }

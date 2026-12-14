@@ -13,6 +13,7 @@ import 'fakes/fake_first_run_store.dart';
 import 'fakes/fake_greeting_name_store.dart';
 import 'fakes/fake_import.dart';
 import 'fakes/fake_reader.dart';
+import 'fakes/fake_session_repository.dart';
 import 'fakes/fake_text_repository.dart';
 import 'fakes/library_fixtures.dart';
 
@@ -39,6 +40,7 @@ MeuRitmoApp _app({required bool seen, FirstRunStore? store}) {
     createSessionViewModel: (opening) => SessionViewModel(
       opening: opening,
       positionSaver: FakeTextRepository(),
+      sessionRepository: FakeSessionRepository(),
       speechEngine: FakeSpeechEngine(),
     ),
   );

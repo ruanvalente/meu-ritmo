@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../features/focus/presentation/pause_screen.dart';
 import '../features/import/domain/import_draft.dart';
 import '../features/import/presentation/import_screen.dart';
 import '../features/import/viewmodels/import_view_model.dart';
@@ -107,6 +108,8 @@ class _MeuRitmoAppState extends State<MeuRitmoApp> {
     );
   }
 
+  /// Pilha sempre [Home, tela atual]: Sessão ↔ Pausa ↔ Sessão por
+  /// substituição, nunca empilhando (MR-07).
   void _openSession(BuildContext context, SessionOpening opening) {
     Navigator.of(context).pushReplacement<void, void>(
       _route(
@@ -114,14 +117,32 @@ class _MeuRitmoAppState extends State<MeuRitmoApp> {
         SessionScreen(
           viewModel: widget.createSessionViewModel(opening),
           autoSpeak: opening.autoSpeak,
-          onExit: () {
-            Navigator.of(context).pop();
-            widget.libraryViewModel.load();
-          },
+          onExit: () => _backHome(context),
+          onPause: (pause) => _openPause(context, pause),
         ),
         arguments: opening.text.id,
       ),
     );
+  }
+
+  void _openPause(BuildContext context, PauseOpening pause) {
+    Navigator.of(context).pushReplacement<void, void>(
+      _route(
+        'Pausa',
+        PauseScreen(
+          completedInSession: pause.completedInSession,
+          progress: pause.progress,
+          onResume: () => _openSession(context, pause.nextSession),
+          onFinish: () => _backHome(context),
+        ),
+        arguments: pause.nextSession.text.id,
+      ),
+    );
+  }
+
+  void _backHome(BuildContext context) {
+    Navigator.of(context).pop();
+    widget.libraryViewModel.load();
   }
 
   void _open(BuildContext context, String title, String mr) =>

@@ -18,6 +18,7 @@ import 'package:meu_ritmo/src/features/reader/viewmodels/session_view_model.dart
 import 'package:meu_ritmo/src/features/settings/domain/reading_preferences.dart';
 
 import '../../fakes/fake_reader.dart';
+import '../../fakes/fake_session_repository.dart';
 import '../../fakes/fake_text_repository.dart';
 
 const _blocks = [
@@ -97,6 +98,7 @@ class _Session {
         preferencesSaveFailed: preferencesSaveFailed,
       ),
       positionSaver: saver,
+      sessionRepository: sessions,
       speechEngine: this.speech,
       preferencesStore: preferencesStore,
       timer: timer,
@@ -105,6 +107,7 @@ class _Session {
 
   final FakeSpeechEngine speech;
   final FakeTextRepository saver = FakeTextRepository();
+  final FakeSessionRepository sessions = FakeSessionRepository();
   final bool autoSpeak;
   late final SessionViewModel viewModel;
 
@@ -113,6 +116,7 @@ class _Session {
     viewModel: viewModel,
     autoSpeak: autoSpeak,
     onExit: () {},
+    onPause: (_) {},
   );
 }
 
@@ -299,6 +303,7 @@ class _Flow extends StatelessWidget {
     final viewModel = SessionViewModel(
       opening: opening,
       positionSaver: repository,
+      sessionRepository: FakeSessionRepository(),
       speechEngine: speech,
       preferencesStore: store,
     );
@@ -309,6 +314,7 @@ class _Flow extends StatelessWidget {
           viewModel: viewModel,
           autoSpeak: opening.autoSpeak,
           onExit: () => Navigator.of(context).pop(),
+          onPause: (_) {},
         ),
       ),
     );

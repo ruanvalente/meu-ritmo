@@ -97,4 +97,83 @@ void main() {
       expect(timer.running, isFalse);
     });
   });
+
+  group('SessionTimer acumulador de segundos lidos (MR-07)', () {
+    late Duration now;
+    late SessionTimer timer;
+
+    setUp(() {
+      now = Duration.zero;
+      timer = SessionTimer(
+        duration: const Duration(minutes: 10),
+        clock: () => now,
+        tickInterval: const Duration(days: 1),
+      );
+    });
+
+    tearDown(() => timer.dispose());
+
+    test('acumula só primeiro plano, entre pausas', () {
+      timer.start();
+      now += const Duration(minutes: 3);
+      expect(timer.elapsedForeground, const Duration(minutes: 3));
+      timer.pause();
+      now += const Duration(hours: 1);
+      expect(timer.elapsedForeground, const Duration(minutes: 3));
+      timer.start();
+      now += const Duration(minutes: 2);
+      expect(timer.elapsedForeground, const Duration(minutes: 5));
+    });
+
+    test('pausar duas vezes não soma duas vezes', () {
+      timer.start();
+      now += const Duration(minutes: 4);
+      timer.pause();
+      timer.pause();
+      expect(timer.elapsedForeground, const Duration(minutes: 4));
+    });
+
+    test('teto por segmento: relógio pula 11 min, credita 10', () {
+      timer.start();
+      now += const Duration(minutes: 11);
+      expect(timer.elapsedForeground, const Duration(minutes: 10));
+      timer.checkNow();
+      expect(timer.expired, isTrue);
+      expect(timer.elapsedForeground, const Duration(minutes: 10));
+      now += const Duration(minutes: 5);
+      expect(timer.elapsedForeground, const Duration(minutes: 10));
+    });
+
+    test('continuar mais 5 min soma no mesmo acumulado', () {
+      timer.start();
+      now += const Duration(minutes: 10);
+      timer.checkNow();
+      timer.restartWith(const Duration(minutes: 5));
+      now += const Duration(minutes: 5);
+      timer.checkNow();
+      expect(timer.elapsedForeground, const Duration(minutes: 15));
+    });
+
+    test('reset não descarta o decorrido', () {
+      timer.start();
+      now += const Duration(minutes: 4);
+      timer.reset(const Duration(minutes: 10));
+      expect(timer.elapsedForeground, const Duration(minutes: 4));
+      timer.start();
+      now += const Duration(minutes: 1);
+      expect(timer.elapsedForeground, const Duration(minutes: 5));
+    });
+
+    test('dispose fecha o segmento sem somar de novo', () {
+      final other = SessionTimer(
+        duration: const Duration(minutes: 10),
+        clock: () => now,
+        tickInterval: const Duration(days: 1),
+      );
+      other.start();
+      now += const Duration(minutes: 2);
+      other.dispose();
+      expect(other.elapsedForeground, const Duration(minutes: 2));
+    });
+  });
 }
