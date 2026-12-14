@@ -39,6 +39,10 @@ void main() {
         {...valid, 'font': 'outra'},
         {...valid, 'durationMinutes': 7},
         {...valid, 'voiceEnabled': 'sim'},
+        {...valid, 'focusMode': 'sim'},
+        {...valid, 'focusMode': 1},
+        {...valid, 'focusMode': null},
+        {...valid}..remove('focusMode'),
         {...valid, 'version': 2},
         'não é mapa',
         null,
@@ -82,6 +86,19 @@ void main() {
     test('JSON corrompido conta como sem preferência', () async {
       SharedPreferences.setMockInitialValues({
         'reading_preferences_v1': '{quebrado',
+      });
+      const store = SharedPreferencesReadingPreferencesStore(
+        excludeFromBackup: _noBackupExclusion,
+      );
+      expect(await store.read(), isNull);
+    });
+
+    test('focusMode inválido conta como sem preferência', () async {
+      SharedPreferences.setMockInitialValues({
+        'reading_preferences_v1':
+            '{"version":1,"font":"standard","fontSize":18,'
+            '"spacing":"normal","voiceEnabled":true,"speechRate":1.0,'
+            '"durationMinutes":10,"focusMode":"sim"}',
       });
       const store = SharedPreferencesReadingPreferencesStore(
         excludeFromBackup: _noBackupExclusion,

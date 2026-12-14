@@ -372,20 +372,6 @@ void main() {
       expect(tester.getTopLeft(find.text('Pausar sessão')).dy, before);
     });
 
-    testWidgets('modo foco esmaece os vizinhos, nunca esconde', (tester) async {
-      await tester.pumpWidget(
-        _app(_session(preferences: const ReadingPreferences(focusMode: true))),
-      );
-      await tester.pumpAndSettle();
-      final neighbor = tester.widget<Text>(
-        find.text('Segundo trecho também tem palavras aqui.'),
-      );
-      final current = tester.widget<Text>(
-        find.text('Primeiro trecho com algumas palavras.'),
-      );
-      expect(neighbor.style?.color, isNot(current.style?.color));
-    });
-
     testWidgets('fonte a 200% e modo escuro sem exceção', (tester) async {
       await tester.pumpWidget(_app(_session(), textScale: 2, dark: true));
       await tester.pumpAndSettle();

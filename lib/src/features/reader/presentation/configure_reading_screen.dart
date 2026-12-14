@@ -87,31 +87,42 @@ class _ConfigureReadingScreenState extends State<ConfigureReadingScreen> {
 
   Widget _topBar(BuildContext context) {
     final palette = AppPalette.of(context);
+    final backButton = TextButton(
+      onPressed: () => Navigator.of(context).pop(),
+      style: TextButton.styleFrom(
+        foregroundColor: palette.primary,
+        minimumSize: const Size(
+          AppSpacing.minTouchTarget,
+          AppSpacing.minTouchTarget,
+        ),
+        padding: EdgeInsets.zero,
+        alignment: Alignment.centerLeft,
+      ),
+      child: Text('← Voltar', style: interfaceStyle(palette)),
+    );
+    final title = Semantics(
+      header: true,
+      child: Text(
+        'Configurar Leitura',
+        style: AppTextStyles.screenTitle.copyWith(color: palette.text),
+      ),
+    );
+    // Fonte grande: título em largura total abaixo do voltar, como o
+    // topo da Sessão, para não espremer nem cortar a 200%.
+    if (AppTextScale.isLarge(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(alignment: Alignment.centerLeft, child: backButton),
+          title,
+        ],
+      );
+    }
     return Row(
       children: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          style: TextButton.styleFrom(
-            foregroundColor: palette.primary,
-            minimumSize: const Size(
-              AppSpacing.minTouchTarget,
-              AppSpacing.minTouchTarget,
-            ),
-            padding: EdgeInsets.zero,
-            alignment: Alignment.centerLeft,
-          ),
-          child: Text('← Voltar', style: interfaceStyle(palette)),
-        ),
+        backButton,
         const SizedBox(width: AppSpacing.grid),
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(
-              'Configurar Leitura',
-              style: AppTextStyles.screenTitle.copyWith(color: palette.text),
-            ),
-          ),
-        ),
+        Expanded(child: title),
       ],
     );
   }

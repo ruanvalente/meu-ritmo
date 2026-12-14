@@ -50,6 +50,39 @@ void main() {
     });
   });
 
+  group('contraste do modo foco (AC-MR06-04)', () {
+    final focusPairs = <String, (Color, Color, double)>{
+      'claro vizinho esmaecido text-muted/surface': (
+        AppColors.textMuted,
+        AppColors.surface,
+        7.15,
+      ),
+      'escuro vizinho esmaecido text-muted-dark/surface-dark': (
+        AppColorsDark.textMuted,
+        AppColorsDark.surface,
+        8.12,
+      ),
+      'claro trecho atual text/surface': (
+        AppColors.text,
+        AppColors.surface,
+        15.23,
+      ),
+      'escuro trecho atual text-dark/surface-dark': (
+        AppColorsDark.text,
+        AppColorsDark.surface,
+        12.44,
+      ),
+    };
+
+    for (final entry in focusPairs.entries) {
+      test('${entry.key} ≥ 4,5:1, na referência medida', () {
+        final ratio = _contrast(entry.value.$1, entry.value.$2);
+        expect(ratio, greaterThanOrEqualTo(minContrast));
+        expect(ratio, closeTo(entry.value.$3, 0.05));
+      });
+    }
+  });
+
   group('contraste das telas refeitas (AC-12, claro e escuro)', () {
     final pairs = <String, (Color, Color)>{
       'claro text/bg': (AppColors.text, AppColors.bg),
