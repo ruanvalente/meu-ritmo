@@ -435,37 +435,46 @@ class SqfliteTextRepository
     });
   }
 
+  /// Update-then-insert numa transação em vez de
+  /// `ON CONFLICT ... DO UPDATE`: essa sintaxe exige SQLite
+  /// 3.24+, mas o Android API 24 (piso do app) traz SQLite
+  /// anterior e toda escrita de sessão falharia nele.
   @override
   Future<void> saveSession(SessionRecord record) async {
     final db = await _open();
-    await db.rawInsert(
-      'INSERT INTO sessoes (id, texto_id, inicio_em, '
-      'duracao_escolhida_min, extensoes, segundos_lidos, '
-      'posicao_bloco, posicao_palavra, desfecho) '
-      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) '
-      'ON CONFLICT(id) DO UPDATE SET '
-      'extensoes = excluded.extensoes, '
-      'segundos_lidos = excluded.segundos_lidos, '
-      'posicao_bloco = excluded.posicao_bloco, '
-      'posicao_palavra = excluded.posicao_palavra, '
-      'desfecho = excluded.desfecho',
-      [
-        record.id,
-        record.textId,
-        record.startedAt.toUtc().millisecondsSinceEpoch,
-        record.chosenDurationMinutes,
-        record.extensions,
-        record.readSeconds,
-        record.stopBlock,
-        record.stopWord,
-        switch (record.outcome) {
-          SessionOutcome.time => 'tempo',
-          SessionOutcome.text => 'texto',
-          SessionOutcome.interrupted => 'interrompida',
-          null => null,
+    final outcome = switch (record.outcome) {
+      SessionOutcome.time => 'tempo',
+      SessionOutcome.text => 'texto',
+      SessionOutcome.interrupted => 'interrompida',
+      null => null,
+    };
+    await db.transaction((txn) async {
+      final updated = await txn.update(
+        'sessoes',
+        {
+          'extensoes': record.extensions,
+          'segundos_lidos': record.readSeconds,
+          'posicao_bloco': record.stopBlock,
+          'posicao_palavra': record.stopWord,
+          'desfecho': outcome,
         },
-      ],
-    );
+        where: 'id = ?',
+        whereArgs: [record.id],
+      );
+      if (updated == 0) {
+        await txn.insert('sessoes', {
+          'id': record.id,
+          'texto_id': record.textId,
+          'inicio_em': record.startedAt.toUtc().millisecondsSinceEpoch,
+          'duracao_escolhida_min': record.chosenDurationMinutes,
+          'extensoes': record.extensions,
+          'segundos_lidos': record.readSeconds,
+          'posicao_bloco': record.stopBlock,
+          'posicao_palavra': record.stopWord,
+          'desfecho': outcome,
+        });
+      }
+    });
   }
 
   @override

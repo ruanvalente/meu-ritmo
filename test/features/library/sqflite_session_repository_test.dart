@@ -279,10 +279,20 @@ void main() {
       await repository.loadLibrary();
 
       await repository.saveSession(_record(readSeconds: 0, outcome: null));
+      var sessions = await repository.loadSessions();
+      expect(sessions, hasLength(1));
+      expect(sessions.single.readSeconds, 0);
+      expect(sessions.single.outcome, isNull);
+
       await repository.saveSession(_record(readSeconds: 120, outcome: null));
+      sessions = await repository.loadSessions();
+      expect(sessions, hasLength(1));
+      expect(sessions.single.readSeconds, 120);
+
+      await repository.saveSession(_record(readSeconds: 290, extensions: 1));
       await repository.saveSession(_record(readSeconds: 290, extensions: 1));
 
-      final sessions = await repository.loadSessions();
+      sessions = await repository.loadSessions();
       expect(sessions, hasLength(1));
       expect(sessions.single.readSeconds, 290);
       expect(sessions.single.extensions, 1);
