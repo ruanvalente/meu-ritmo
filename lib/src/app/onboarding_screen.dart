@@ -10,7 +10,6 @@ import '../core/design/spacing.dart';
 import 'greeting_name_field.dart';
 import 'greeting_name_view_model.dart';
 import 'onboarding_view_model.dart';
-import 'onboarding_visual.dart';
 
 class _OnboardingStep {
   const _OnboardingStep(this.kind, this.title, this.subtitle);
@@ -193,7 +192,7 @@ class _StepContent extends StatelessWidget {
           liveRegion: true,
           child: const SizedBox(width: 1, height: 1),
         ),
-        OnboardingVisual(
+        CalmVisualZone(
           kind: step.kind,
           height: nameController == null
               ? null

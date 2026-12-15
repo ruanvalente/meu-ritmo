@@ -83,7 +83,7 @@ void main() {
     );
   }
 
-  group('importação na base v2', () {
+  group('importação na base v3', () {
     test('grava as três origens e recupera seus blocos em ordem', () async {
       final repository = buildRepository(
         FakeReadyTextsSource(_approvedTexts()),
@@ -399,7 +399,7 @@ void main() {
     });
   });
 
-  group('SqfliteTextRepository — marca e migração v1 para v2', () {
+  group('SqfliteTextRepository — marca e migração v1 para v3', () {
     Future<void> createV1Database() async {
       final db = await factory.openDatabase(
         databasePath,

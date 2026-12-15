@@ -9,6 +9,7 @@ import 'package:meu_ritmo/src/features/reader/viewmodels/session_view_model.dart
 import 'package:meu_ritmo/src/features/settings/domain/reading_preferences.dart';
 
 import '../../fakes/fake_reader.dart';
+import '../../fakes/fake_session_repository.dart';
 import '../../fakes/fake_text_repository.dart';
 
 class _Harness {
@@ -18,9 +19,11 @@ class _Harness {
     bool voiceAvailable = true,
     SessionTimer? timer,
     FakeTextRepository? saver,
+    FakeSessionRepository? sessions,
     Duration? exitTimeout,
   }) : speech = FakeSpeechEngine(available: voiceAvailable),
-       saver = saver ?? FakeTextRepository() {
+       saver = saver ?? FakeTextRepository(),
+       sessions = sessions ?? FakeSessionRepository() {
     viewModel = SessionViewModel(
       opening: SessionOpening(
         text: text ?? readingTextFixture(),
@@ -29,7 +32,10 @@ class _Harness {
         preferencesSaveFailed: false,
       ),
       positionSaver: this.saver,
+      sessionRepository: this.sessions,
       speechEngine: speech,
+      sessionIdFactory: () => 'sessao-${++_sessionCounter}',
+      now: () => DateTime.utc(2026, 12, 14, 10),
       timer: timer,
       exitTimeout: exitTimeout ?? const Duration(seconds: 2),
     );
@@ -37,6 +43,8 @@ class _Harness {
 
   final FakeSpeechEngine speech;
   final FakeTextRepository saver;
+  final FakeSessionRepository sessions;
+  int _sessionCounter = 0;
   late final SessionViewModel viewModel;
 
   Future<void> settle() => Future<void>.delayed(Duration.zero);
@@ -465,115 +473,127 @@ void main() {
       harness.viewModel.dispose();
     });
 
-    test('tempo esgotado durante a sondagem mantém a escolha de continuar', () async {
-      final setup = await expiringTimer();
-      final harness = _Harness(timer: setup.timer);
-      await harness.viewModel.start(autoSpeak: true);
-      harness.speech.emitFailed();
-      await harness.settle();
-      expect(harness.viewModel.mode, SessionMode.voiceFailed);
-      final spokenBefore = harness.speech.spoken.length;
+    test(
+      'tempo esgotado durante a sondagem mantém a escolha de continuar',
+      () async {
+        final setup = await expiringTimer();
+        final harness = _Harness(timer: setup.timer);
+        await harness.viewModel.start(autoSpeak: true);
+        harness.speech.emitFailed();
+        await harness.settle();
+        expect(harness.viewModel.mode, SessionMode.voiceFailed);
+        final spokenBefore = harness.speech.spoken.length;
 
-      final gate = Completer<bool>();
-      harness.speech.probeGate = gate;
-      final retrying = harness.viewModel.retryVoice();
-      await harness.settle();
+        final gate = Completer<bool>();
+        harness.speech.probeGate = gate;
+        final retrying = harness.viewModel.retryVoice();
+        await harness.settle();
 
-      setup.expire();
-      await harness.settle();
-      expect(harness.viewModel.mode, SessionMode.timeUp);
+        setup.expire();
+        await harness.settle();
+        expect(harness.viewModel.mode, SessionMode.timeUp);
 
-      gate.complete(true);
-      await retrying;
-      await harness.settle();
+        gate.complete(true);
+        await retrying;
+        await harness.settle();
 
-      expect(harness.viewModel.mode, SessionMode.timeUp);
-      expect(setup.timer.minutesRemaining, 0);
-      expect(harness.speech.spoken.length, spokenBefore);
-      harness.viewModel.dispose();
-    });
+        expect(harness.viewModel.mode, SessionMode.timeUp);
+        expect(setup.timer.minutesRemaining, 0);
+        expect(harness.speech.spoken.length, spokenBefore);
+        harness.viewModel.dispose();
+      },
+    );
 
-    test('tempo esgotado durante a parada não troca o trecho nem retoma a voz', () async {
-      final setup = await expiringTimer();
-      final harness = _Harness(timer: setup.timer);
-      await harness.viewModel.start(autoSpeak: true);
-      expect(harness.viewModel.mode, SessionMode.speaking);
-      final spokenBefore = harness.speech.spoken.length;
+    test(
+      'tempo esgotado durante a parada não troca o trecho nem retoma a voz',
+      () async {
+        final setup = await expiringTimer();
+        final harness = _Harness(timer: setup.timer);
+        await harness.viewModel.start(autoSpeak: true);
+        expect(harness.viewModel.mode, SessionMode.speaking);
+        final spokenBefore = harness.speech.spoken.length;
 
-      final gate = Completer<void>();
-      harness.speech.stopGate = gate;
-      final moving = harness.viewModel.nextBlockAction();
-      await harness.settle();
-      expect(harness.viewModel.blockIndex, 0);
+        final gate = Completer<void>();
+        harness.speech.stopGate = gate;
+        final moving = harness.viewModel.nextBlockAction();
+        await harness.settle();
+        expect(harness.viewModel.blockIndex, 0);
 
-      setup.expire();
-      await harness.settle();
-      expect(harness.viewModel.mode, SessionMode.timeUp);
+        setup.expire();
+        await harness.settle();
+        expect(harness.viewModel.mode, SessionMode.timeUp);
 
-      gate.complete();
-      await moving;
-      await harness.settle();
+        gate.complete();
+        await moving;
+        await harness.settle();
 
-      expect(harness.viewModel.mode, SessionMode.timeUp);
-      expect(harness.viewModel.blockIndex, 0);
-      expect(harness.speech.spoken.length, spokenBefore);
-      harness.viewModel.dispose();
-    });
+        expect(harness.viewModel.mode, SessionMode.timeUp);
+        expect(harness.viewModel.blockIndex, 0);
+        expect(harness.speech.spoken.length, spokenBefore);
+        harness.viewModel.dispose();
+      },
+    );
 
-    test('segundo plano durante a parada não troca o trecho nem retoma a voz', () async {
-      final harness = _Harness();
-      await harness.viewModel.start(autoSpeak: true);
-      final spokenBefore = harness.speech.spoken.length;
+    test(
+      'segundo plano durante a parada não troca o trecho nem retoma a voz',
+      () async {
+        final harness = _Harness();
+        await harness.viewModel.start(autoSpeak: true);
+        final spokenBefore = harness.speech.spoken.length;
 
-      final gate = Completer<void>();
-      harness.speech.stopGate = gate;
-      final moving = harness.viewModel.nextBlockAction();
-      await harness.settle();
+        final gate = Completer<void>();
+        harness.speech.stopGate = gate;
+        final moving = harness.viewModel.nextBlockAction();
+        await harness.settle();
 
-      await harness.viewModel.onAppBackgrounded();
-      expect(harness.viewModel.mode, SessionMode.paused);
+        await harness.viewModel.onAppBackgrounded();
+        expect(harness.viewModel.mode, SessionMode.paused);
 
-      gate.complete();
-      await moving;
-      await harness.settle();
+        gate.complete();
+        await moving;
+        await harness.settle();
 
-      expect(harness.viewModel.mode, SessionMode.paused);
-      expect(harness.viewModel.blockIndex, 0);
-      expect(harness.speech.spoken.length, spokenBefore);
-      harness.viewModel.dispose();
-    });
+        expect(harness.viewModel.mode, SessionMode.paused);
+        expect(harness.viewModel.blockIndex, 0);
+        expect(harness.speech.spoken.length, spokenBefore);
+        harness.viewModel.dispose();
+      },
+    );
 
-    test('voltar durante a parada retoma o timer e não conta a espera', () async {
-      var now = Duration.zero;
-      final timer = SessionTimer(
-        duration: const Duration(minutes: 10),
-        clock: () => now,
-        tickInterval: const Duration(days: 1),
-      );
-      final harness = _Harness(timer: timer);
-      await harness.viewModel.start(autoSpeak: true);
-      final remainingBefore = timer.remaining;
+    test(
+      'voltar durante a parada retoma o timer e não conta a espera',
+      () async {
+        var now = Duration.zero;
+        final timer = SessionTimer(
+          duration: const Duration(minutes: 10),
+          clock: () => now,
+          tickInterval: const Duration(days: 1),
+        );
+        final harness = _Harness(timer: timer);
+        await harness.viewModel.start(autoSpeak: true);
+        final remainingBefore = timer.remaining;
 
-      final gate = Completer<void>();
-      harness.speech.stopGate = gate;
-      final backgrounding = harness.viewModel.onAppBackgrounded();
-      await harness.settle();
-      expect(timer.running, isFalse);
+        final gate = Completer<void>();
+        harness.speech.stopGate = gate;
+        final backgrounding = harness.viewModel.onAppBackgrounded();
+        await harness.settle();
+        expect(timer.running, isFalse);
 
-      now += const Duration(minutes: 3);
-      harness.viewModel.onAppResumed();
-      expect(timer.running, isTrue);
-      now += const Duration(minutes: 2);
+        now += const Duration(minutes: 3);
+        harness.viewModel.onAppResumed();
+        expect(timer.running, isTrue);
+        now += const Duration(minutes: 2);
 
-      gate.complete();
-      await backgrounding;
-      await harness.settle();
+        gate.complete();
+        await backgrounding;
+        await harness.settle();
 
-      expect(timer.running, isTrue);
-      expect(timer.remaining, remainingBefore - const Duration(minutes: 2));
-      expect(harness.viewModel.mode, SessionMode.paused);
-      harness.viewModel.dispose();
-    });
+        expect(timer.running, isTrue);
+        expect(timer.remaining, remainingBefore - const Duration(minutes: 2));
+        expect(harness.viewModel.mode, SessionMode.paused);
+        harness.viewModel.dispose();
+      },
+    );
 
     test('tempo esgotado durante a pausa não volta para pausado', () async {
       final setup = await expiringTimer();
@@ -613,6 +633,497 @@ void main() {
       expect(harness.viewModel.blockIndex, 1998);
       expect(harness.viewModel.completedBlocks, 1999);
       harness.viewModel.dispose();
+    });
+  });
+  group('MR-07 registro, trechos da sessão e Pausa', () {
+    ({_Harness harness, void Function(Duration) advance, SessionTimer timer})
+    timed({
+      int durationMinutes = 10,
+      ReadingText? text,
+      ReadingPreferences? preferences,
+      bool voiceAvailable = true,
+    }) {
+      var now = Duration.zero;
+      final timer = SessionTimer(
+        duration: Duration(minutes: durationMinutes),
+        clock: () => now,
+        tickInterval: const Duration(days: 1),
+      );
+      final harness = _Harness(
+        text: text,
+        preferences:
+            preferences ?? ReadingPreferences(durationMinutes: durationMinutes),
+        voiceAvailable: voiceAvailable,
+        timer: timer,
+      );
+      return (
+        harness: harness,
+        timer: timer,
+        advance: (duration) {
+          now += duration;
+          timer.checkNow();
+        },
+      );
+    }
+
+    test('registro nasce aberto e sair grava interrompida com segundos '
+        'reais, sem arredondar para cima', () async {
+      final setup = timed();
+      final harness = setup.harness;
+      await harness.viewModel.start(autoSpeak: false);
+      await harness.settle();
+      expect(harness.sessions.records.single.outcome, isNull);
+      expect(harness.sessions.records.single.readSeconds, 0);
+
+      setup.advance(const Duration(minutes: 4, seconds: 50));
+      await harness.viewModel.exit();
+      final record = harness.sessions.records.single;
+      expect(record.outcome?.name, 'interrupted');
+      expect(record.readSeconds, 290);
+      expect(record.chosenDurationMinutes, 10);
+      expect(record.extensions, 0);
+      expect(record.textId, 'texto');
+      expect(record.startedAt, DateTime.utc(2026, 12, 14, 10));
+      harness.viewModel.dispose();
+    });
+
+    test('sessão de 20 s registra 20 segundos', () async {
+      final setup = timed();
+      await setup.harness.viewModel.start(autoSpeak: false);
+      setup.advance(const Duration(seconds: 20));
+      await setup.harness.viewModel.exit();
+      expect(setup.harness.sessions.records.single.readSeconds, 20);
+      setup.harness.viewModel.dispose();
+    });
+
+    test('segundo plano não conta nos segundos lidos', () async {
+      final setup = timed();
+      final harness = setup.harness;
+      await harness.viewModel.start(autoSpeak: false);
+      setup.advance(const Duration(minutes: 3));
+      await harness.viewModel.onAppBackgrounded();
+      setup.advance(const Duration(hours: 2));
+      harness.viewModel.onAppResumed();
+      setup.advance(const Duration(minutes: 1));
+      await harness.viewModel.exit();
+      expect(harness.sessions.records.single.readSeconds, 240);
+      harness.viewModel.dispose();
+    });
+
+    test('checkpoint a cada minuto, sem esperar sair', () async {
+      final setup = timed(
+        preferences: const ReadingPreferences(voiceEnabled: false),
+      );
+      final harness = setup.harness;
+      await harness.viewModel.start(autoSpeak: false);
+      await harness.settle();
+      final savesAtStart = harness.sessions.saves.length;
+      setup.advance(const Duration(seconds: 61));
+      await harness.settle();
+      expect(harness.sessions.saves.length, greaterThan(savesAtStart));
+      expect(harness.sessions.lastRecord!.readSeconds, 61);
+      setup.advance(const Duration(seconds: 59));
+      await harness.settle();
+      expect(harness.sessions.lastRecord!.readSeconds, 120);
+      harness.viewModel.dispose();
+    });
+
+    test('checkpoint não depende da mudança do minuto exibido após '
+        'segundo plano e retomada em tempo fracionário', () async {
+      final setup = timed(
+        durationMinutes: 5,
+        preferences: const ReadingPreferences(
+          durationMinutes: 5,
+          voiceEnabled: false,
+        ),
+      );
+      final harness = setup.harness;
+      await harness.viewModel.start(autoSpeak: false);
+      setup.advance(const Duration(seconds: 59, milliseconds: 500));
+      await harness.viewModel.onAppBackgrounded();
+      await harness.settle();
+      expect(harness.sessions.lastRecord!.readSeconds, 59);
+
+      harness.viewModel.onAppResumed();
+      for (var tick = 0; tick < 11; tick++) {
+        setup.advance(const Duration(seconds: 5));
+        await harness.settle();
+      }
+
+      expect(harness.viewModel.sessionReadSeconds, 114);
+      expect(harness.sessions.lastRecord!.readSeconds, 114);
+      expect(
+        harness.viewModel.sessionReadSeconds -
+            harness.sessions.lastRecord!.readSeconds,
+        lessThan(60),
+      );
+      harness.viewModel.dispose();
+    });
+
+    test(
+      'fim do tempo grava desfecho tempo no evento, antes do toque',
+      () async {
+        final setup = timed(durationMinutes: 5);
+        final harness = setup.harness;
+        await harness.viewModel.start(autoSpeak: true);
+        setup.advance(const Duration(minutes: 5));
+        await harness.settle();
+        expect(harness.viewModel.mode, SessionMode.timeUp);
+        final record = harness.sessions.records.single;
+        expect(record.outcome?.name, 'time');
+        expect(record.readSeconds, 300);
+        harness.viewModel.dispose();
+      },
+    );
+
+    test('sair na caixa de fim do tempo mantém desfecho tempo', () async {
+      final setup = timed(durationMinutes: 5);
+      final harness = setup.harness;
+      await harness.viewModel.start(autoSpeak: false);
+      setup.advance(const Duration(minutes: 6));
+      await harness.settle();
+      await harness.viewModel.exit();
+      expect(harness.sessions.records.single.outcome?.name, 'time');
+      expect(harness.sessions.records.single.readSeconds, 300);
+      harness.viewModel.dispose();
+    });
+
+    test('sair após a duração, antes do tick, grava desfecho tempo '
+        '(F-MR07-QA2)', () async {
+      var now = Duration.zero;
+      final timer = SessionTimer(
+        duration: const Duration(minutes: 10),
+        clock: () => now,
+        tickInterval: const Duration(days: 1),
+      );
+      final harness = _Harness(timer: timer);
+      await harness.viewModel.start(autoSpeak: false);
+      now += const Duration(minutes: 10, seconds: 3);
+      expect(harness.viewModel.mode, isNot(SessionMode.timeUp));
+      await harness.viewModel.exit();
+      final record = harness.sessions.records.single;
+      expect(record.outcome?.name, 'time');
+      expect(record.readSeconds, 600);
+      harness.viewModel.dispose();
+    });
+
+    test('continuar mais 5 min soma no mesmo registro, extensões '
+        'contadas, duração escolhida preservada', () async {
+      final setup = timed(durationMinutes: 10);
+      final harness = setup.harness;
+      await harness.viewModel.start(autoSpeak: false);
+      await harness.viewModel.nextBlockAction();
+      setup.advance(const Duration(minutes: 10));
+      await harness.settle();
+      await harness.viewModel.continueFiveMore();
+      expect(harness.viewModel.completedInSession, 1);
+      setup.advance(const Duration(minutes: 5));
+      await harness.settle();
+      await harness.viewModel.continueFiveMore();
+      setup.advance(const Duration(minutes: 2));
+      await harness.viewModel.exit();
+
+      final record = harness.sessions.records.single;
+      expect(record.extensions, 2);
+      expect(record.chosenDurationMinutes, 10);
+      expect(record.readSeconds, 17 * 60);
+      expect(record.outcome?.name, 'interrupted');
+      harness.viewModel.dispose();
+    });
+
+    test('fim do texto grava desfecho texto e ler de novo abre '
+        'registro novo com contadores zerados', () async {
+      final setup = timed(
+        text: readingTextFixture(blocks: ['Um.', 'Dois.']),
+        preferences: const ReadingPreferences(voiceEnabled: false),
+      );
+      final harness = setup.harness;
+      await harness.viewModel.start(autoSpeak: false);
+      await harness.viewModel.nextBlockAction();
+      setup.advance(const Duration(minutes: 2));
+      harness.viewModel.finishReading();
+      await harness.settle();
+      expect(harness.viewModel.mode, SessionMode.finished);
+      expect(harness.viewModel.completedInSession, 2);
+      var records = harness.sessions.records;
+      expect(records.single.outcome?.name, 'text');
+      expect(records.single.readSeconds, 120);
+
+      harness.viewModel.readAgain();
+      await harness.settle();
+      expect(harness.viewModel.completedInSession, 0);
+      expect(harness.viewModel.sessionReadSeconds, 0);
+      setup.advance(const Duration(seconds: 30));
+      await harness.viewModel.exit();
+      records = harness.sessions.records;
+      expect(records, hasLength(2));
+      expect(records.map((record) => record.id).toSet(), hasLength(2));
+      final second = records.firstWhere(
+        (record) => record.outcome?.name == 'interrupted',
+      );
+      expect(second.readSeconds, 30);
+      harness.viewModel.dispose();
+    });
+
+    test('ler de novo com gravação em curso não descarta o fechamento '
+        'da sessão anterior (F-MR07-R1)', () async {
+      final setup = timed(
+        text: readingTextFixture(blocks: ['Um.', 'Dois.']),
+        preferences: const ReadingPreferences(voiceEnabled: false),
+      );
+      final harness = setup.harness;
+      await harness.viewModel.start(autoSpeak: false);
+      setup.advance(const Duration(minutes: 2));
+      await harness.settle();
+
+      final gate = Completer<void>();
+      harness.sessions.saveGate = gate;
+      await harness.viewModel.nextBlockAction();
+      harness.viewModel.finishReading();
+      expect(harness.viewModel.mode, SessionMode.finished);
+      harness.viewModel.readAgain();
+      gate.complete();
+      await harness.settle();
+      await harness.settle();
+
+      final records = harness.sessions.records;
+      expect(records, hasLength(2));
+      final first = records.firstWhere((record) => record.id == 'sessao-1');
+      expect(first.outcome?.name, 'text');
+      expect(first.readSeconds, 120);
+      final second = records.firstWhere((record) => record.id == 'sessao-2');
+      expect(second.outcome, isNull);
+      harness.viewModel.dispose();
+    });
+
+    test('falha ao gravar o desfecho texto é tentada de novo mesmo '
+        'depois de ler de novo (F-MR07-R1)', () async {
+      final setup = timed(
+        text: readingTextFixture(blocks: ['Um.', 'Dois.']),
+        preferences: const ReadingPreferences(voiceEnabled: false),
+      );
+      final harness = setup.harness;
+      await harness.viewModel.start(autoSpeak: false);
+      await harness.viewModel.nextBlockAction();
+      setup.advance(const Duration(minutes: 2));
+      await harness.settle();
+
+      harness.sessions.failuresRemaining = 1;
+      harness.viewModel.finishReading();
+      await harness.settle();
+      harness.viewModel.readAgain();
+      await harness.settle();
+      await harness.viewModel.exit();
+
+      final records = harness.sessions.records;
+      expect(records, hasLength(2));
+      final first = records.firstWhere((record) => record.id == 'sessao-1');
+      expect(first.outcome?.name, 'text');
+      expect(first.readSeconds, 120);
+      final second = records.firstWhere((record) => record.id == 'sessao-2');
+      expect(second.outcome?.name, 'interrupted');
+      harness.viewModel.dispose();
+    });
+
+    test(
+      'trechos distintos: vai-e-volta não infla, parcial não conta',
+      () async {
+        final setup = timed(
+          preferences: const ReadingPreferences(voiceEnabled: false),
+        );
+        final harness = setup.harness;
+        await harness.viewModel.start(autoSpeak: false);
+        await harness.viewModel.nextBlockAction();
+        await harness.viewModel.previousBlockAction();
+        await harness.viewModel.nextBlockAction();
+        expect(harness.viewModel.completedInSession, 1);
+        setup.advance(const Duration(minutes: 10));
+        await harness.settle();
+        final opening = await harness.viewModel.finishByTime();
+        expect(opening!.completedInSession, 1);
+        expect(opening.progress.completed, 1);
+        harness.viewModel.dispose();
+      },
+    );
+
+    test('trecho só de pontuação pulado pela voz não conta; avanço '
+        'manual a partir dele conta', () async {
+      final automatic = _Harness(
+        text: readingTextFixture(blocks: ['... — !!!', 'Texto real aqui.']),
+      );
+      await automatic.viewModel.start(autoSpeak: true);
+      await automatic.settle();
+      expect(automatic.viewModel.blockIndex, 1);
+      expect(automatic.viewModel.completedInSession, 0);
+      automatic.viewModel.dispose();
+
+      final manual = _Harness(
+        text: readingTextFixture(blocks: ['... — !!!', 'Texto real aqui.']),
+        preferences: const ReadingPreferences(voiceEnabled: false),
+      );
+      await manual.viewModel.start(autoSpeak: false);
+      await manual.viewModel.nextBlockAction();
+      expect(manual.viewModel.completedInSession, 1);
+      manual.viewModel.dispose();
+    });
+
+    test('finishByTime só no fim do tempo e é idempotente', () async {
+      final setup = timed(durationMinutes: 5);
+      final harness = setup.harness;
+      await harness.viewModel.start(autoSpeak: false);
+      expect(await harness.viewModel.finishByTime(), isNull);
+      setup.advance(const Duration(minutes: 5));
+      await harness.settle();
+      final opening = await harness.viewModel.finishByTime();
+      expect(opening, isNotNull);
+      expect(await harness.viewModel.finishByTime(), isNull);
+      await harness.viewModel.exit();
+      expect(harness.sessions.records.single.outcome?.name, 'time');
+      harness.viewModel.dispose();
+    });
+
+    test(
+      'voltar a ler: sessão nova, mesma posição e duração escolhida',
+      () async {
+        for (final duration in [5, 10, 15]) {
+          final setup = timed(
+            durationMinutes: duration,
+            preferences: ReadingPreferences(
+              durationMinutes: duration,
+              voiceEnabled: false,
+            ),
+          );
+          final harness = setup.harness;
+          await harness.viewModel.start(autoSpeak: false);
+          await harness.viewModel.nextBlockAction();
+          setup.advance(Duration(minutes: duration));
+          await harness.settle();
+          final opening = await harness.viewModel.finishByTime();
+          expect(opening, isNotNull);
+          expect(opening!.nextSession.preferences.durationMinutes, duration);
+          expect(opening.nextSession.text.blockPosition, 1);
+          expect(opening.nextSession.autoSpeak, isFalse);
+
+          final next = SessionViewModel(
+            opening: opening.nextSession,
+            positionSaver: harness.saver,
+            sessionRepository: harness.sessions,
+            speechEngine: harness.speech,
+            sessionIdFactory: () => 'sessao-nova-$duration',
+            now: () => DateTime.utc(2026, 12, 14, 11),
+          );
+          await next.start(autoSpeak: opening.nextSession.autoSpeak);
+          expect(next.blockIndex, 1);
+          expect(next.timer.minutesRemaining, duration);
+          expect(next.completedInSession, 0);
+          expect(next.sessionReadSeconds, 0);
+          await harness.settle();
+          expect(harness.sessions.records, hasLength(2));
+          next.dispose();
+          harness.viewModel.dispose();
+        }
+      },
+    );
+
+    test(
+      'voltar a ler com voz tocando retoma; em falha abre em falha',
+      () async {
+        final speaking = timed(durationMinutes: 5);
+        await speaking.harness.viewModel.start(autoSpeak: true);
+        speaking.advance(const Duration(minutes: 5));
+        await speaking.harness.settle();
+        final speakingOpening = await speaking.harness.viewModel.finishByTime();
+        expect(speakingOpening!.nextSession.autoSpeak, isTrue);
+        expect(speakingOpening.nextSession.initialVoiceFailed, isFalse);
+        speaking.harness.viewModel.dispose();
+
+        final failed = timed(durationMinutes: 5);
+        await failed.harness.viewModel.start(autoSpeak: true);
+        failed.harness.speech.emitFailed();
+        await failed.harness.settle();
+        expect(failed.harness.viewModel.mode, SessionMode.voiceFailed);
+        failed.advance(const Duration(minutes: 5));
+        await failed.harness.settle();
+        final failedOpening = await failed.harness.viewModel.finishByTime();
+        expect(failedOpening!.nextSession.autoSpeak, isFalse);
+        expect(failedOpening.nextSession.initialVoiceFailed, isTrue);
+
+        final next = SessionViewModel(
+          opening: failedOpening.nextSession,
+          positionSaver: failed.harness.saver,
+          sessionRepository: failed.harness.sessions,
+          speechEngine: failed.harness.speech,
+        );
+        await next.start(autoSpeak: failedOpening.nextSession.autoSpeak);
+        expect(next.mode, SessionMode.voiceFailed);
+        next.dispose();
+        failed.harness.viewModel.dispose();
+      },
+    );
+
+    test(
+      'releitura: voltar a ler preserva a posição do texto terminado',
+      () async {
+        final setup = timed(
+          durationMinutes: 5,
+          text: readingTextFixture(completed: 3, blockPosition: 2),
+          preferences: const ReadingPreferences(
+            durationMinutes: 5,
+            voiceEnabled: false,
+          ),
+        );
+        final harness = setup.harness;
+        await harness.viewModel.start(autoSpeak: false);
+        expect(harness.viewModel.blockIndex, 0);
+        await harness.viewModel.nextBlockAction();
+        setup.advance(const Duration(minutes: 5));
+        await harness.settle();
+        final opening = await harness.viewModel.finishByTime();
+        expect(opening!.progress.isFinished, isTrue);
+        expect(opening.completedInSession, 1);
+
+        final next = SessionViewModel(
+          opening: opening.nextSession,
+          positionSaver: harness.saver,
+          sessionRepository: harness.sessions,
+          speechEngine: harness.speech,
+        );
+        await next.start(autoSpeak: false);
+        expect(next.blockIndex, 1);
+        expect(next.completedBlocks, 3);
+        next.dispose();
+        harness.viewModel.dispose();
+      },
+    );
+
+    test(
+      'falha ao registrar não bloqueia ler nem sair, e tenta de novo',
+      () async {
+        final sessions = FakeSessionRepository(failuresRemaining: 100);
+        final harness = _Harness(sessions: sessions);
+        await harness.viewModel.start(autoSpeak: false);
+        await harness.settle();
+        await harness.viewModel.nextBlockAction();
+        await harness.viewModel.exit().timeout(const Duration(seconds: 5));
+        expect(sessions.records, isEmpty);
+
+        sessions.failuresRemaining = 0;
+        harness.viewModel.dispose();
+        await harness.settle();
+        expect(sessions.records.single.outcome?.name, 'interrupted');
+      },
+    );
+
+    test('dispose sem sair fecha como interrompida, sem duplicar', () async {
+      final setup = timed();
+      final harness = setup.harness;
+      await harness.viewModel.start(autoSpeak: false);
+      setup.advance(const Duration(minutes: 1));
+      harness.viewModel.dispose();
+      await harness.settle();
+      final record = harness.sessions.records.single;
+      expect(record.outcome?.name, 'interrupted');
+      expect(record.readSeconds, 60);
     });
   });
 }

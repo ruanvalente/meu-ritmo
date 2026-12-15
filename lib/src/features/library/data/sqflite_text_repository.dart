@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
 
 import '../../../core/text/word_count.dart';
+import '../../focus/domain/session_record.dart';
+import '../../focus/domain/session_repository.dart';
 import '../../import/domain/import_draft.dart';
 import '../../reader/domain/reading_text.dart';
 import '../../reader/domain/reading_text_repository.dart';
@@ -16,7 +18,7 @@ import 'library_text_mapper.dart';
 import 'ready_texts_source.dart';
 
 const String _databaseName = 'meu_ritmo.db';
-const int _databaseVersion = 2;
+const int _databaseVersion = 3;
 const String _readyOriginValue = 'pronto';
 
 const String _commonSelect = '''
@@ -37,7 +39,11 @@ FROM textos t
 /// sucesso; uma falha de abertura não fica cacheada, então a próxima
 /// tentativa tenta de novo.
 class SqfliteTextRepository
-    implements TextRepository, ImportRepository, ReadingTextRepository {
+    implements
+        TextRepository,
+        ImportRepository,
+        ReadingTextRepository,
+        SessionRepository {
   SqfliteTextRepository({
     required this.readyTextsSource,
     this.databaseFactory,
@@ -75,9 +81,28 @@ class SqfliteTextRepository
         ),
       );
       _database = database;
+      await _recoverOpenSessions(database);
       return database;
     } finally {
       _opening = null;
+    }
+  }
+
+  /// Sessão que ficou aberta (sistema encerrou o app no meio) é
+  /// fechada como interrompida com os segundos do último
+  /// checkpoint — ausência nunca é contada. Quem morreu no fim do
+  /// tempo/texto já tinha desfecho gravado e não é tocado. Falha
+  /// aqui não bloqueia a biblioteca: a próxima abertura tenta de
+  /// novo (a abertura cacheada não roda de novo neste processo,
+  /// então a sessão corrente nunca é fechada por isto).
+  Future<void> _recoverOpenSessions(sqflite.Database db) async {
+    try {
+      await db.rawUpdate(
+        "UPDATE sessoes SET desfecho = 'interrompida' "
+        'WHERE desfecho IS NULL',
+      );
+    } on Exception {
+      // Registro não bloqueia leitura; tenta na próxima abertura.
     }
   }
 
@@ -114,6 +139,8 @@ class SqfliteTextRepository
       );
     ''');
 
+    await _createSessionsTable(db);
+
     final readyTexts = await readyTextsSource.load();
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
     final batch = db.batch();
@@ -135,6 +162,9 @@ class SqfliteTextRepository
 
   /// v1→v2: marca d'água de trechos concluídos, com backfill a
   /// partir da posição salva (melhor aproximação legada).
+  /// v2→v3: tabela de sessões (MR-07, ADR-0009), aditiva e sem
+  /// backfill — sessão passada não é inventada. Tudo numa
+  /// transação só do sqflite: ou migra inteiro, ou nada muda.
   Future<void> _upgradeSchema(
     sqflite.Database db,
     int oldVersion,
@@ -146,6 +176,46 @@ class SqfliteTextRepository
         'INTEGER NOT NULL DEFAULT 0 CHECK (maior_posicao_bloco >= 0)',
       );
       await db.execute('UPDATE textos SET maior_posicao_bloco = posicao_bloco');
+    }
+    if (oldVersion < 3) {
+      await _createSessionsTable(db);
+    }
+  }
+
+  /// `IF NOT EXISTS` é o rollback seguro: um build v2 sobre um
+  /// banco v3 ignora a tabela extra e rebaixa a versão; na
+  /// re-atualização, a tabela e as sessões são reaproveitadas em
+  /// vez de a migração falhar para sempre. Sem `onDowngrade`:
+  /// apagar tabela em downgrade destruiria registro da pessoa.
+  Future<void> _createSessionsTable(sqflite.Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS sessoes (
+        id TEXT PRIMARY KEY,
+        texto_id TEXT NOT NULL
+          REFERENCES textos (id) ON DELETE CASCADE,
+        inicio_em INTEGER NOT NULL,
+        duracao_escolhida_min INTEGER NOT NULL
+          CHECK (duracao_escolhida_min IN (5, 10, 15)),
+        extensoes INTEGER NOT NULL DEFAULT 0 CHECK (extensoes >= 0),
+        segundos_lidos INTEGER NOT NULL DEFAULT 0
+          CHECK (segundos_lidos >= 0),
+        posicao_bloco INTEGER NOT NULL DEFAULT 0
+          CHECK (posicao_bloco >= 0),
+        posicao_palavra INTEGER NOT NULL DEFAULT 0
+          CHECK (posicao_palavra >= 0),
+        desfecho TEXT
+          CHECK (desfecho IN ('tempo', 'texto', 'interrompida'))
+      );
+    ''');
+    // Tabela pré-existente de esquema incompatível (corrupção) não
+    // pode travar a migração nem a biblioteca: sem a coluna, o
+    // índice é pulado e só a escrita do registro falha depois.
+    final columns = await db.rawQuery('PRAGMA table_info(sessoes)');
+    if (columns.any((column) => column['name'] == 'inicio_em')) {
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_sessoes_inicio_em '
+        'ON sessoes (inicio_em DESC);',
+      );
     }
   }
 
@@ -363,6 +433,76 @@ class SqfliteTextRepository
         totalMinutes: totalMinutesFrom(totalWords: row['palavras'] as int),
       );
     });
+  }
+
+  /// Update-then-insert numa transação em vez de
+  /// `ON CONFLICT ... DO UPDATE`: essa sintaxe exige SQLite
+  /// 3.24+, mas o Android API 24 (piso do app) traz SQLite
+  /// anterior e toda escrita de sessão falharia nele.
+  @override
+  Future<void> saveSession(SessionRecord record) async {
+    final db = await _open();
+    final outcome = switch (record.outcome) {
+      SessionOutcome.time => 'tempo',
+      SessionOutcome.text => 'texto',
+      SessionOutcome.interrupted => 'interrompida',
+      null => null,
+    };
+    await db.transaction((txn) async {
+      final updated = await txn.update(
+        'sessoes',
+        {
+          'extensoes': record.extensions,
+          'segundos_lidos': record.readSeconds,
+          'posicao_bloco': record.stopBlock,
+          'posicao_palavra': record.stopWord,
+          'desfecho': outcome,
+        },
+        where: 'id = ?',
+        whereArgs: [record.id],
+      );
+      if (updated == 0) {
+        await txn.insert('sessoes', {
+          'id': record.id,
+          'texto_id': record.textId,
+          'inicio_em': record.startedAt.toUtc().millisecondsSinceEpoch,
+          'duracao_escolhida_min': record.chosenDurationMinutes,
+          'extensoes': record.extensions,
+          'segundos_lidos': record.readSeconds,
+          'posicao_bloco': record.stopBlock,
+          'posicao_palavra': record.stopWord,
+          'desfecho': outcome,
+        });
+      }
+    });
+  }
+
+  @override
+  Future<List<SessionRecord>> loadSessions() async {
+    final db = await _open();
+    final rows = await db.query('sessoes', orderBy: 'inicio_em ASC, id ASC');
+    return [
+      for (final row in rows)
+        SessionRecord(
+          id: row['id'] as String,
+          textId: row['texto_id'] as String,
+          startedAt: DateTime.fromMillisecondsSinceEpoch(
+            row['inicio_em'] as int,
+            isUtc: true,
+          ),
+          chosenDurationMinutes: row['duracao_escolhida_min'] as int,
+          extensions: row['extensoes'] as int,
+          readSeconds: row['segundos_lidos'] as int,
+          stopBlock: row['posicao_bloco'] as int,
+          stopWord: row['posicao_palavra'] as int,
+          outcome: switch (row['desfecho']) {
+            'tempo' => SessionOutcome.time,
+            'texto' => SessionOutcome.text,
+            'interrompida' => SessionOutcome.interrupted,
+            _ => null,
+          },
+        ),
+    ];
   }
 
   /// Fecha a base aberta. O fluxo da Home/Biblioteca não fecha o banco;

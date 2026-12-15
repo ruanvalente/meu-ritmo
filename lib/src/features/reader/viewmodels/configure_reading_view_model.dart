@@ -11,19 +11,33 @@ enum ConfigureStatus { loading, ready, unavailable }
 /// Pacote de abertura da Sessão: texto já carregado e ajustes
 /// escolhidos, para a Sessão não recarregar o que já está aqui.
 class SessionOpening {
-  const SessionOpening({
+  SessionOpening({
     required this.text,
     required this.preferences,
     required this.voiceAvailable,
     required this.preferencesSaveFailed,
-  });
+    bool? autoSpeak,
+    this.initialVoiceFailed = false,
+    this.resumeSavedPosition = false,
+  }) : autoSpeak = autoSpeak ?? (preferences.voiceEnabled && voiceAvailable);
 
   final ReadingText text;
   final ReadingPreferences preferences;
   final bool voiceAvailable;
   final bool preferencesSaveFailed;
 
-  bool get autoSpeak => preferences.voiceEnabled && voiceAvailable;
+  /// Começar falando. O padrão deriva dos ajustes; a Pausa passa
+  /// `true` só se a voz estava tocando quando o tempo acabou.
+  final bool autoSpeak;
+
+  /// Abrir já em falha de voz, como a sessão anterior estava
+  /// (Pausa → "Voltar a ler"), sem fingir voz saudável.
+  final bool initialVoiceFailed;
+
+  /// Retomar na posição salva mesmo com o texto terminado
+  /// (releitura via Pausa). Sem isto, texto terminado abre do
+  /// trecho 1, como ao abrir pela biblioteca.
+  final bool resumeSavedPosition;
 }
 
 class ConfigureReadingViewModel extends ChangeNotifier {

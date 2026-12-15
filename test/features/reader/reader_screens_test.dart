@@ -13,6 +13,7 @@ import 'package:meu_ritmo/src/features/reader/viewmodels/session_view_model.dart
 import 'package:meu_ritmo/src/features/settings/domain/reading_preferences.dart';
 
 import '../../fakes/fake_reader.dart';
+import '../../fakes/fake_session_repository.dart';
 import '../../fakes/fake_text_repository.dart';
 
 /// Segura o salvamento até o teste liberar, para simular a janela em que
@@ -63,6 +64,7 @@ SessionScreen _session({
   bool voiceAvailable = true,
   bool autoSpeak = false,
   VoidCallback? onExit,
+  void Function(PauseOpening)? onPause,
   ReadingText? text,
 }) {
   return SessionScreen(
@@ -74,10 +76,12 @@ SessionScreen _session({
         preferencesSaveFailed: false,
       ),
       positionSaver: FakeTextRepository(),
+      sessionRepository: FakeSessionRepository(),
       speechEngine: speech ?? FakeSpeechEngine(),
     ),
     autoSpeak: autoSpeak,
     onExit: onExit ?? () {},
+    onPause: onPause ?? (_) {},
   );
 }
 

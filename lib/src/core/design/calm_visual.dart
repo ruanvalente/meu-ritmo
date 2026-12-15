@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'onboarding_layout.dart';
 import 'palette.dart';
 
 enum CalmVisualKind { book, bookWithSound, shelf }
@@ -22,6 +23,44 @@ class CalmVisual extends StatelessWidget {
         kind: kind,
         palette: AppPalette.of(context),
         showBubble: showBubble,
+      ),
+    );
+  }
+}
+
+/// Zona visual calma centrada e decorativa (bolha do Onboarding,
+/// reutilizada na Pausa): largura é fração do disponível até o
+/// máximo; [height]/[maxWidth] menores quando o texto precisa do
+/// espaço (passo do nome, fonte grande).
+class CalmVisualZone extends StatelessWidget {
+  const CalmVisualZone({
+    required this.kind,
+    this.height,
+    this.maxWidth,
+    super.key,
+  });
+
+  final CalmVisualKind kind;
+  final double? height;
+  final double? maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = math.min(
+            constraints.maxWidth * OnboardingLayout.bubbleWidthFraction,
+            maxWidth ?? OnboardingLayout.bubbleMaxWidth,
+          );
+          return Center(
+            child: SizedBox(
+              width: width,
+              height: height ?? OnboardingLayout.bubbleHeight,
+              child: CalmVisual(kind: kind),
+            ),
+          );
+        },
       ),
     );
   }

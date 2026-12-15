@@ -20,6 +20,7 @@ class SessionScreen extends StatefulWidget {
     required this.viewModel,
     required this.autoSpeak,
     required this.onExit,
+    required this.onPause,
     super.key,
   });
 
@@ -28,6 +29,9 @@ class SessionScreen extends StatefulWidget {
 
   /// Volta à Home/Biblioteca depois de salvar a posição.
   final VoidCallback onExit;
+
+  /// "Terminar sessão" no fim do tempo: abre a Pausa (MR-07).
+  final ValueChanged<PauseOpening> onPause;
 
   @override
   State<SessionScreen> createState() => _SessionScreenState();
@@ -130,6 +134,13 @@ class _SessionScreenState extends State<SessionScreen>
     _exiting = true;
     await viewModel.exit();
     if (mounted) widget.onExit();
+  }
+
+  Future<void> _goToPause() async {
+    if (_exiting) return;
+    _exiting = true;
+    final opening = await viewModel.finishByTime();
+    if (mounted && opening != null) widget.onPause(opening);
   }
 
   @override
@@ -516,7 +527,7 @@ class _SessionScreenState extends State<SessionScreen>
     );
     final endButton = SecondaryReaderButton(
       label: 'Terminar sessão',
-      onPressed: () => unawaited(_exit()),
+      onPressed: () => unawaited(_goToPause()),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

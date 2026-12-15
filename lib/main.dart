@@ -62,6 +62,7 @@ Future<void> main() async {
       createSessionViewModel: (opening) => SessionViewModel(
         opening: opening,
         positionSaver: repository,
+        sessionRepository: repository,
         speechEngine: speechEngine,
         preferencesStore: preferencesStore,
       ),

@@ -3,60 +3,103 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/tts/speech_engine.dart';
+import '../../focus/domain/session_record.dart';
+import '../../focus/domain/session_repository.dart';
 import '../../focus/domain/session_timer.dart';
+import '../../library/domain/reading_progress.dart';
 import '../../library/domain/text_repository.dart';
 import '../../settings/domain/reading_preferences.dart';
 import '../../settings/domain/reading_preferences_store.dart';
 import '../domain/reading_text.dart';
 import '../domain/speech_progress_tracker.dart';
 import '../domain/word_tokens.dart';
+import 'coalescing_saver.dart';
 import 'configure_reading_view_model.dart';
-import 'reading_position_saver.dart';
 
 enum SessionMode { visual, speaking, paused, voiceFailed, finished, timeUp }
+
+/// Pacote de abertura da Pausa: o que a tela mostra e a abertura da
+/// sessão nova de "Voltar a ler" (mesmo texto, posição, ajustes e
+/// duração originalmente escolhida).
+class PauseOpening {
+  const PauseOpening({
+    required this.completedInSession,
+    required this.progress,
+    required this.nextSession,
+  });
+
+  final int completedInSession;
+  final ReadingProgress progress;
+  final SessionOpening nextSession;
+}
 
 /// Máquina de estados da Sessão: posição em trechos, voz, destaque,
 /// marca d'água, salvamento e tempo. Sem `BuildContext`, sem rota.
 class SessionViewModel extends ChangeNotifier {
   SessionViewModel({
     required SessionOpening opening,
-    required this._positionSaver,
+    required TextRepository positionSaver,
+    required SessionRepository sessionRepository,
     required this._speechEngine,
     this._preferencesStore,
     SessionTimer? timer,
     this._exitTimeout = const Duration(seconds: 2),
+    String Function()? sessionIdFactory,
+    DateTime Function()? now,
   }) : _text = opening.text,
        _preferences = opening.preferences,
        _voiceAvailable = opening.voiceAvailable,
        _preferencesSaveFailed = opening.preferencesSaveFailed,
+       _initialVoiceFailed = opening.initialVoiceFailed,
+       _sessionIdFactory = sessionIdFactory ?? generateSessionId,
+       _now = now ?? DateTime.now,
        _timer =
            timer ??
            SessionTimer(
              duration: Duration(minutes: opening.preferences.durationMinutes),
            ) {
-    _saver = ReadingPositionSaver(repository: _positionSaver, textId: _text.id);
+    _saver = CoalescingSaver<({int block, int word, int completed})>(
+      save: (snapshot) => positionSaver.saveReadingPosition(
+        textId: _text.id,
+        blockPosition: snapshot.block,
+        wordPosition: snapshot.word,
+        completedBlocks: snapshot.completed,
+      ),
+    );
+    _sessionSaver = CoalescingSaver<SessionRecord>(
+      save: sessionRepository.saveSession,
+      keyOf: (record) => record.id,
+    );
     _watermark = _text.progress.completed;
-    final finished = _text.progress.isFinished;
-    _blockIndex = finished ? 0 : _text.blockPosition;
+    final restartFinished =
+        _text.progress.isFinished && !opening.resumeSavedPosition;
+    _blockIndex = restartFinished ? 0 : _text.blockPosition;
     _tokens = tokenizeWords(currentBlock.content);
-    _tokenIndex = finished
+    _tokenIndex = restartFinished
         ? 0
         : _text.wordPosition.clamp(0, _tokens.length).toInt();
     if (_tokenIndex >= _tokens.length && _tokens.isNotEmpty) {
       _tokenIndex = _tokens.length - 1;
     }
-    _mode = _voiceUsable ? SessionMode.paused : SessionMode.visual;
+    _mode = _initialVoiceFailed
+        ? SessionMode.voiceFailed
+        : _voiceUsable
+        ? SessionMode.paused
+        : SessionMode.visual;
     _timer.onExpire = _onTimeUp;
+    _timer.onTick = _onTimerTick;
     _subscription = _speechEngine.events.listen(_onSpeechEvent);
   }
 
   final ReadingText _text;
   final ReadingPreferences _preferences;
-  final TextRepository _positionSaver;
   final SpeechEngine _speechEngine;
   final ReadingPreferencesStore? _preferencesStore;
   final SessionTimer _timer;
   final Duration _exitTimeout;
+  final bool _initialVoiceFailed;
+  final String Function() _sessionIdFactory;
+  final DateTime Function() _now;
   bool _voiceAvailable;
   bool _preferencesSaveFailed;
 
@@ -71,7 +114,23 @@ class SessionViewModel extends ChangeNotifier {
   int _retryEpoch = 0;
   bool _disposed = false;
   bool _started = false;
+  bool _exited = false;
   SessionMode _modeBeforeTimeUp = SessionMode.visual;
+
+  /// Trechos distintos concluídos nesta sessão (frase da Pausa).
+  /// Não é persistido: a MR-09 não soma trechos da semana.
+  final Set<int> _completedInSession = {};
+
+  String? _sessionId;
+  DateTime? _sessionStartedAt;
+  int _extensions = 0;
+  SessionOutcome? _outcome;
+  Duration _elapsedBaseline = Duration.zero;
+  int _lastCheckpointSeconds = 0;
+
+  /// Margem para o tick de 5 s do timer e para o piso dos segundos
+  /// gravados: o checkpoint sai antes de acumular 1 min sem gravar.
+  static const _checkpointIntervalSeconds = 55;
 
   /// Destaque da palavra num ouvinte estreito: trocar de palavra
   /// redesenha só o trecho atual, nunca a tela toda (nem a barra
@@ -80,7 +139,8 @@ class SessionViewModel extends ChangeNotifier {
 
   ValueListenable<int?> get highlightedTokenListenable => _highlightedToken;
 
-  late final ReadingPositionSaver _saver;
+  late final CoalescingSaver<({int block, int word, int completed})> _saver;
+  late final CoalescingSaver<SessionRecord> _sessionSaver;
 
   ReadingText get text => _text;
   ReadingPreferences get preferences => _preferences;
@@ -89,6 +149,15 @@ class SessionViewModel extends ChangeNotifier {
   int get blockIndex => _blockIndex;
   int get tokenIndex => _tokenIndex;
   int get completedBlocks => _watermark;
+  int get completedInSession => _completedInSession.length;
+
+  /// Segundos lidos nesta sessão: piso do decorrido em primeiro
+  /// plano desde a linha de base, nunca arredondado para cima.
+  int get sessionReadSeconds {
+    final elapsed = _timer.elapsedForeground - _elapsedBaseline;
+    return elapsed.isNegative ? 0 : elapsed.inSeconds;
+  }
+
   bool get lastSaveFailed => _saver.lastFailed;
   bool get voiceAvailable => _voiceAvailable;
   bool get _voiceUsable => _preferences.voiceEnabled && _voiceAvailable;
@@ -122,12 +191,23 @@ class SessionViewModel extends ChangeNotifier {
   Future<void> start({required bool autoSpeak}) async {
     if (_started) return;
     _started = true;
+    _beginSessionRecord();
     _timer.start();
     _scheduleSave();
-    if (autoSpeak && _voiceUsable) {
+    if (autoSpeak && _voiceUsable && _mode != SessionMode.voiceFailed) {
       await _speakCurrent();
     }
     _notify();
+  }
+
+  void _beginSessionRecord() {
+    _sessionId = _sessionIdFactory();
+    _sessionStartedAt = _now().toUtc();
+    _extensions = 0;
+    _outcome = null;
+    _elapsedBaseline = _timer.elapsedForeground;
+    _completedInSession.clear();
+    _lastCheckpointSeconds = 0;
   }
 
   Future<void> toggleVoice() async {
@@ -158,7 +238,12 @@ class SessionViewModel extends ChangeNotifier {
 
   Future<void> _moveTo(int block, {required bool completing}) async {
     final wasSpeaking = _mode == SessionMode.speaking;
-    if (completing && block > _watermark) _watermark = block;
+    if (completing) {
+      // O toque concluiu o trecho que sai, como já vale para a
+      // marca d'água — antes da espera do motor parar.
+      _completedInSession.add(_blockIndex);
+      if (block > _watermark) _watermark = block;
+    }
     final generation = ++_generation;
     await _speechEngine.stop();
     // O tempo pode esgotar, o app ir para segundo plano ou a pessoa sair
@@ -181,6 +266,7 @@ class SessionViewModel extends ChangeNotifier {
 
   void finishReading() {
     if (!showFinishButton) return;
+    _completedInSession.add(_blockIndex);
     _completeText();
   }
 
@@ -191,9 +277,7 @@ class SessionViewModel extends ChangeNotifier {
     // A sessão pode ter sido interrompida durante a sondagem (segundo
     // plano, saída ou fim do tempo): só retoma a voz se a tentativa
     // ainda vale e a tela continua em falha de voz.
-    if (_disposed ||
-        epoch != _retryEpoch ||
-        _mode != SessionMode.voiceFailed) {
+    if (_disposed || epoch != _retryEpoch || _mode != SessionMode.voiceFailed) {
       return;
     }
     _voiceAvailable = available;
@@ -206,16 +290,24 @@ class SessionViewModel extends ChangeNotifier {
 
   Future<void> continueFiveMore() async {
     if (_mode != SessionMode.timeUp) return;
+    // Mesma sessão, mesmo registro: reabre o desfecho e conta a
+    // extensão à parte, sem tocar na linha de base nem nos trechos.
+    _outcome = null;
+    _extensions++;
     _timer.restartWith(const Duration(minutes: 5));
     // Retoma do modo em que o tempo acabou: voz só volta a tocar se
     // estava tocando; pausada, em falha ou visual continua como estava.
     _mode = _modeBeforeTimeUp;
+    _scheduleSave();
     _notify();
     if (_mode == SessionMode.speaking) await _speakCurrent();
   }
 
   void readAgain() {
     if (_mode != SessionMode.finished) return;
+    // Sessão nova: registro novo, contadores zerados; a marca
+    // d'água e o terminado não recomeçam.
+    _beginSessionRecord();
     _timer.reset(Duration(minutes: _preferences.durationMinutes));
     _timer.start();
     _enterBlock(0, token: 0);
@@ -251,22 +343,82 @@ class SessionViewModel extends ChangeNotifier {
     _notify();
   }
 
-  /// Sair/Pausar sessão/voltar do sistema: para, salva e sinaliza.
-  /// Timeout curto: motor ou disco travados não prendem a saída.
-  Future<void> exit() async {
+  /// "Terminar sessão" no fim do tempo: fecha e devolve a abertura
+  /// da Pausa. Fora do fim do tempo (ou após sair) devolve `null` e
+  /// a tela não navega — toques repetidos são idempotentes.
+  Future<PauseOpening?> finishByTime() async {
+    if (_mode != SessionMode.timeUp || _exited) return null;
+    _exited = true;
     _retryEpoch++;
     _generation++;
-    await _withExitTimeout(_speechEngine.stop());
     _timer.pause();
+    _outcome ??= SessionOutcome.time;
     _scheduleSave();
     await _withExitTimeout(_flushSaves());
-    if (_preferencesSaveFailed && _preferencesStore != null) {
-      try {
-        await _withExitTimeout(_preferencesStore.save(_preferences));
-        _preferencesSaveFailed = false;
-      } on Exception {
-        // Nova tentativa feita; sair não fica preso por isso.
-      }
+    await _retryPreferencesSave();
+    final progress = ReadingProgress.from(
+      total: _text.totalBlocks,
+      completedWatermark: _watermark,
+      blockPosition: _blockIndex,
+      opened: true,
+    );
+    return PauseOpening(
+      completedInSession: _completedInSession.length,
+      progress: progress,
+      nextSession: SessionOpening(
+        text: ReadingText(
+          id: _text.id,
+          title: _text.title,
+          blocks: _text.blocks,
+          blockPosition: _blockIndex,
+          wordPosition: _tokenIndex,
+          progress: progress,
+          totalMinutes: _text.totalMinutes,
+        ),
+        preferences: _preferences,
+        voiceAvailable: _voiceAvailable,
+        preferencesSaveFailed: _preferencesSaveFailed,
+        autoSpeak: _modeBeforeTimeUp == SessionMode.speaking,
+        initialVoiceFailed: _modeBeforeTimeUp == SessionMode.voiceFailed,
+        resumeSavedPosition: true,
+      ),
+    );
+  }
+
+  /// Sair/Pausar sessão/voltar do sistema: para, salva e sinaliza.
+  /// Timeout curto: motor ou disco travados não prendem a saída.
+  /// Idempotente; desfecho já definido (tempo/texto) é preservado.
+  Future<void> exit() async {
+    if (_exited) {
+      // Segunda chamada não muda desfecho nem navega de novo; só
+      // retenta os ajustes de sempre se a gravação tinha falhado.
+      await _retryPreferencesSave();
+      return;
+    }
+    _exited = true;
+    _retryEpoch++;
+    _generation++;
+    // Congela o tempo lido no toque de sair, antes de esperar o
+    // motor parar (a espera não é leitura).
+    _timer.pause();
+    // Duração já vencida mas o tick ainda não chegou (janela de
+    // até ~5 s): o desfecho é tempo, não interrupção.
+    _outcome ??= _timer.remaining == Duration.zero
+        ? SessionOutcome.time
+        : SessionOutcome.interrupted;
+    await _withExitTimeout(_speechEngine.stop());
+    _scheduleSave();
+    await _withExitTimeout(_flushSaves());
+    await _retryPreferencesSave();
+  }
+
+  Future<void> _retryPreferencesSave() async {
+    if (!_preferencesSaveFailed || _preferencesStore == null) return;
+    try {
+      await _withExitTimeout(_preferencesStore.save(_preferences));
+      _preferencesSaveFailed = false;
+    } on Exception {
+      // Nova tentativa feita; sair não fica preso por isso.
     }
   }
 
@@ -356,6 +508,7 @@ class SessionViewModel extends ChangeNotifier {
   void _onBlockSpoken() {
     if (_mode != SessionMode.speaking) return;
     _tracker.onCompleted();
+    _completedInSession.add(_blockIndex);
     if (isLastBlock) {
       _completeText();
       return;
@@ -374,6 +527,9 @@ class SessionViewModel extends ChangeNotifier {
     _watermark = _text.totalBlocks;
     _mode = SessionMode.finished;
     _timer.pause();
+    // Desfecho gravado no evento, um só: corrida fim do tempo ×
+    // fim do texto não sobrescreve o que já foi definido.
+    _outcome ??= SessionOutcome.text;
     _scheduleSave();
     _notify();
   }
@@ -385,6 +541,7 @@ class SessionViewModel extends ChangeNotifier {
     _generation++;
     unawaited(_speechEngine.stop());
     _mode = SessionMode.timeUp;
+    _outcome ??= SessionOutcome.time;
     _scheduleSave();
     _notify();
   }
@@ -396,15 +553,59 @@ class SessionViewModel extends ChangeNotifier {
     _tracker.resetForBlock();
   }
 
+  /// Funil único de salvamento: posição e registro da sessão são
+  /// agendados juntos, nos mesmos pontos de mudança.
   void _scheduleSave() {
-    _saver.schedule(
+    _saver.schedule((
       block: _blockIndex,
       word: _tokenIndex,
       completed: _watermark,
+    ));
+    _scheduleSessionCheckpoint();
+  }
+
+  void _scheduleSessionCheckpoint() {
+    final id = _sessionId;
+    final startedAt = _sessionStartedAt;
+    if (id == null || startedAt == null) return;
+    final readSeconds = sessionReadSeconds;
+    _lastCheckpointSeconds = readSeconds;
+    _sessionSaver.schedule(
+      SessionRecord(
+        id: id,
+        textId: _text.id,
+        startedAt: startedAt,
+        chosenDurationMinutes: _preferences.durationMinutes,
+        extensions: _extensions,
+        readSeconds: readSeconds,
+        stopBlock: _blockIndex,
+        stopWord: _tokenIndex,
+        outcome: _outcome,
+      ),
     );
   }
 
-  Future<void> _flushSaves() => _saver.flush();
+  /// Checkpoint por tempo desde a última gravação, no tick do
+  /// timer — nunca na mudança do minuto exibido, cuja fase muda
+  /// ao retomar de segundo plano em tempo fracionário e poderia
+  /// pular o checkpoint por quase 2 min. Leitura parada no mesmo
+  /// trecho também deixa rastro, com perda menor que 1 min se o
+  /// app morrer.
+  void _onTimerTick() {
+    if (_disposed || _exited || _sessionId == null) return;
+    if (_mode == SessionMode.timeUp || _mode == SessionMode.finished) {
+      return;
+    }
+    if (sessionReadSeconds - _lastCheckpointSeconds <
+        _checkpointIntervalSeconds) {
+      return;
+    }
+    _scheduleSessionCheckpoint();
+  }
+
+  Future<void> _flushSaves() async {
+    await Future.wait([_saver.flush(), _sessionSaver.flush()]);
+  }
 
   /// Uma continuação assíncrona só pode mexer na sessão se nada a
   /// interrompeu depois do `await` (fim do tempo, segundo plano, saída).
@@ -419,6 +620,14 @@ class SessionViewModel extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _generation++;
+    _timer.onTick = null;
+    // Sem desfecho definido, fechar a tela é interrupção; com
+    // desfecho (tempo/texto), o registro já está fechado e o
+    // upsert do mesmo id não duplica nem troca o desfecho.
+    if (_started) {
+      if (!_exited) _outcome ??= SessionOutcome.interrupted;
+      _scheduleSave();
+    }
     unawaited(_speechEngine.stop());
     unawaited(_flushSaves());
     unawaited(_subscription.cancel());
