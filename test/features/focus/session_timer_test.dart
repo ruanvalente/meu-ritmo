@@ -45,6 +45,20 @@ void main() {
       expect(timer.minutesRemaining, 9);
     });
 
+    test('onTick avisa a cada conferência, sem avisar a tela', () {
+      var internalTicks = 0;
+      timer.onTick = () => internalTicks++;
+      timer.start();
+      ticks = 0;
+      now += const Duration(seconds: 20);
+      timer.checkNow();
+      now += const Duration(seconds: 20);
+      timer.checkNow();
+      expect(internalTicks, 2);
+      expect(ticks, 0);
+      expect(timer.minutesRemaining, 10);
+    });
+
     test('fração da barra salta por minuto, não desliza (F4)', () {
       timer.start();
       expect(timer.fraction, 1);

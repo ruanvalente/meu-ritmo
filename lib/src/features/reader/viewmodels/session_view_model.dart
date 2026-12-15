@@ -87,7 +87,7 @@ class SessionViewModel extends ChangeNotifier {
         ? SessionMode.paused
         : SessionMode.visual;
     _timer.onExpire = _onTimeUp;
-    _timer.addListener(_onTimerTick);
+    _timer.onTick = _onTimerTick;
     _subscription = _speechEngine.events.listen(_onSpeechEvent);
   }
 
@@ -126,7 +126,11 @@ class SessionViewModel extends ChangeNotifier {
   int _extensions = 0;
   SessionOutcome? _outcome;
   Duration _elapsedBaseline = Duration.zero;
-  int _lastCheckpointMinute = 0;
+  int _lastCheckpointSeconds = 0;
+
+  /// Margem para o tick de 5 s do timer e para o piso dos segundos
+  /// gravados: o checkpoint sai antes de acumular 1 min sem gravar.
+  static const _checkpointIntervalSeconds = 55;
 
   /// Destaque da palavra num ouvinte estreito: trocar de palavra
   /// redesenha só o trecho atual, nunca a tela toda (nem a barra
@@ -203,7 +207,7 @@ class SessionViewModel extends ChangeNotifier {
     _outcome = null;
     _elapsedBaseline = _timer.elapsedForeground;
     _completedInSession.clear();
-    _lastCheckpointMinute = 0;
+    _lastCheckpointSeconds = 0;
   }
 
   Future<void> toggleVoice() async {
@@ -564,6 +568,8 @@ class SessionViewModel extends ChangeNotifier {
     final id = _sessionId;
     final startedAt = _sessionStartedAt;
     if (id == null || startedAt == null) return;
+    final readSeconds = sessionReadSeconds;
+    _lastCheckpointSeconds = readSeconds;
     _sessionSaver.schedule(
       SessionRecord(
         id: id,
@@ -571,7 +577,7 @@ class SessionViewModel extends ChangeNotifier {
         startedAt: startedAt,
         chosenDurationMinutes: _preferences.durationMinutes,
         extensions: _extensions,
-        readSeconds: sessionReadSeconds,
+        readSeconds: readSeconds,
         stopBlock: _blockIndex,
         stopWord: _tokenIndex,
         outcome: _outcome,
@@ -579,16 +585,21 @@ class SessionViewModel extends ChangeNotifier {
     );
   }
 
-  /// Checkpoint 1×/min: leitura parada no mesmo trecho também
-  /// deixa rastro, com perda menor que 1 min se o app morrer.
+  /// Checkpoint por tempo desde a última gravação, no tick do
+  /// timer — nunca na mudança do minuto exibido, cuja fase muda
+  /// ao retomar de segundo plano em tempo fracionário e poderia
+  /// pular o checkpoint por quase 2 min. Leitura parada no mesmo
+  /// trecho também deixa rastro, com perda menor que 1 min se o
+  /// app morrer.
   void _onTimerTick() {
     if (_disposed || _exited || _sessionId == null) return;
     if (_mode == SessionMode.timeUp || _mode == SessionMode.finished) {
       return;
     }
-    final minute = sessionReadSeconds ~/ 60;
-    if (minute <= _lastCheckpointMinute) return;
-    _lastCheckpointMinute = minute;
+    if (sessionReadSeconds - _lastCheckpointSeconds <
+        _checkpointIntervalSeconds) {
+      return;
+    }
     _scheduleSessionCheckpoint();
   }
 
@@ -609,7 +620,7 @@ class SessionViewModel extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _generation++;
-    _timer.removeListener(_onTimerTick);
+    _timer.onTick = null;
     // Sem desfecho definido, fechar a tela é interrupção; com
     // desfecho (tempo/texto), o registro já está fechado e o
     // upsert do mesmo id não duplica nem troca o desfecho.

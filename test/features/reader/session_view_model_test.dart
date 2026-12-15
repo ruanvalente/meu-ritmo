@@ -728,6 +728,38 @@ void main() {
       harness.viewModel.dispose();
     });
 
+    test('checkpoint não depende da mudança do minuto exibido após '
+        'segundo plano e retomada em tempo fracionário', () async {
+      final setup = timed(
+        durationMinutes: 5,
+        preferences: const ReadingPreferences(
+          durationMinutes: 5,
+          voiceEnabled: false,
+        ),
+      );
+      final harness = setup.harness;
+      await harness.viewModel.start(autoSpeak: false);
+      setup.advance(const Duration(seconds: 59, milliseconds: 500));
+      await harness.viewModel.onAppBackgrounded();
+      await harness.settle();
+      expect(harness.sessions.lastRecord!.readSeconds, 59);
+
+      harness.viewModel.onAppResumed();
+      for (var tick = 0; tick < 11; tick++) {
+        setup.advance(const Duration(seconds: 5));
+        await harness.settle();
+      }
+
+      expect(harness.viewModel.sessionReadSeconds, 114);
+      expect(harness.sessions.lastRecord!.readSeconds, 114);
+      expect(
+        harness.viewModel.sessionReadSeconds -
+            harness.sessions.lastRecord!.readSeconds,
+        lessThan(60),
+      );
+      harness.viewModel.dispose();
+    });
+
     test(
       'fim do tempo grava desfecho tempo no evento, antes do toque',
       () async {

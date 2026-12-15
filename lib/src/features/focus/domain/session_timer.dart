@@ -9,7 +9,9 @@ import 'package:flutter/foundation.dart';
 /// hora do aparelho não muda o tempo da sessão). A barra muda por
 /// salto de minuto, nunca deslizando: [fraction] é derivada dos
 /// minutos exibidos e os ouvintes só são avisados quando o minuto
-/// exibido muda ou quando o tempo termina. [elapsedForeground]
+/// exibido muda ou quando o tempo termina. [onTick] é chamado a
+/// cada conferência, para quem precisa de cadência própria (o
+/// checkpoint da sessão) sem redesenhar a tela. [elapsedForeground]
 /// acumula os segundos em primeiro plano entre segmentos e
 /// extensões, para o registro da sessão (MR-07).
 class SessionTimer extends ChangeNotifier {
@@ -38,6 +40,7 @@ class SessionTimer extends ChangeNotifier {
   bool _expired = false;
 
   void Function()? onExpire;
+  void Function()? onTick;
 
   Duration get total => _total;
   bool get expired => _expired;
@@ -143,6 +146,7 @@ class SessionTimer extends ChangeNotifier {
       _remaining = Duration.zero;
       _expired = true;
       notifyListeners();
+      onTick?.call();
       onExpire?.call();
       return;
     }
@@ -151,5 +155,6 @@ class SessionTimer extends ChangeNotifier {
       _lastShownMinutes = shown;
       notifyListeners();
     }
+    onTick?.call();
   }
 }
