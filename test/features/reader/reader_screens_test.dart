@@ -12,6 +12,7 @@ import 'package:meu_ritmo/src/features/reader/viewmodels/configure_reading_view_
 import 'package:meu_ritmo/src/features/reader/viewmodels/session_view_model.dart';
 import 'package:meu_ritmo/src/features/settings/domain/reading_preferences.dart';
 
+import '../../fakes/fake_comprehension_repository.dart';
 import '../../fakes/fake_reader.dart';
 import '../../fakes/fake_session_repository.dart';
 import '../../fakes/fake_text_repository.dart';
@@ -77,6 +78,7 @@ SessionScreen _session({
       ),
       positionSaver: FakeTextRepository(),
       sessionRepository: FakeSessionRepository(),
+      comprehensionRepository: FakeComprehensionRepository(),
       speechEngine: speech ?? FakeSpeechEngine(),
     ),
     autoSpeak: autoSpeak,
@@ -304,6 +306,8 @@ void main() {
       expect(find.bySemanticsLabel('Ouvir, voz desligada'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Próximo parágrafo'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Entendi'));
+      await tester.pumpAndSettle();
       expect(find.text('Trecho 2 de 3'), findsOneWidget);
     });
 
@@ -323,6 +327,8 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.bySemanticsLabel('Próximo parágrafo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pular pergunta'));
       await tester.pumpAndSettle();
 
       final viewport = tester.getRect(find.byType(SingleChildScrollView));
@@ -349,10 +355,16 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Próximo parágrafo'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Entendi'));
+      await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Próximo parágrafo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mais ou menos'));
       await tester.pumpAndSettle();
       expect(find.text('Terminar a leitura'), findsOneWidget);
       await tester.tap(find.text('Terminar a leitura'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Não entendi'));
       await tester.pumpAndSettle();
       expect(find.text('Leitura terminada · 3 de 3 trechos'), findsOneWidget);
       expect(find.text('Voltar para a biblioteca'), findsOneWidget);

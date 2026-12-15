@@ -9,6 +9,8 @@ import '../../../core/design/reader_layout.dart';
 import '../../../core/design/spacing.dart';
 import '../../../core/design/text_scale.dart';
 import '../../../core/design/typography.dart';
+import '../../comprehension/domain/comprehension_record.dart';
+import '../../comprehension/presentation/comprehension_screen.dart';
 import '../domain/configure_phrase.dart';
 import '../domain/reading_text.dart';
 import '../viewmodels/session_view_model.dart';
@@ -120,6 +122,9 @@ class _SessionScreenState extends State<SessionScreen>
     await move();
     if (!mounted || epoch != _manualMoveEpoch) return;
     if (viewModel.blockIndex == before) return;
+    // Avanço que abriu a Compreensão não anuncia posição: o
+    // cabeçalho da pergunta é o anúncio, e a volta anuncia uma vez.
+    if (viewModel.mode == SessionMode.comprehension) return;
     unawaited(
       SemanticsService.sendAnnouncement(
         View.of(context),
@@ -128,6 +133,31 @@ class _SessionScreenState extends State<SessionScreen>
       ),
     );
   }
+
+  /// Responder/pular volta à Sessão: anúncio de posição uma vez
+  /// só quando a voz não retoma falando, e o trecho revelado
+  /// pós-frame (o índice já mudou durante a pergunta).
+  void _resolveComprehension(ComprehensionAnswer answer) {
+    final resolution = viewModel.resolveComprehension(answer);
+    if (resolution == ComprehensionResolution.ignored) return;
+    if (resolution == ComprehensionResolution.nextBlockSilent) {
+      unawaited(
+        SemanticsService.sendAnnouncement(
+          View.of(context),
+          '${sessionPositionPhrase(viewModel.blockIndex, viewModel.text.totalBlocks)}.',
+          Directionality.of(context),
+        ),
+      );
+    }
+    if (resolution == ComprehensionResolution.nextBlockSilent ||
+        resolution == ComprehensionResolution.nextBlockSpeaking) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _revealCurrentBlock(animate: false),
+      );
+    }
+  }
+
+  void _exitComprehension() => unawaited(_exit());
 
   Future<void> _exit() async {
     if (_exiting) return;
@@ -164,6 +194,18 @@ class _SessionScreenState extends State<SessionScreen>
   }
 
   Widget _body(BuildContext context) {
+    // Compreensão é troca de corpo dentro desta rota: a pilha
+    // continua [Home, Sessão], voltar do sistema sai para a Home
+    // e nenhuma pergunta ressuscita pelo voltar.
+    final presentation = viewModel.pendingPresentation;
+    if (viewModel.mode == SessionMode.comprehension && presentation != null) {
+      return ComprehensionScreen(
+        key: ObjectKey(presentation),
+        presentation: presentation,
+        onResolve: _resolveComprehension,
+        onExit: _exitComprehension,
+      );
+    }
     final palette = AppPalette.of(context);
     final margin = readerMargin(context);
     final mode = viewModel.mode;

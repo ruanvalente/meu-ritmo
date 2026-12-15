@@ -17,6 +17,7 @@ import 'package:meu_ritmo/src/features/reader/viewmodels/configure_reading_view_
 import 'package:meu_ritmo/src/features/reader/viewmodels/session_view_model.dart';
 import 'package:meu_ritmo/src/features/settings/domain/reading_preferences.dart';
 
+import '../../fakes/fake_comprehension_repository.dart';
 import '../../fakes/fake_reader.dart';
 import '../../fakes/fake_session_repository.dart';
 import '../../fakes/fake_text_repository.dart';
@@ -99,6 +100,7 @@ class _Session {
       ),
       positionSaver: saver,
       sessionRepository: sessions,
+      comprehensionRepository: answers,
       speechEngine: this.speech,
       preferencesStore: preferencesStore,
       timer: timer,
@@ -108,6 +110,7 @@ class _Session {
   final FakeSpeechEngine speech;
   final FakeTextRepository saver = FakeTextRepository();
   final FakeSessionRepository sessions = FakeSessionRepository();
+  final FakeComprehensionRepository answers = FakeComprehensionRepository();
   final bool autoSpeak;
   late final SessionViewModel viewModel;
 
@@ -304,6 +307,7 @@ class _Flow extends StatelessWidget {
       opening: opening,
       positionSaver: repository,
       sessionRepository: FakeSessionRepository(),
+      comprehensionRepository: FakeComprehensionRepository(),
       speechEngine: speech,
       preferencesStore: store,
     );
@@ -483,6 +487,9 @@ void main() {
       expect(_colorOf(tester, 'Único trecho do texto.'), AppColors.text);
       await tester.tap(find.text('Terminar a leitura'));
       await tester.pumpAndSettle();
+      // MR-08: a Compreensão do último trecho vem antes do fim.
+      await tester.tap(find.text('Entendi'));
+      await tester.pumpAndSettle();
       expect(find.text('Leitura terminada · 1 de 1 trecho'), findsOneWidget);
       handle.dispose();
     });
@@ -567,17 +574,22 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel('Próximo parágrafo'));
       await tester.pumpAndSettle();
+      // MR-08: abrir a pergunta não anuncia posição; a volta
+      // silenciosa anuncia uma vez.
+      expect(announcements.messages, isEmpty);
+      await tester.tap(find.text('Entendi'));
+      await tester.pumpAndSettle();
       expect(session.viewModel.blockIndex, 3);
       expect(session.viewModel.completedBlocks, 3);
       _expectWindow(tester, current: 3, focus: true);
-      expect(announcements.messages, ['Trecho 4 de 5']);
+      expect(announcements.messages, ['Trecho 4 de 5.']);
 
       await tester.tap(find.bySemanticsLabel('Parágrafo anterior'));
       await tester.pumpAndSettle();
       expect(session.viewModel.blockIndex, 2);
       expect(session.viewModel.completedBlocks, 3);
       _expectWindow(tester, current: 2, focus: true);
-      expect(announcements.messages, ['Trecho 4 de 5', 'Trecho 3 de 5']);
+      expect(announcements.messages, ['Trecho 4 de 5.', 'Trecho 3 de 5']);
     });
   });
 
@@ -625,6 +637,8 @@ void main() {
         expect(session.viewModel.mode, SessionMode.speaking);
         session.speech.emitCompleted();
         await tester.pumpAndSettle();
+        await tester.tap(find.text('Entendi'));
+        await tester.pumpAndSettle();
         expect(session.viewModel.blockIndex, 3);
         expect(session.viewModel.completedBlocks, 3);
         _expectWindow(tester, current: 3, focus: true);
@@ -646,6 +660,8 @@ void main() {
 
       session.speech.emitCompleted();
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Pular pergunta'));
+      await tester.pumpAndSettle();
       expect(session.viewModel.blockIndex, 3);
       expect(session.viewModel.highlightedToken, isNull);
       expect(tester.widget<Text>(find.text(_blocks[3])).textSpan, isNull);
@@ -662,6 +678,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.bySemanticsLabel('Ouvir, voz desligada'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Próximo parágrafo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Entendi'));
       await tester.pumpAndSettle();
       _expectWindow(tester, current: 3, focus: true);
 
@@ -713,7 +731,10 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel('Próximo parágrafo'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Não entendi'));
+      await tester.pumpAndSettle();
       _expectWindow(tester, current: 3, focus: true);
+      expect(session.viewModel.mode, SessionMode.voiceFailed);
     });
 
     testWidgets('duração, barra e fim do tempo mantêm foco e posição', (
@@ -768,6 +789,10 @@ void main() {
       await tester.pumpWidget(_app(session.screen));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Terminar a leitura'));
+      await tester.pumpAndSettle();
+      // MR-08: Compreensão do último trecho antes do fim, sem Pausa.
+      expect(find.text('Compreensão'), findsOneWidget);
+      await tester.tap(find.text('Entendi'));
       await tester.pumpAndSettle();
 
       expect(find.text('Leitura terminada · 5 de 5 trechos'), findsOneWidget);
@@ -867,6 +892,8 @@ void main() {
         await tester.pumpAndSettle();
 
         await tester.tap(find.bySemanticsLabel('Próximo parágrafo'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Entendi'));
         await tester.pump();
         await tester.pump();
         final viewport = tester.getRect(find.byType(SingleChildScrollView));

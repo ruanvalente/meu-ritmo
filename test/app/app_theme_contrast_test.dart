@@ -147,4 +147,59 @@ void main() {
       });
     }
   });
+
+  group('contraste da Compreensão (V-MR08-15, claro e escuro)', () {
+    final pairs = <String, (Color, Color, double)>{
+      'claro text/bg (título e rótulo)': (AppColors.text, AppColors.bg, 13.77),
+      'escuro text/bg (título e rótulo)': (
+        AppColorsDark.text,
+        AppColorsDark.bg,
+        14.42,
+      ),
+      'claro text-muted/bg (Sair)': (AppColors.textMuted, AppColors.bg, 6.46),
+      'escuro text-muted/bg (Sair)': (
+        AppColorsDark.textMuted,
+        AppColorsDark.bg,
+        9.42,
+      ),
+      'claro text/surface (resumo)': (AppColors.text, AppColors.surface, 15.23),
+      'escuro text/surface (resumo)': (
+        AppColorsDark.text,
+        AppColorsDark.surface,
+        12.44,
+      ),
+      'claro primary/bg (pergunta)': (AppColors.primary, AppColors.bg, 5.85),
+      'escuro primary/bg (pergunta)': (
+        AppColorsDark.primary,
+        AppColorsDark.bg,
+        7.22,
+      ),
+      'claro text/surface-2 (botões)': (
+        AppColors.text,
+        AppColors.surface2,
+        12.58,
+      ),
+      'escuro text/surface-2 (botões)': (
+        AppColorsDark.text,
+        AppColorsDark.surface2,
+        10.66,
+      ),
+    };
+
+    for (final entry in pairs.entries) {
+      test('${entry.key} ≥ 4,5:1, na referência medida', () {
+        final ratio = _contrast(entry.value.$1, entry.value.$2);
+        expect(ratio, greaterThanOrEqualTo(minContrast));
+        expect(ratio, closeTo(entry.value.$3, 0.05));
+      });
+    }
+
+    test('focus-ring/bg ≥ 3:1 nos dois modos', () {
+      expect(_contrast(AppColors.focusRing, AppColors.bg), closeTo(8.46, 0.05));
+      expect(
+        _contrast(AppColorsDark.focusRing, AppColorsDark.bg),
+        closeTo(7.22, 0.05),
+      );
+    });
+  });
 }
