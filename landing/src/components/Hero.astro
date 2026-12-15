@@ -1,0 +1,217 @@
+---
+import Mascote from './Mascote.astro';
+import { heroSteps, navLinks } from '../data/content';
+---
+
+<section class="hero" id="inicio" aria-labelledby="hero-titulo">
+  <div class="wrap">
+    <div class="card">
+      <header class="topo">
+        <p class="marca">Meu Ritmo</p>
+        <nav aria-label="Navegação da página">
+          <ul>
+            {
+              navLinks.map((link) => (
+                <li>
+                  <a href={link.href}>{link.label}</a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+      </header>
+
+      <div class="conteudo">
+        <div class="texto">
+          <h1 id="hero-titulo">
+            <span>Terminar um texto,</span>
+            <span>no seu ritmo.</span>
+          </h1>
+          <p class="sub">
+            Você importa o seu texto, escolhe 5, 10 ou 15 minutos, ouve e
+            acompanha palavra por palavra.
+          </p>
+        </div>
+        <Mascote variant="principal" motion="respiro" class="coruja" />
+      </div>
+
+      <div class="barra">
+        <ol class="passos">
+          {
+            heroSteps.map((step, index) => (
+              <li>
+                <span class="numero" aria-hidden="true">
+                  0{index + 1}
+                </span>
+                <span class="nome">{step}</span>
+              </li>
+            ))
+          }
+        </ol>
+        <div class="acao">
+          <a class="pill pill-dark" href="#como-funciona">Ver como funciona</a>
+          <p>Grátis · sem assinatura · sem conta obrigatória</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    background: var(--bege);
+    padding-block: clamp(1rem, 3vw, 2rem);
+  }
+
+  .card {
+    background: var(--degrade);
+    border-radius: 1.75rem;
+    padding: clamp(1.5rem, 4vw, 3rem);
+    box-shadow: 0 1.5rem 3rem rgb(92 82 70 / 0.18);
+  }
+
+  .topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+  }
+
+  .marca {
+    font-family: var(--fonte-titulo);
+    font-size: 1.375rem;
+    font-weight: 700;
+    color: var(--texto);
+  }
+
+  nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+  }
+
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3.5rem;
+    padding: 0.5rem 0.875rem;
+    border-radius: 999px;
+    color: var(--texto);
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  nav a:hover,
+  nav a:focus-visible {
+    background: var(--branco);
+    color: var(--terracota);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    nav a:hover,
+    nav a:focus-visible {
+      transform: translateY(-2px);
+    }
+  }
+
+  .conteudo {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    align-items: center;
+    gap: 2rem;
+    padding-block: clamp(2.5rem, 6vw, 4.5rem);
+  }
+
+  h1 {
+    font-size: clamp(2.75rem, 7vw, 4.75rem);
+  }
+
+  h1 span {
+    display: block;
+  }
+
+  .sub {
+    color: var(--secundario);
+    font-size: 1.25rem;
+    max-width: 26rem;
+    margin-top: 1.5rem;
+  }
+
+  .coruja {
+    width: min(100%, 24rem);
+    justify-self: center;
+  }
+
+  .barra {
+    background: var(--branco);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    box-shadow: 0 0.75rem 2rem rgb(92 82 70 / 0.14);
+  }
+
+  .passos {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin-bottom: 1.25rem;
+  }
+
+  .passos li {
+    text-align: center;
+    padding-inline: 0.5rem;
+  }
+
+  .passos li + li {
+    border-left: 1px solid var(--linha);
+  }
+
+  .numero {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--secundario);
+  }
+
+  .nome {
+    font-weight: 700;
+    font-size: 1.0625rem;
+  }
+
+  .acao {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+  }
+
+  .acao p {
+    color: var(--secundario);
+    font-weight: 600;
+  }
+
+  @media (max-width: 44rem) {
+    .conteudo {
+      grid-template-columns: 1fr;
+      padding-block: 2.5rem;
+    }
+
+    .coruja {
+      width: min(100%, 17rem);
+    }
+
+    .passos {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem 0;
+    }
+
+    .passos li:nth-child(3) {
+      border-left: none;
+    }
+
+    .acao .pill {
+      width: 100%;
+    }
+  }
+</style>

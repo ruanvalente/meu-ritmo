@@ -1,0 +1,154 @@
+---
+import Mascote from './Mascote.astro';
+---
+
+<section class="baixar" id="baixar" aria-labelledby="baixar-titulo">
+  <div class="wrap">
+    <div class="card">
+      <div class="conteudo">
+        <div class="texto">
+          <p class="eyebrow">Baixar</p>
+          <h2 id="baixar-titulo">Baixe quando estiver disponível.</h2>
+          <p class="sub">
+            O Meu Ritmo ainda está sendo preparado. Quando estiver pronto, os
+            botões abaixo levam às lojas.
+          </p>
+        </div>
+        <Mascote variant="boas-vindas" class="coruja" />
+      </div>
+
+      <div class="barra">
+        <ul class="lojas" aria-label="Lojas, ainda indisponíveis">
+          <li>
+            <span class="loja" aria-disabled="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  d="M12 3v10.6M7.5 9.5 12 14l4.5-4.5M5 19.5h14"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"></path>
+              </svg>
+              Em breve na Google Play
+            </span>
+          </li>
+          <li>
+            <span class="loja" aria-disabled="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  d="M12 3v10.6M7.5 9.5 12 14l4.5-4.5M5 19.5h14"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"></path>
+              </svg>
+              Em breve na App Store
+            </span>
+          </li>
+        </ul>
+        <p class="nota">
+          Os botões ainda não levam a lugar nenhum. Sem data definida · sem
+          formulário · sem contador.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .baixar {
+    background: var(--bege);
+    padding-block: clamp(1rem, 3vw, 2rem);
+  }
+
+  .card {
+    background: var(--degrade);
+    border-radius: 1.75rem;
+    padding: clamp(1.5rem, 4vw, 3rem);
+    box-shadow: 0 1.5rem 3rem rgb(92 82 70 / 0.18);
+  }
+
+  .conteudo {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    align-items: center;
+    gap: 2rem;
+    padding-block: clamp(2rem, 5vw, 3.5rem);
+  }
+
+  h2 {
+    font-size: clamp(2.5rem, 6vw, 4rem);
+    max-width: 12ch;
+  }
+
+  .sub {
+    color: var(--secundario);
+    font-size: 1.1875rem;
+    max-width: 26rem;
+    margin-top: 1.5rem;
+  }
+
+  .coruja {
+    width: min(100%, 22rem);
+    justify-self: center;
+  }
+
+  .barra {
+    background: var(--branco);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    box-shadow: 0 0.75rem 2rem rgb(92 82 70 / 0.14);
+  }
+
+  .lojas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.125rem;
+  }
+
+  .loja {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    min-height: 3.5rem;
+    padding: 0.875rem 1.25rem;
+    background: var(--branco);
+    border: 2px solid var(--linha);
+    border-radius: 0.875rem;
+    color: var(--texto);
+    font-weight: 700;
+    font-size: 1.0625rem;
+    text-align: center;
+    cursor: not-allowed;
+  }
+
+  .loja svg {
+    width: 1.375rem;
+    height: 1.375rem;
+    flex-shrink: 0;
+    color: var(--terracota);
+  }
+
+  .nota {
+    color: var(--secundario);
+    font-weight: 600;
+  }
+
+  @media (max-width: 44rem) {
+    .conteudo {
+      grid-template-columns: 1fr;
+    }
+
+    .coruja {
+      width: min(100%, 16rem);
+    }
+
+    .lojas {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

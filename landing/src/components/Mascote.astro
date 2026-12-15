@@ -1,0 +1,63 @@
+---
+import principal from '../assets/mascote/mascote-coruja-principal.svg?raw';
+import boasVindas from '../assets/mascote/mascote-coruja-boas-vindas.svg?raw';
+import curiosa from '../assets/mascote/mascote-coruja-curiosa.svg?raw';
+import pausa from '../assets/mascote/mascote-coruja-pausa.svg?raw';
+import pretaCards from '../assets/mascote/mascote-coruja-preta-cards.svg?raw';
+import sobreEscuro from '../assets/mascote/mascote-coruja-sobre-escuro.svg?raw';
+
+export type MascoteVariant =
+  | 'principal'
+  | 'boas-vindas'
+  | 'curiosa'
+  | 'pausa'
+  | 'preta-cards'
+  | 'sobre-escuro';
+
+export type MascoteMotion = 'respiro' | 'nenhum';
+
+interface Props {
+  variant: MascoteVariant;
+  motion?: MascoteMotion;
+  class?: string;
+}
+
+const { variant, motion = 'nenhum', class: className } = Astro.props;
+
+const svgs: Record<MascoteVariant, string> = {
+  principal,
+  'boas-vindas': boasVindas,
+  curiosa,
+  pausa,
+  'preta-cards': pretaCards,
+  'sobre-escuro': sobreEscuro,
+};
+---
+
+<div class:list={['mascote', `motion-${motion}`, className]} aria-hidden="true" set:html={svgs[variant]} />
+
+<style>
+  .mascote {
+    line-height: 0;
+    transform-origin: 50% 100%;
+  }
+
+  .mascote :global(svg) {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .motion-respiro {
+    animation: respiro 3.6s ease-in-out infinite alternate;
+  }
+
+  @keyframes respiro {
+    from {
+      transform: scale(1);
+    }
+    to {
+      transform: scale(1.02);
+    }
+  }
+</style>
