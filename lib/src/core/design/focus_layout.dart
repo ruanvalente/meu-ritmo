@@ -10,4 +10,10 @@ class FocusLayout {
   static const double floatingBarPadding = 20;
   static const double progressBarHeight = 8;
   static const double bottomPadding = 24;
+
+  /// Abaixo desta altura disponível (paisagem curta), a barra de
+  /// ações compacta: respiros menores e botões lado a lado quando
+  /// a largura permite, para nada cortar a 200% de fonte.
+  static const double compactHeightThreshold = 480;
+  static const double actionsRowMinWidth = 560;
 }

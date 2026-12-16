@@ -347,10 +347,46 @@ void main() {
       _viewport(tester, const Size(800, 360));
       await tester.pumpWidget(_app(_Counts(), disableAnimations: true));
       await tester.pump();
-      expect(find.byType(SingleChildScrollView), findsOneWidget);
+      // Conteúdo rolável + barra compacta com rolagem de segurança.
+      expect(find.byType(SingleChildScrollView), findsNWidgets(2));
       final finish = tester.getRect(find.text('Terminar por hoje'));
       expect(finish.bottom, lessThanOrEqualTo(360));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('paisagem curta 800x360 a 200%: barra inteira visível', (
+      tester,
+    ) async {
+      _viewport(tester, const Size(800, 360));
+      final counts = _Counts();
+      await tester.pumpWidget(
+        _app(
+          counts,
+          progress: _progress(completed: 820, total: 850),
+          textScale: 2,
+          disableAnimations: true,
+        ),
+      );
+      await tester.pump();
+      for (final text in [
+        'Você leu 3 trechos nesta sessão',
+        'No texto: 820 de 850 trechos lidos · 96%',
+        'Voltar a ler',
+        'Terminar por hoje',
+      ]) {
+        final rect = tester.getRect(find.text(text));
+        expect(rect.top, greaterThanOrEqualTo(0), reason: text);
+        expect(rect.bottom, lessThanOrEqualTo(360), reason: text);
+      }
+      for (final type in [ElevatedButton, OutlinedButton]) {
+        final button = tester.getRect(find.byType(type));
+        expect(button.top, greaterThanOrEqualTo(0), reason: '$type');
+        expect(button.bottom, lessThanOrEqualTo(360), reason: '$type');
+        expect(button.height, greaterThanOrEqualTo(56), reason: '$type');
+      }
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Terminar por hoje'));
+      expect(counts.finish, 1);
     });
 
     testWidgets('tablet: coluna de no máximo 640 centrada', (tester) async {

@@ -74,13 +74,38 @@ class _PauseScreenState extends State<PauseScreen> {
                   padding: EdgeInsets.symmetric(
                     horizontal: readerMargin(context),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(child: _content(context, phrases)),
-                      _floatingBar(context, phrases),
-                      const SizedBox(height: FocusLayout.bottomPadding),
-                    ],
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final compact =
+                          constraints.maxHeight <
+                          FocusLayout.compactHeightThreshold;
+                      final bottomPadding = compact
+                          ? AppSpacing.cardPadding
+                          : FocusLayout.bottomPadding;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: _content(context, phrases)),
+                          if (compact)
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxHeight:
+                                    constraints.maxHeight - bottomPadding,
+                              ),
+                              child: SingleChildScrollView(
+                                child: _floatingBar(
+                                  context,
+                                  phrases,
+                                  compact: true,
+                                ),
+                              ),
+                            )
+                          else
+                            _floatingBar(context, phrases, compact: false),
+                          SizedBox(height: bottomPadding),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),
@@ -165,13 +190,22 @@ class _PauseScreenState extends State<PauseScreen> {
 
   /// Barra branca flutuante (G-RD-09): trechos da sessão e do
   /// texto, barra de progresso e os dois botões, na ordem da
-  /// página 10. Frase omitida não deixa buraco.
-  Widget _floatingBar(BuildContext context, PausePhrases phrases) {
+  /// página 10. Frase omitida não deixa buraco. Em altura curta
+  /// ([compact]), respiros menores e ações lado a lado; quem a
+  /// envolve limita a altura à disponível e rola só se ainda não
+  /// couber, para a ação inferior nunca cortar.
+  Widget _floatingBar(
+    BuildContext context,
+    PausePhrases phrases, {
+    required bool compact,
+  }) {
     final palette = AppPalette.of(context);
     final hasPhrases =
         phrases.sessionPhrase != null || phrases.textPhrase != null;
     return Container(
-      padding: const EdgeInsets.all(FocusLayout.floatingBarPadding),
+      padding: EdgeInsets.all(
+        compact ? AppSpacing.cardPadding : FocusLayout.floatingBarPadding,
+      ),
       decoration: floatingBarDecoration(Theme.of(context)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -208,18 +242,50 @@ class _PauseScreenState extends State<PauseScreen> {
                 ],
               ),
             ),
-          if (hasPhrases) const SizedBox(height: AppSpacing.cardPadding),
-          PrimaryReaderButton(
-            label: 'Voltar a ler',
-            onPressed: () => _leave(widget.onResume),
-          ),
-          const SizedBox(height: AppSpacing.betweenCards),
-          SecondaryReaderButton(
-            label: 'Terminar por hoje',
-            onPressed: () => _leave(widget.onFinish),
-          ),
+          if (hasPhrases)
+            SizedBox(
+              height: compact
+                  ? AppSpacing.betweenCards
+                  : AppSpacing.cardPadding,
+            ),
+          _actions(compact: compact),
         ],
       ),
+    );
+  }
+
+  Widget _actions({required bool compact}) {
+    final resume = PrimaryReaderButton(
+      label: 'Voltar a ler',
+      onPressed: () => _leave(widget.onResume),
+    );
+    final finish = SecondaryReaderButton(
+      label: 'Terminar por hoje',
+      onPressed: () => _leave(widget.onFinish),
+    );
+    final stacked = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        resume,
+        const SizedBox(height: AppSpacing.betweenCards),
+        finish,
+      ],
+    );
+    if (!compact) return stacked;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < FocusLayout.actionsRowMinWidth) {
+          return stacked;
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: resume),
+            const SizedBox(width: AppSpacing.betweenCards),
+            Expanded(child: finish),
+          ],
+        );
+      },
     );
   }
 }
