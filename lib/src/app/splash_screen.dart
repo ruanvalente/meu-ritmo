@@ -78,12 +78,16 @@ class _SplashScreenState extends State<SplashScreen> {
                   // cortar a barra flutuante (fonte até 200% sem
                   // corte, DESIGN.md §6).
                   final largeText =
-                      MediaQuery.textScalerOf(context).scale(1) > 1.05;
-                  final scrollable = largeText || constraints.maxHeight < 600;
+                      MediaQuery.textScalerOf(context).scale(1) >
+                      SplashLayout.largeTextScaleThreshold;
+                  final scrollable =
+                      largeText ||
+                      constraints.maxHeight < SplashLayout.scrollableMaxHeight;
                   final content = _SplashContent(
                     scrollable: scrollable,
                     haloSize: SplashLayout.haloSizeFor(constraints.maxHeight),
-                    compact: constraints.maxHeight < 680,
+                    compact:
+                        constraints.maxHeight < SplashLayout.compactMaxHeight,
                   );
                   if (scrollable) {
                     return SingleChildScrollView(

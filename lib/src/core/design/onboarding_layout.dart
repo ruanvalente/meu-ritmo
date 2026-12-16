@@ -19,6 +19,8 @@ class OnboardingLayout {
   static const double stepIndicatorDotSize = 8;
   static const double stepIndicatorCurrentWidth = 20;
   static const double stepIndicatorGap = 6;
+  static const double stepIndicatorAlignment = 0.5;
+  static const double stepSlideFraction = 0.01;
   static const Duration stepTransitionDuration = Duration(milliseconds: 200);
   static const double controlsStackedMaxWidth = 420;
   static const double controlsNarrowMaxWidth = 320;

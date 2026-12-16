@@ -17,4 +17,10 @@ class SplashLayout {
   }
 
   static const double subtitleMaxWidth = 320;
+
+  /// Acima desta escala de fonte (ou abaixo de [scrollableMaxHeight])
+  /// o conteúdo rola em vez de cortar a barra flutuante.
+  static const double largeTextScaleThreshold = 1.05;
+  static const double scrollableMaxHeight = 600;
+  static const double compactMaxHeight = 680;
 }

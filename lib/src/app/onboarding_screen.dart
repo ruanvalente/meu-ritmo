@@ -138,7 +138,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                   opacity: animation,
                                   child: SlideTransition(
                                     position: Tween<Offset>(
-                                      begin: const Offset(0, 0.01),
+                                      begin: const Offset(
+                                        0,
+                                        OnboardingLayout.stepSlideFraction,
+                                      ),
                                       end: Offset.zero,
                                     ).animate(animation),
                                     child: child,
@@ -363,7 +366,10 @@ class _Controls extends StatelessWidget {
             skip,
             Expanded(
               child: Align(
-                alignment: const Alignment(0.5, 0),
+                alignment: const Alignment(
+                  OnboardingLayout.stepIndicatorAlignment,
+                  0,
+                ),
                 child: indicators,
               ),
             ),
