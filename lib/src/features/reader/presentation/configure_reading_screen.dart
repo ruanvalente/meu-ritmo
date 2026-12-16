@@ -1,7 +1,7 @@
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design/calm_visual.dart';
+import '../../../core/design/mascot.dart';
 import '../../../core/design/palette.dart';
 import '../../../core/design/radius.dart';
 import '../../../core/design/reader_layout.dart';
@@ -90,7 +90,7 @@ class _ConfigureReadingScreenState extends State<ConfigureReadingScreen> {
     final backButton = TextButton(
       onPressed: () => Navigator.of(context).pop(),
       style: TextButton.styleFrom(
-        foregroundColor: palette.primary,
+        foregroundColor: palette.accent,
         minimumSize: const Size(
           AppSpacing.minTouchTarget,
           AppSpacing.minTouchTarget,
@@ -98,31 +98,26 @@ class _ConfigureReadingScreenState extends State<ConfigureReadingScreen> {
         padding: EdgeInsets.zero,
         alignment: Alignment.centerLeft,
       ),
-      child: Text('← Voltar', style: interfaceStyle(palette)),
+      child: Text(
+        'Voltar',
+        style: interfaceStyle(palette).copyWith(
+          color: palette.accent,
+          fontWeight: AppTypography.emphasisWeight,
+        ),
+      ),
     );
     final title = Semantics(
       header: true,
       child: Text(
         'Configurar Leitura',
-        style: AppTextStyles.screenTitle.copyWith(color: palette.text),
+        style: AppTextStyles.displayTitle.copyWith(color: palette.text),
       ),
     );
-    // Fonte grande: título em largura total abaixo do voltar, como o
-    // topo da Sessão, para não espremer nem cortar a 200%.
-    if (AppTextScale.isLarge(context)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Align(alignment: Alignment.centerLeft, child: backButton),
-          title,
-        ],
-      );
-    }
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        backButton,
-        const SizedBox(width: AppSpacing.grid),
-        Expanded(child: title),
+        Align(alignment: Alignment.centerLeft, child: backButton),
+        title,
       ],
     );
   }
@@ -205,7 +200,7 @@ class _ConfigureReadingScreenState extends State<ConfigureReadingScreen> {
                 ),
                 const SizedBox(height: AppSpacing.cardPadding),
                 ReaderChipGroup<ReadingFont>(
-                  label: 'Fonte',
+                  label: 'Fonte de leitura',
                   options: const [
                     ChipOption(ReadingFont.standard, 'Padrão'),
                     ChipOption(ReadingFont.dyslexia, 'Para dislexia'),
@@ -256,7 +251,7 @@ class _ConfigureReadingScreenState extends State<ConfigureReadingScreen> {
                   ],
                   selected: viewModel.preferences.speechRate,
                   onSelected: viewModel.selectSpeechRate,
-                  chipHeight: AppSpacing.minTouchTarget,
+                  chipHeight: ReaderLayout.choiceChipHeight,
                   twoByTwo: true,
                 ),
                 const SizedBox(height: AppSpacing.cardPadding),
@@ -338,8 +333,13 @@ class _TextCard extends StatelessWidget {
                 color: palette.surface2,
                 borderRadius: BorderRadius.circular(AppRadius.panel),
               ),
-              padding: const EdgeInsets.all(AppSpacing.grid),
-              child: const CalmVisual(kind: CalmVisualKind.book),
+              alignment: Alignment.center,
+              child: Mascot(
+                variant: Theme.of(context).brightness == Brightness.dark
+                    ? MascotVariant.sobreEscuro
+                    : MascotVariant.pretaCards,
+                size: ReaderLayout.textPanelWidth - AppSpacing.grid,
+              ),
             ),
           ),
           const SizedBox(width: AppSpacing.cardPadding),
@@ -392,11 +392,11 @@ class _SizeGroup extends StatelessWidget {
     final largeText = AppTextScale.isLarge(context);
     final preview = Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.betweenCards),
+      padding: const EdgeInsets.all(AppSpacing.cardPadding),
       decoration: BoxDecoration(
         color: palette.surface,
         border: Border.all(color: palette.border),
-        borderRadius: BorderRadius.circular(AppRadius.panel),
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: Semantics(
         label: 'Prévia da leitura. $previewSentence',
@@ -428,9 +428,9 @@ class _SizeGroup extends StatelessWidget {
         Semantics(
           header: true,
           child: Text(
-            'Tamanho',
-            style: secondaryStyle(palette),
-            textAlign: TextAlign.center,
+            'Tamanho da letra (prévia ao vivo)',
+            style: secondaryStyle(palette)
+                .copyWith(fontWeight: AppTypography.emphasisWeight),
           ),
         ),
         const SizedBox(height: AppSpacing.grid),
@@ -481,19 +481,18 @@ class _SizeButton extends StatelessWidget {
       enabled: enabled,
       onPressed: onPressed,
       style: ElevatedButton.styleFrom(
-        backgroundColor: palette.surface2,
+        backgroundColor: palette.surface,
         foregroundColor: enabled ? palette.text : palette.textMuted,
-        disabledBackgroundColor: palette.surface2,
+        disabledBackgroundColor: palette.surface,
         disabledForegroundColor: palette.textMuted,
         elevation: 0,
         minimumSize: const Size(
-          AppSpacing.primaryButtonMinHeight,
-          AppSpacing.primaryButtonMinHeight,
+          ReaderLayout.choiceChipHeight,
+          ReaderLayout.choiceChipHeight,
         ),
         padding: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.button),
-        ),
+        shape: const StadiumBorder(),
+        side: BorderSide(color: palette.border),
       ),
       child: Text(label, style: AppTextStyles.button),
     );

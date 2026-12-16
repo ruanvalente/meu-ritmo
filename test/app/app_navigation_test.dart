@@ -197,7 +197,7 @@ void main() {
     expect(route.transitionDuration, Duration.zero);
     expect(route.reverseTransitionDuration, Duration.zero);
 
-    await tester.tap(find.text('← Voltar'));
+    await tester.tap(find.text('Voltar'));
     await tester.pumpAndSettle();
 
     expect(find.text('Olá.'), findsOneWidget);

@@ -10,5 +10,6 @@ class AppSpacing {
   static const double minTouchTarget = 48;
   static const double primaryButtonMinHeight = 56;
   static const double iconArea = 48;
+  static const double cardIconSize = 28;
   static const double minGapBetweenTargets = 8;
 }

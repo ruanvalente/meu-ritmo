@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/design/button_styles.dart';
 import '../../../../core/design/colors.dart';
 import '../../../../core/design/palette.dart';
+import '../../../../core/design/reader_layout.dart';
 import '../../../../core/design/radius.dart';
 import '../../../../core/design/spacing.dart';
 import '../../../../core/design/text_scale.dart';
@@ -257,7 +258,7 @@ class ReaderChipGroup<T> extends StatelessWidget {
     required this.options,
     required this.selected,
     required this.onSelected,
-    this.chipHeight = AppSpacing.primaryButtonMinHeight,
+    this.chipHeight = ReaderLayout.choiceChipHeight,
     this.twoByTwo = false,
     super.key,
   });
@@ -280,8 +281,8 @@ class ReaderChipGroup<T> extends StatelessWidget {
           header: true,
           child: Text(
             label,
-            style: secondaryStyle(palette),
-            textAlign: TextAlign.center,
+            style: secondaryStyle(palette)
+                .copyWith(fontWeight: AppTypography.emphasisWeight),
           ),
         ),
         const SizedBox(height: AppSpacing.grid),
@@ -347,7 +348,7 @@ class ReaderChipGroup<T> extends StatelessWidget {
         child: ElevatedButton(
           onPressed: () => onSelected(option.value),
           style: ElevatedButton.styleFrom(
-            backgroundColor: isSelected ? palette.primary : palette.surface2,
+            backgroundColor: isSelected ? palette.primary : palette.surface,
             foregroundColor: isSelected ? palette.primaryText : palette.text,
             elevation: 0,
             minimumSize: Size.fromHeight(chipHeight),
@@ -395,7 +396,13 @@ class ReaderSwitchRow extends StatelessWidget {
     return MergeSemantics(
       child: Row(
         children: [
-          Expanded(child: Text(label, style: interfaceStyle(palette))),
+          Expanded(
+            child: Text(
+              label,
+              style: interfaceStyle(palette)
+                  .copyWith(fontWeight: AppTypography.emphasisWeight),
+            ),
+          ),
           const SizedBox(width: AppSpacing.betweenCards),
           Switch(
             value: value,

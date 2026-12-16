@@ -208,29 +208,46 @@ Textos prontos
 
 ### 4.3 Importar (F-02)
 
-**Objetivo:** trazer um texto para dentro do app em 4 toques no primeiro uso.
+**Objetivo:** trazer um texto para dentro do app em 4 toques no primeiro uso. Tela intermediária legível do redesign v2 (issue #30, PDF págs. 7–8): bege, título serifado, cartões claros e pílulas pretas, sem imagem atrás das escolhas e sem mascote inteiro.
 
 Wireframe textual:
 
-```
-Importar
+```text
+Voltar (terracota)
+Importar (serifada)
+De onde vem o texto?
 
-[ Colar texto ]
-[ Abrir PDF ]
-[ Foto da página ]
-[ Texto pronto ]
+[ ícone  Colar texto            ]
+[        Colar um texto copiado]
+[ ícone  Abrir PDF      Escolhido ]  (escolhida: cartão preto)
+[        Um arquivo do aparelho ]
+[ ícone  Foto da página         ]
+[        Fotografar uma página  ]
+[ ícone  Texto pronto           ]
+[        Um dos textos do app   ]
 
-— depois de escolher —
+PDF de 2 colunas: a ordem de leitura não é garantida.
+Fotografar a página costuma funcionar melhor.
 
-Título [ campo editável ]
-Prévia das primeiras linhas...
-128 palavras · 2 trechos
+[ Continuar ]  (pílula preta de 56 dp, fixa no rodapé)
+
+— depois de continuar —
+
+Voltar (terracota)
+Confira o texto (serifada)
+Título
+[ campo editável ]
+Prévia
+[ cartão claro com as primeiras linhas ]
+( 128 palavras · 2 trechos )  (pílula preta)
+O texto é dividido em trechos curtos. Você lê um de
+cada vez, no seu ritmo.
 
 [ Voltar ]  [ Continuar ]
 ```
 
-- Conteúdo: 4 cartões grandes — Colar texto / Abrir PDF / Foto da página (OCR básico) / Texto pronto. Depois da escolha: título editável, prévia das primeiras linhas, contagem de palavras, botões "Continuar" e "Voltar". **Linha da prévia (G-PA-03, issue #22):** "128 palavras · 2 trechos" (singular/plural corretos), só depois da divisão em trechos — durante "Lendo seu arquivo…" nenhuma contagem, nunca "0 trechos" nem número provisório; sem % e sem barra.
-- Ações: escolher o cartão, confirmar com "Continuar" (vai para Configurar Leitura). "Continuar" fica desabilitado em tom neutro enquanto nenhum cartão estiver selecionado.
+- Conteúdo: 4 cartões grandes com ícone e rótulo pt-BR — Colar texto ("Colar um texto copiado") / Abrir PDF ("Um arquivo do aparelho") / Foto da página ("Fotografar uma página", OCR básico) / Texto pronto ("Um dos textos do app"). Tocar num cartão só escolhe a origem: o cartão fica preto (`primary`/`primary-text`; no escuro, pílula creme) e diz "Escolhido" em texto, nunca só pela cor; "Continuar" (pílula de 56 dp no rodapé) executa a origem escolhida e fica desabilitado em tom neutro enquanto nenhum cartão estiver selecionado. A limitação do PDF de 2 colunas é dita já nas origens ("PDF de 2 colunas: a ordem de leitura não é garantida. Fotografar a página costuma funcionar melhor."). Texto pronto abre o catálogo nos mesmos cartões claros; tocar num texto do catálogo vai à prévia.
+- Prévia ("Confira o texto"): "Voltar" terracota no topo e no rodapé (secundário claro) descarta o rascunho e volta à Home/Biblioteca; título editável com rótulo acima do campo (raio de campo, fundo `surface`); na colagem, campo "Texto" com o mesmo desenho; prévia das primeiras linhas em cartão claro com rótulo "Prévia"; **linha da prévia (G-PA-03, issue #22)** em pílula preta: "128 palavras · 2 trechos" (singular/plural e milhar pt-BR), só depois da divisão em trechos — durante "Lendo seu arquivo…" nenhuma contagem, nunca "0 trechos" nem número provisório; sem % e sem barra; frase calma "O texto é dividido em trechos curtos. Você lê um de cada vez, no seu ritmo."; "Continuar" primário ao lado do "Voltar" (empilham a fonte grande) leva a Configurar Leitura. No PDF importado, o aviso de 2 colunas e "Fotografar a página" continuam na prévia.
 - Estados:
   - Carregando: "Lendo seu arquivo…" com barra estática (sem pulsar).
   - Erro de OCR sem texto legível: "Não consegui ler essa foto. Tente com mais luz, com a página reta, ou cole o texto." + "Tentar outra foto" / "Colar texto".
@@ -241,20 +258,23 @@ Prévia das primeiras linhas...
 
 ### 4.4 Configurar Leitura (F-03, F-04, F-05)
 
-**Objetivo:** ajustar a leitura em 1 tela, sem rolagem longa, com prévia ao vivo (UX-12).
+**Objetivo:** ajustar a leitura em 1 tela, sem rolagem longa, com prévia ao vivo (UX-12). Tela intermediária legível do redesign v2 (issue #30, PDF pág. 8): "Voltar" terracota acima do título serifado, cartão do texto com a coruja preta pequena sobre painel de apresentação, rótulos de grupo à esquerda em semibold, chips selecionados pretos e claros os demais (alvos de 52 dp), interruptores com rótulo em texto e "Começar a ler" em pílula preta de 56 dp fixa no rodapé.
 
 Wireframe textual:
 
 ```
-Configurar Leitura
+Voltar
+Configurar Leitura (serifada)
+[ coruja | Título do texto · tamanho em trechos ]
 
 Duração
 [ 5 min ] [ 10 min ] [ 15 min ]
 
-Fonte
+Fonte de leitura
 [ Padrão ] [ Para dislexia ]
 
-Tamanho [ A- ]  [ prévia ao vivo ]  [ A+ ]
+Tamanho da letra (prévia ao vivo)
+[ A− ]  [ prévia ao vivo ]  [ A+ ]
 
 Espaçamento
 [ Normal ] [ Largo ]
@@ -270,7 +290,7 @@ Mostrar só um parágrafo por vez.
 [ Começar a ler ]
 ```
 
-- Conteúdo: duração 5/10/15 min (padrão 10); fonte Padrão / Para dislexia; tamanho A-/A+ com prévia ao vivo; espaçamento Normal/Largo; voz liga/desliga + velocidade 0,75×/1×/1,25×/1,5×; modo foco liga/desliga ("Mostrar só um parágrafo por vez"). **Cabeçalho do texto (G-PA-03, implementado na MR-05):** título + frase de progresso absoluto (retomada: "18 de 40 trechos lidos · 45%"; aberto sem concluído: "Você parou no trecho 1 de 40"; texto novo: "40 trechos · ~20 min no total"; terminado: "Leitura terminada · 40 de 40 trechos") + barra larga quando houver progresso. Nenhuma estimativa de quantos trechos cabem numa sessão.
+- Conteúdo: duração 5/10/15 min (padrão 10); Fonte de leitura Padrão / Para dislexia; Tamanho da letra A−/A+ em pílulas claras com prévia ao vivo em cartão claro; espaçamento Normal/Largo; voz liga/desliga + velocidade 0,75×/1×/1,25×/1,5×; modo foco liga/desliga ("Mostrar só um parágrafo por vez"). **Cabeçalho do texto (G-PA-03, implementado na MR-05):** título + frase de progresso absoluto (retomada: "18 de 40 trechos lidos · 45%"; aberto sem concluído: "Você parou no trecho 1 de 40"; texto novo: "40 trechos · ~20 min no total"; terminado: "Leitura terminada · 40 de 40 trechos") + barra larga quando houver progresso. Nenhuma estimativa de quantos trechos cabem numa sessão.
 - Padrões (D-10): 10 min, fonte Padrão, voz ligada, modo foco desligado.
 - Ações: "Começar a ler" (primário, no rodapé) vai para Sessão. "Usar meus ajustes de sempre" só aparece se houver preferência salva.
 - Estados:
