@@ -266,3 +266,26 @@ class FocusRingPainter extends CustomPainter {
     return oldDelegate.color != color || oldDelegate.radius != radius;
   }
 }
+
+/// Pílula secundária clara com borda (G-RD-04), 56 dp.
+ButtonStyle secondaryPillStyle(ThemeData theme) {
+  final palette = AppPalette.forBrightness(theme.brightness);
+  return OutlinedButton.styleFrom(
+    backgroundColor: palette.surface,
+    foregroundColor: palette.text,
+    minimumSize: const Size.fromHeight(AppSpacing.primaryButtonMinHeight),
+    side: BorderSide(color: palette.border, width: restingBorderWidth),
+    shape: const StadiumBorder(),
+    backgroundBuilder: focusRingBackgroundBuilder(radius: AppRadius.pill),
+  );
+}
+
+/// Barra branca flutuante (G-RD-09): só Splash e Pausa.
+BoxDecoration floatingBarDecoration(ThemeData theme) {
+  final dark = theme.brightness == Brightness.dark;
+  return BoxDecoration(
+    color: dark ? AppColorsDark.floatingBar : AppColors.floatingBar,
+    borderRadius: BorderRadius.circular(AppRadius.pill),
+    boxShadow: const [AppColors.floatingBarShadow],
+  );
+}

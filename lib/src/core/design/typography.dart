@@ -6,6 +6,8 @@ class AppTypography {
 
   static const String fontFamily = 'Atkinson Hyperlegible';
   static const String dyslexiaFontFamily = 'OpenDyslexic';
+  static const String displayFontFamily = 'Noto Serif Display';
+  static const List<String> displayFontFallback = ['Georgia', 'serif'];
 
   static const double screenTitleSize = 22;
   static const double screenTitleLineHeight = 28;
@@ -34,6 +36,17 @@ class AppTypography {
 
 class AppTextStyles {
   const AppTextStyles._();
+
+  /// Título serifado display (G-RD-02): só títulos e marca, nunca leitura
+  /// nem botões. Noto Serif Display SemiBold 600 empacotada pelo gate da
+  /// issue #27 (2026-12-16), com fallback serifado do sistema.
+  static const TextStyle displayTitle = TextStyle(
+    fontFamily: AppTypography.displayFontFamily,
+    fontFamilyFallback: AppTypography.displayFontFallback,
+    fontSize: 28,
+    height: 34 / 28,
+    fontWeight: AppTypography.emphasisWeight,
+  );
 
   static const TextStyle screenTitle = TextStyle(
     fontFamily: AppTypography.fontFamily,

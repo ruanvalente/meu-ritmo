@@ -14,6 +14,8 @@ class AppPalette {
     required this.primaryText,
     required this.highlight,
     required this.border,
+    required this.accent,
+    required this.presentation,
   });
 
   factory AppPalette.of(BuildContext context) =>
@@ -31,6 +33,8 @@ class AppPalette {
         primaryText: AppColorsDark.primaryText,
         highlight: AppColorsDark.highlight,
         border: AppColorsDark.border,
+        accent: AppColorsDark.accent,
+        presentation: AppColorsDark.presentation,
       );
     }
     return const AppPalette(
@@ -43,6 +47,8 @@ class AppPalette {
       primaryText: AppColors.primaryText,
       highlight: AppColors.highlight,
       border: AppColors.border,
+      accent: AppColors.accent,
+      presentation: AppColors.presentation,
     );
   }
 
@@ -55,4 +61,6 @@ class AppPalette {
   final Color primaryText;
   final Color highlight;
   final Color border;
+  final Color accent;
+  final Color presentation;
 }

@@ -42,53 +42,62 @@ Funcionalidades (F-01..F-09, mesmas de `PRODUCT.md`): F-01 Biblioteca, F-02 Impo
 
 ### 3.1 Cores — modo claro (padrão)
 
+Novo padrão visual validado em 2026-12-15 (redesign v2, G-RD-01/G-RD-04/G-RD-10; fundação na issue #27). O verde sereno sai do papel de primário e fica só na confirmação calma (`success-*`). Contrastes medidos por cálculo WCAG entre parênteses.
+
 | Token | Valor | Uso |
 |---|---|---|
-| `bg` | #F7F1E3 | Fundo da tela — creme quente. Nunca branco puro #FFFFFF em leitura. |
-| `surface` | #FFFDF6 | Fundo de cartões e painéis. |
-| `surface-2` | #EFE7D3 | Fundo secundário; fundo da barra de tempo. |
-| `text` | #26241F | Texto principal. Contraste com `bg` superior a 12:1. |
-| `text-muted` | #5C564A | Texto secundário. Contraste mínimo 4,5:1 com o fundo onde aparece. |
-| `primary` | #33665A | Verde-azulado sereno. Botão primário, preenchimento da barra de tempo. |
-| `primary-text` | #FFFFFF | Texto sobre `primary`. Contraste mínimo 4,5:1. |
-| `highlight` | #FFE9A8 | Fundo da palavra lida (karaokê), com texto `text` (#26241F). |
-| `focus-ring` | #1F4D44 | Anel de foco, 3 px. |
-| `success-bg` / `success-text` | #E6F0E8 / #2F6B4A | Confirmação calma. |
+| `bg` | #FAF6EE | Fundo da tela — bege papel. Nunca branco puro #FFFFFF em leitura. |
+| `surface` | #FFFCF5 | Fundo de cartões e painéis (`text` sobre ele 14,63:1). |
+| `surface-2` / `presentation` | #E9DFD0 | Fundo secundário e bege de apresentação do mascote (`text` 11,37:1; `text-muted` 5,79:1). |
+| `text` | #2B2620 | Texto principal (13,91:1 sobre `bg`). |
+| `text-muted` | #5C5246 | Texto secundário e vizinhos esmaecidos do modo foco (7,08:1 sobre `bg`). |
+| `primary` | #1A1815 | Preto quente. Pílula primária de 56 dp e chip selecionado (seleção também dita em texto). |
+| `primary-text` | #FFFFFF | Texto sobre `primary` (17,72:1). |
+| `accent` | #92421C | Terracota: rótulos, barra de tempo e anel de foco (6,45:1 sobre `bg`). |
+| `marigold` | #E89B1C | Só decoração (bico/marcador do mascote, progresso no escuro). Nunca em texto, botão ou estado. |
+| `highlight` | #FFE9A8 | Fundo da palavra lida, com texto `text` (12,47:1). |
+| `focus-ring` | igual a `accent` | Anel de foco, 3 px, redefinido sobre bege. |
+| `floating-bar` | #FFFFFF | Barra branca flutuante, só Splash e Pausa (G-RD-09), com sombra suave própria. |
+| `gradient` | #F3E9D7 → #E6D5B8 | Degradê calmo bege/creme + halo do mascote. Sem folha/floral; nunca atrás do texto da Sessão. |
+| `success-bg` / `success-text` | #E6F0E8 / #2F6B4A | Confirmação calma (único verde que fica). |
 | `error-bg` / `error-text` | #F7E6E1 / #8A3D2E | Erro suave, terracota escuro. Nunca vermelho vivo. |
 | `warning-bg` / `warning-text` | #FBF0D3 / #6B5518 | Aviso suave. |
-| `border` | #E3DAC2 | Borda de 1 px em vez de sombra forte. |
-| `shadow` | 0 1px 2px rgba(38,36,31,0.08) | Sombra máxima permitida. Elevação quase nenhuma. |
+| `border` | #DED2C0 | Borda de 1 px em vez de sombra forte. |
+| `shadow` | 0 1px 2px rgba(43,38,32,0.08) | Sombra máxima dos cartões. A barra flutuante tem sombra suave própria (G-RD-09). |
 
-### 3.2 Cores — modo escuro suave
+### 3.2 Cores — modo escuro quente
 
-Nunca preto puro #000000 no escuro. Nunca branco puro #FFFFFF em leitura.
+Marrom-preto quente, nunca preto puro #000000; nunca branco puro #FFFFFF em leitura (G-RD-06).
 
 | Token | Valor | Uso |
 |---|---|---|
-| `bg-dark` | #1E1E1A | Fundo da tela no escuro. |
-| `surface-dark` | #2A2A25 | Fundo de cartões no escuro. |
-| `surface-2-dark` | #35352E | Fundo secundário no escuro (painel calmo do cartão, bolha do Onboarding, chip não selecionado, trilha da barra de progresso). Token novo da issue #19: distingue-se de `bg-dark` e de `surface-dark` sem preto/branco puro; contraste medido por cálculo WCAG — `text-dark` sobre ele 10,66:1, `text-muted-dark` sobre ele 6,96:1, traço `primary-dark` sobre ele 5,33:1. |
-| `border-dark` | igual a `surface-2-dark` | Borda de 1 px no escuro; alias de `surface-2-dark`, sem valor novo além do acima. |
+| `bg-dark` | #201B16 | Fundo da tela no escuro (`text-dark` 14,73:1). |
+| `surface-dark` | #2A241E | Cartões um tom acima do fundo (`text-dark` 13,23:1). |
+| `surface-2-dark` / `presentation-dark` | #372E25 | Painel calmo, chip não selecionado, trilha de progresso (`text-dark` 11,47:1; `text-muted-dark` 8,32:1). |
+| `border-dark` | igual a `surface-2-dark` | Borda de 1 px no escuro; alias, sem valor novo. |
 | `text-dark` | #F2EEE3 | Texto principal no escuro. |
-| `text-muted-dark` | #C9C2B0 | Texto secundário no escuro. |
-| `primary-dark` | #7FB5A6 | Primário no escuro. |
-| `primary-text-dark` | igual a `bg-dark` (#1E1E1A) | Texto sobre `primary-dark` (chip selecionado, botão primário, botão central da Sessão). Alias de `bg-dark`, sem cor nova; contraste 7,22:1 sobre `primary-dark` (gate G-MR05-04, MR-05). |
-| `focus-ring-dark` | igual a `primary-dark` | Anel de foco no escuro; alias do primário, sem valor novo. |
-| `highlight-dark` | #5A4D1F | Fundo da palavra lida no escuro, com texto `text-dark` (#F2EEE3). |
-| `error-text-dark` | #E8AFA3 sobre #3A2320 | Texto de erro no escuro. |
+| `text-muted-dark` | #D8CBB6 | Texto secundário e vizinhos esmaecidos (10,68:1 sobre `bg-dark`). |
+| `primary-dark` | #F2EEE3 | Pílula creme no escuro (chip selecionado, botão primário). |
+| `primary-text-dark` | #1A1815 | Preto quente sobre a pílula creme (15,28:1). |
+| `accent-dark` | #E0A37E | Terracota clara para rótulos/barra no escuro (7,90:1 sobre `bg-dark`). |
+| `marigold-dark` | igual a `marigold` | Barra de progresso no escuro; só decoração/progresso, nunca texto. |
+| `focus-ring-dark` | igual a `primary-dark` | Anel de foco no escuro; alias do primário. |
+| `highlight-dark` | #4A4420 | Oliva escuro: fundo da palavra lida, com `text-dark` (8,47:1). |
+| `error-text-dark` | #E8AFA3 sobre #3A2320 | Texto de erro no escuro (7,70:1). |
 
-O modo escuro segue o sistema ou é opção em Configurar Leitura — decisão de implementação, o desenho não muda. Os pares finais de contraste devem ser medidos com ferramenta em QA (R-UX-02).
+O modo escuro segue o sistema ou é opção em Configurar Leitura — decisão de implementação, o desenho não muda.
 
 ### 3.3 Tipografia
 
-Fonte padrão: **Atkinson Hyperlegible**. Fonte opcional para dislexia: **OpenDyslexic** — como escolha do usuário, sem promessa de eficácia (a literatura sobre a eficácia de fontes para dislexia não é conclusiva; a escolha existe porque a pessoa pode preferir ler com ela, não porque o app garanta resultado).
+Fonte padrão: **Atkinson Hyperlegible** (leitura e interface). Fonte opcional para dislexia: **OpenDyslexic** — como escolha do usuário, sem promessa de eficácia. **Serifada display (G-RD-02): só títulos de tela, saudação e marca — nunca na leitura nem em botões.** No protótipo e na fundação, **Noto Serif Display SemiBold 600** (gate da issue #27 aprovado pelo Ruan em 2026-12-16 conforme recomendação; SIL OFL 1.1, arquivo sem modificação em `assets/fonts/` com a licença em `assets/licenses/fonts/noto-serif-display/`; o binário sobe pela interface web do GitHub, pois o snapshot-push só transporta UTF-8). O token `displayTitle` (28 sp/34, peso 600) mantém fallback serifado do sistema (Georgia, serif).
 
-**Licenças de fonte (T-05): verificadas em 2026-12-10 (MR-01), nas fontes oficiais (OFL.txt nos repositórios oficiais); o registro completo está em `AGENTS.md` §4.** A Atkinson Hyperlegible e a OpenDyslexic estão sob SIL Open Font License 1.1; a distribuição é permitida nas condições da licença — o aviso de copyright e o texto da licença acompanham os arquivos distribuídos, e uma versão modificada da OpenDyslexic não usa o Reserved Font Name "OpenDyslexic". Nenhuma fonte é distribuída sem cumprir estas condições; as fontes foram empacotadas no app na MR-05 (Regular e Bold de cada família, sem modificação, em `assets/fonts/`, com o texto da OFL 1.1 em `assets/licenses/fonts/`); na página, o empacotamento é da MR-12.
+**Licenças de fonte (T-05): verificadas em 2026-12-10 (MR-01) para Atkinson/OpenDyslexic (SIL OFL 1.1; registro em `AGENTS.md` §4), empacotadas na MR-05 com a licença em `assets/licenses/fonts/`.** A serifada display seguiu o mesmo rito na issue #27 (gate aprovado em 2026-12-16; registro em `AGENTS.md` §4).
 
 Escala em sp no Flutter (respeita a fonte do sistema):
 
 | Elemento | Tamanho / altura de linha |
 |---|---|
+| Título display serifado | 28 sp / 34 (só títulos/marca) |
 | Título de tela | 22 sp / 28 |
 | Título de cartão | 18 sp / 26 |
 | Corpo de leitura | 18 a 20 sp, padrão 18 sp, A-/A+ até 24 sp |
@@ -107,17 +116,21 @@ Escala em sp no Flutter (respeita a fonte do sistema):
 - Grade: 8 px.
 - Margens: 20 px no celular, 24 px no tablet.
 - Entre seções: 24 px. Entre cartões: 12 px.
-- Raio: cartões 16 px, botões 12 px, campo 12 px, painel calmo do cartão 12 px, busca e chips em pílula, destaque da palavra 4 px.
-- Barra de tempo: altura 12 px, raio 6 px, preenchimento `primary`, fundo `surface-2`.
-- Elevação quase nenhuma: borda de 1 px `border` em vez de sombra forte; sombra máxima conforme a tabela da seção 3.1.
+- Raio (G-RD-09): cartões e painéis 20 dp, botões/chips/busca em pílula total, campo 20 dp, destaque da palavra 4 px.
+- Barra de tempo: altura 12 px, raio 6 px, preenchimento `accent` (claro) / `marigold` (escuro), fundo `surface-2`.
+- Elevação quase nenhuma: borda de 1 px `border` nos cartões; sombra suave só na barra branca flutuante (Splash/Pausa).
 
 ### 3.5 Toque
 
-- Alvo mínimo: 48×48 dp.
-- Botão primário: altura mínima 56 dp.
+- Alvo mínimo: 48×48 dp (área invisível quando o desenho é menor).
+- Botão primário em pílula: altura mínima 56 dp; secundário claro com borda, mesmo tamanho.
 - Respostas da Compreensão e botões 5/10/15 min: altura mínima 56 dp, largura total.
-- Ícones no topo: área de 48×48 dp.
+- Ícones sempre com rótulo em pt-BR; área de 48×48 dp.
 - Espaço mínimo entre alvos: 8 px.
+
+### 3.6 Mascote e motion calmo
+
+A coruja do Meu Ritmo (SVG original, lendo um livro) aparece na Splash, no Onboarding, na Pausa e na Apoie, e como coruja preta pequena nos cards da Home; nunca na Sessão e nunca atrás de texto (G-RD-03/G-RD-07). É decorativa para leitor de tela, ou "coruja lendo um livro" onde for a marca da tela; nunca é o único sinal de uma ação. **Gate da issue #27 aprovado pelo Ruan em 2026-12-16 conforme recomendação:** os 7 SVGs são renderizados com `flutter_svg ^2.6.0` (assets em `assets/mascote/`, widget `Mascot` em `src/core/design/mascot.dart`); as telas adotam o mascote nas issues #28–#31. Motion (G-RD-11): respiro de escala até 2% ou inclinação até 3°, ciclo de ~3 s, só Splash/Onboarding/Pausa; reduced motion para tudo; transições só de opacidade até 200 ms, nenhuma com reduced motion ligado; nenhuma animação na Sessão. Botões das lojas só na landing, nunca no app (G-RD-12). Progresso em trechos, sem zero à esquerda.
 
 ## 4. Telas do MVP
 
@@ -476,7 +489,7 @@ Nenhum participante é prometido neste documento. A esposa do Ruan é disponibil
 
 **Stack e hospedagem (decisão do Ruan, 2026-12-15; detalhe técnico em `AGENTS.md` §12):** Astro + TypeScript com build estático, JavaScript mínimo só para o menu mobile (pedido do Ruan, 2026-12-16), hospedagem prevista na Vercel — **sem deploy ainda**: nenhum deploy, conta ou domínio foi criado nesta demanda; produção só com aprovação do Ruan. Esta decisão supera o plano original de GitHub Pages com HTML + CSS sem build (D-P2-01/D-P2-02, ver `AGENTS.md` §12.2).
 
-**Relação com os tokens do app:** a paleta v4 desta seção vale **só para a landing**. Os tokens do app seguem os de §3.1, sem alteração, até a issue #27 (fundação do novo padrão visual do app) decidir e aplicar a nova linguagem nas telas do app. Nenhuma tela do app adota a paleta v4, a serifada display ou o mascote por esta seção.
+**Relação com os tokens do app:** a paleta v4 desta seção vale **só para a landing**. Os tokens do app (§3.1/§3.2) foram reescritos na fundação da issue #27 a partir desta paleta; as telas adotam o padrão nas issues #28–#31, com mascote (`flutter_svg`) e serifada display (Noto Serif Display SemiBold 600) pelo gate da #27 aprovado em 2026-12-16.
 
 ### 12.1 Paleta v4 e tipografia da página
 
