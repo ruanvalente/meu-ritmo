@@ -5,6 +5,7 @@ import 'library_layout.dart';
 import 'palette.dart';
 import 'radius.dart';
 import 'spacing.dart';
+import 'typography.dart';
 
 const double focusRingStrokeWidth = 3;
 const double focusRingGap = 2;
@@ -162,24 +163,28 @@ ButtonStyle libraryExpandButtonStyle() {
   );
 }
 
-/// "Pular" do Onboarding: contraste de interface, alvo ≥ 48×48 dp.
-ButtonStyle onboardingSkipStyle(ThemeData theme) {
+/// "Pular" / "Prefiro não dizer" do Onboarding (redesign v2,
+/// págs. 4–5): rótulo em negrito, alvo ≥ 48×48 dp. A saída do passo
+/// do nome vem em `text`; "Pular" em `textMuted` (≥ 4,5:1 sobre `bg`
+/// nos dois modos).
+ButtonStyle onboardingSkipStyle(ThemeData theme, {bool emphasized = false}) {
   final palette = AppPalette.forBrightness(theme.brightness);
   return TextButton.styleFrom(
-    foregroundColor: palette.text,
+    foregroundColor: emphasized ? palette.text : palette.textMuted,
+    textStyle: AppTextStyles.button,
     minimumSize: const Size(
       AppSpacing.minTouchTarget,
       AppSpacing.minTouchTarget,
     ),
-    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.grid * 2),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.grid),
     backgroundBuilder: focusRingBackgroundBuilder(radius: AppRadius.button),
   );
 }
 
-/// Avançar (56×56 dp) e "Começar" (pílula larga) do Onboarding.
-ButtonStyle onboardingAdvanceStyle(ThemeData theme, {required bool pill}) {
+/// "Avançar" e "Começar" do Onboarding: pílula primária de 56 dp
+/// com rótulo (redesign v2, págs. 4–5; G-RD-04).
+ButtonStyle onboardingAdvanceStyle(ThemeData theme) {
   final palette = AppPalette.forBrightness(theme.brightness);
-  final radius = pill ? AppRadius.pill : AppRadius.card;
   return ElevatedButton.styleFrom(
     backgroundColor: palette.primary,
     foregroundColor: palette.primaryText,
@@ -187,11 +192,9 @@ ButtonStyle onboardingAdvanceStyle(ThemeData theme, {required bool pill}) {
       AppSpacing.primaryButtonMinHeight,
       AppSpacing.primaryButtonMinHeight,
     ),
-    padding: EdgeInsets.symmetric(
-      horizontal: pill ? AppSpacing.betweenSections : 0,
-    ),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
-    backgroundBuilder: focusRingBackgroundBuilder(radius: radius),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.betweenSections),
+    shape: const StadiumBorder(),
+    backgroundBuilder: focusRingBackgroundBuilder(radius: AppRadius.pill),
   );
 }
 

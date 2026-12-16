@@ -134,38 +134,36 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('alvos: Pular ≥ 48, avançar 56×56, Começar ≥ 56 de altura', (
-      tester,
-    ) async {
-      final viewModel = OnboardingViewModel(FakeFirstRunStore(), seen: false);
-      await tester.pumpWidget(_buildApp(viewModel));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'alvos: Pular ≥ 48, Avançar pílula de 56, Começar ≥ 56 de altura',
+      (tester) async {
+        final viewModel = OnboardingViewModel(FakeFirstRunStore(), seen: false);
+        await tester.pumpWidget(_buildApp(viewModel));
+        await tester.pumpAndSettle();
 
-      final skip = tester.getSize(find.widgetWithText(TextButton, 'Pular'));
-      expect(skip.width, greaterThanOrEqualTo(AppSpacing.minTouchTarget));
-      expect(skip.height, greaterThanOrEqualTo(AppSpacing.minTouchTarget));
+        final skip = tester.getSize(find.widgetWithText(TextButton, 'Pular'));
+        expect(skip.width, greaterThanOrEqualTo(AppSpacing.minTouchTarget));
+        expect(skip.height, greaterThanOrEqualTo(AppSpacing.minTouchTarget));
 
-      final advance = tester.getSize(
-        find.ancestor(
-          of: find.byIcon(Icons.arrow_forward),
-          matching: find.byType(ElevatedButton),
-        ),
-      );
-      expect(advance.width, AppSpacing.primaryButtonMinHeight);
-      expect(advance.height, AppSpacing.primaryButtonMinHeight);
+        final advance = tester.getSize(
+          find.widgetWithText(ElevatedButton, 'Avançar'),
+        );
+        expect(advance.width, greaterThan(AppSpacing.primaryButtonMinHeight));
+        expect(advance.height, AppSpacing.primaryButtonMinHeight);
 
-      await _advance(tester);
-      await _advance(tester);
-      final start = tester.getSize(
-        find.widgetWithText(ElevatedButton, 'Começar'),
-      );
-      expect(start.height, greaterThanOrEqualTo(56));
-      final labelCenter = tester.getCenter(find.text('Começar'));
-      final buttonCenter = tester.getCenter(
-        find.widgetWithText(ElevatedButton, 'Começar'),
-      );
-      expect((labelCenter.dy - buttonCenter.dy).abs(), lessThanOrEqualTo(1));
-    });
+        await _advance(tester);
+        await _advance(tester);
+        final start = tester.getSize(
+          find.widgetWithText(ElevatedButton, 'Começar'),
+        );
+        expect(start.height, greaterThanOrEqualTo(56));
+        final labelCenter = tester.getCenter(find.text('Começar'));
+        final buttonCenter = tester.getCenter(
+          find.widgetWithText(ElevatedButton, 'Começar'),
+        );
+        expect((labelCenter.dy - buttonCenter.dy).abs(), lessThanOrEqualTo(1));
+      },
+    );
 
     testWidgets('reduced motion: troca de passo sem animação pendente', (
       tester,

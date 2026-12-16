@@ -49,8 +49,14 @@ MeuRitmoApp _app({required bool seen, FirstRunStore? store}) {
 }
 
 void main() {
-  testWidgets('flag false abre no Onboarding sem erro', (tester) async {
+  testWidgets('flag false: Splash e depois Onboarding sem erro', (
+    tester,
+  ) async {
     await tester.pumpWidget(_app(seen: false));
+
+    expect(find.text('Terminar um texto, no seu ritmo.'), findsOneWidget);
+    await tester.tap(find.text('Meu Ritmo'));
+    await tester.pumpAndSettle();
 
     expect(find.text('Leia no seu ritmo.'), findsOneWidget);
     expect(find.text('Pular'), findsOneWidget);
@@ -59,7 +65,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('flag true abre direto na Home/Biblioteca', (tester) async {
+  testWidgets('flag true: depois da Splash abre na Home/Biblioteca', (
+    tester,
+  ) async {
     await tester.pumpWidget(_app(seen: true));
     await tester.pumpAndSettle();
 

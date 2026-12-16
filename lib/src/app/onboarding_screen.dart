@@ -3,47 +3,54 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/design/button_styles.dart';
-import '../core/design/calm_visual.dart';
+import '../core/design/colors.dart';
+import '../core/design/mascot.dart';
 import '../core/design/onboarding_layout.dart';
 import '../core/design/palette.dart';
+import '../core/design/radius.dart';
 import '../core/design/spacing.dart';
+import '../core/design/typography.dart';
 import 'greeting_name_field.dart';
 import 'greeting_name_view_model.dart';
 import 'onboarding_view_model.dart';
 
 class _OnboardingStep {
-  const _OnboardingStep(this.kind, this.title, this.subtitle);
+  const _OnboardingStep(this.variant, this.title, this.subtitle);
 
-  final CalmVisualKind kind;
+  final MascotVariant variant;
   final String title;
   final String subtitle;
 }
 
 const _steps = [
   _OnboardingStep(
-    CalmVisualKind.book,
+    MascotVariant.boasVindas,
     'Leia no seu ritmo.',
     'Escolha um texto e leia por 5, 10 ou 15 minutos, sem pressa.',
   ),
   _OnboardingStep(
-    CalmVisualKind.bookWithSound,
+    MascotVariant.curiosa,
     'Ouça e acompanhe.',
     'A voz lê em português e destaca cada palavra. '
         'Você pode pausar quando quiser.',
   ),
   _OnboardingStep(
-    CalmVisualKind.shelf,
+    MascotVariant.principal,
     'Como posso te chamar?',
     'Se quiser, eu te chamo pelo nome aqui no app. É opcional.',
   ),
 ];
 
 /// Onboarding em 3 passos curtos, pulável em qualquer passo
-/// (DESIGN.md §4.1, G-NI-01). Sem cadastro nem coleta obrigatória: o
-/// passo 3 só convida ao nome/apelido opcional local da saudação
-/// (D-06), com "Prefiro não dizer" sempre visível. Não reaparece
-/// depois da primeira abertura — a flag `onboarding_seen_v1` é a
-/// mesma de MR-01.
+/// (DESIGN.md §4.1, G-NI-01), no padrão visual do redesign v2
+/// (págs. 4–5, issue #28): coruja em cartão bege de degradê calmo,
+/// título serifado, saída visível e pílula primária de 56 dp. Sem
+/// loop de motion — só a troca de expressão entre passos, com
+/// crossfade curto que reduced motion torna instantâneo. Sem
+/// cadastro nem coleta obrigatória: o passo 3 só convida ao
+/// nome/apelido opcional local da saudação (D-06), com "Prefiro não
+/// dizer" sempre visível. Não reaparece depois da primeira abertura
+/// — a flag `onboarding_seen_v1` é a mesma de MR-01.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({
     required this.viewModel,
@@ -120,7 +127,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         constraints: BoxConstraints(
                           minHeight: constraints.maxHeight,
                         ),
-                        child: Center(
+                        child: Align(
+                          alignment: Alignment.topCenter,
                           child: AnimatedSwitcher(
                             duration: reduceMotion
                                 ? Duration.zero
@@ -128,7 +136,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             transitionBuilder: (child, animation) =>
                                 FadeTransition(
                                   opacity: animation,
-                                  child: child,
+                                  child: SlideTransition(
+                                    position: Tween<Offset>(
+                                      begin: const Offset(
+                                        0,
+                                        OnboardingLayout.stepSlideFraction,
+                                      ),
+                                      end: Offset.zero,
+                                    ).animate(animation),
+                                    child: child,
+                                  ),
                                 ),
                             child: _StepContent(
                               key: ValueKey(_step),
@@ -192,20 +209,12 @@ class _StepContent extends StatelessWidget {
           liveRegion: true,
           child: const SizedBox(width: 1, height: 1),
         ),
-        CalmVisualZone(
-          kind: step.kind,
-          height: nameController == null
-              ? null
-              : OnboardingLayout.nameStepBubbleHeight,
-          maxWidth: nameController == null
-              ? null
-              : OnboardingLayout.nameStepBubbleMaxWidth,
-        ),
+        _MascotCard(step: step, compact: nameController != null),
         const SizedBox(height: AppSpacing.betweenSections),
         Text(
           step.title,
           textAlign: TextAlign.center,
-          style: theme.textTheme.titleLarge?.copyWith(color: palette.text),
+          style: AppTextStyles.displayTitle.copyWith(color: palette.text),
         ),
         const SizedBox(height: AppSpacing.betweenCards),
         ConstrainedBox(
@@ -223,6 +232,53 @@ class _StepContent extends StatelessWidget {
           GreetingNameField(controller: nameController!),
         ],
       ],
+    );
+  }
+}
+
+/// Cartão bege arredondado com a coruja do passo, sobre degradê
+/// calmo e sem texto sobre o desenho (redesign v2, págs. 4–5).
+/// Decorativo para o leitor de tela: o passo é dito em texto.
+class _MascotCard extends StatelessWidget {
+  const _MascotCard({required this.step, required this.compact});
+
+  final _OnboardingStep step;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
+    final mascotSize = compact
+        ? OnboardingLayout.nameStepMascotSize
+        : OnboardingLayout.mascotSize;
+    final haloSize = mascotSize + AppSpacing.betweenSections;
+    return Container(
+      width: double.infinity,
+      height: compact
+          ? OnboardingLayout.nameStepCardHeight
+          : OnboardingLayout.cardHeight,
+      decoration: BoxDecoration(
+        gradient: calmGradient(theme.brightness),
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
+      child: Center(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: palette.surface.withValues(
+              alpha: OnboardingLayout.haloOpacity,
+            ),
+            shape: BoxShape.circle,
+          ),
+          child: SizedBox(
+            width: haloSize,
+            height: haloSize,
+            child: Center(
+              child: Mascot(variant: step.variant, size: mascotSize),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -259,7 +315,7 @@ class _Controls extends StatelessWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton(
-                    style: onboardingSkipStyle(theme),
+                    style: onboardingSkipStyle(theme, emphasized: true),
                     clipBehavior: Clip.none,
                     onPressed: onSkip,
                     child: const Text('Prefiro não dizer'),
@@ -287,8 +343,10 @@ class _Controls extends StatelessWidget {
         final largeText =
             MediaQuery.textScalerOf(context).scale(1) >
             OnboardingLayout.largeTextScaleThreshold;
-        if (largeText &&
-            constraints.maxWidth < OnboardingLayout.controlsStackedMaxWidth) {
+        if ((largeText &&
+                constraints.maxWidth <
+                    OnboardingLayout.controlsStackedMaxWidth) ||
+            constraints.maxWidth < OnboardingLayout.controlsNarrowMaxWidth) {
           return Column(
             children: [
               indicators,
@@ -306,7 +364,15 @@ class _Controls extends StatelessWidget {
         return Row(
           children: [
             skip,
-            Expanded(child: Center(child: indicators)),
+            Expanded(
+              child: Align(
+                alignment: const Alignment(
+                  OnboardingLayout.stepIndicatorAlignment,
+                  0,
+                ),
+                child: indicators,
+              ),
+            ),
             advance,
           ],
         );
@@ -315,32 +381,13 @@ class _Controls extends StatelessWidget {
   }
 
   Widget _advanceButton(ThemeData theme) {
-    if (isLastStep) {
-      return ElevatedButton(
-        style: onboardingAdvanceStyle(theme, pill: true),
-        clipBehavior: Clip.none,
-        onPressed: onAdvance,
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Flexible(child: Text('Começar', textAlign: TextAlign.center)),
-            SizedBox(width: AppSpacing.grid),
-            Icon(Icons.arrow_forward),
-          ],
-        ),
-      );
-    }
-    return Semantics(
-      label: 'Avançar',
-      button: true,
-      onTap: onAdvance,
-      child: ExcludeSemantics(
-        child: ElevatedButton(
-          style: onboardingAdvanceStyle(theme, pill: false),
-          clipBehavior: Clip.none,
-          onPressed: onAdvance,
-          child: const Icon(Icons.arrow_forward),
-        ),
+    return ElevatedButton(
+      style: onboardingAdvanceStyle(theme),
+      clipBehavior: Clip.none,
+      onPressed: onAdvance,
+      child: Text(
+        isLastStep ? 'Começar' : 'Avançar',
+        textAlign: TextAlign.center,
       ),
     );
   }
@@ -355,13 +402,19 @@ class _StepIndicators extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return ExcludeSemantics(
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           for (var index = 0; index < stepCount; index++) ...[
-            if (index > 0) const SizedBox(width: AppSpacing.grid),
-            Container(
+            if (index > 0)
+              const SizedBox(width: OnboardingLayout.stepIndicatorGap),
+            AnimatedContainer(
+              duration: reduceMotion
+                  ? Duration.zero
+                  : OnboardingLayout.stepTransitionDuration,
+              curve: Curves.easeOut,
               width: index == stepIndex
                   ? OnboardingLayout.stepIndicatorCurrentWidth
                   : OnboardingLayout.stepIndicatorDotSize,

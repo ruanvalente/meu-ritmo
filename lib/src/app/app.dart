@@ -16,6 +16,7 @@ import 'greeting_name_view_model.dart';
 import 'onboarding_screen.dart';
 import 'onboarding_view_model.dart';
 import 'pending_screen.dart';
+import 'splash_screen.dart';
 import 'theme/app_theme.dart';
 
 class MeuRitmoApp extends StatefulWidget {
@@ -49,6 +50,10 @@ class _MeuRitmoAppState extends State<MeuRitmoApp> {
   final RouteObserver<PageRoute<dynamic>> _routeObserver =
       RouteObserver<PageRoute<dynamic>>();
 
+  /// Splash transitória a cada abertura (issue #28): depois dela,
+  /// primeira abertura vai ao Onboarding e as demais à Home.
+  bool _splashDone = false;
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -56,27 +61,33 @@ class _MeuRitmoAppState extends State<MeuRitmoApp> {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       navigatorObservers: [_routeObserver],
-      home: ListenableBuilder(
-        listenable: widget.onboardingViewModel,
-        builder: (context, _) {
-          if (widget.onboardingViewModel.seen) {
-            return LibraryScreen(
-              viewModel: widget.libraryViewModel,
-              greetingName: widget.greetingNameViewModel,
-              routeObserver: _routeObserver,
-              onNewText: () => _openImport(context),
-              onOpenText: (text) => _openLibraryText(context, text),
-              onOpenProgress: () =>
-                  _open(context, 'Progresso/Relatório', 'MR-09'),
-              onOpenSupport: () => _openSupport(context),
-            );
-          }
-          return OnboardingScreen(
-            viewModel: widget.onboardingViewModel,
-            greetingNameViewModel: widget.greetingNameViewModel,
+      home: _splashDone
+          ? _home()
+          : SplashScreen(onDone: () => setState(() => _splashDone = true)),
+    );
+  }
+
+  Widget _home() {
+    return ListenableBuilder(
+      listenable: widget.onboardingViewModel,
+      builder: (context, _) {
+        if (widget.onboardingViewModel.seen) {
+          return LibraryScreen(
+            viewModel: widget.libraryViewModel,
+            greetingName: widget.greetingNameViewModel,
+            routeObserver: _routeObserver,
+            onNewText: () => _openImport(context),
+            onOpenText: (text) => _openLibraryText(context, text),
+            onOpenProgress: () =>
+                _open(context, 'Progresso/Relatório', 'MR-09'),
+            onOpenSupport: () => _openSupport(context),
           );
-        },
-      ),
+        }
+        return OnboardingScreen(
+          viewModel: widget.onboardingViewModel,
+          greetingNameViewModel: widget.greetingNameViewModel,
+        );
+      },
     );
   }
 
