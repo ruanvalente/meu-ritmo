@@ -8,47 +8,55 @@ import { telas } from '../data/content';
   <div class="wrap">
     <SectionHead
       eyebrow="As telas"
-      title={['O que você vê', 'dentro do app.']}
-      intro="Home, sessão e compreensão: o percurso em três telas."
+      title={['O que você vê dentro do app.']}
+      intro="Telas calmas, com poucas escolhas por vez — para a atenção ficar no texto."
       ghost="Telas"
       id="telas-titulo"
     />
     <ul class="telas">
       {
         telas.map((tela, index) => (
-          <li class:list={['tela', { escura: tela.dark }]}>
-            <div class="cabecalho">
-              <p class="nome">{tela.name}</p>
-              {index === 0 && (
-                <Mascote variant="preta-cards" class="mini" />
-              )}
-              {index === 2 && (
-                <Mascote variant="curiosa" class="mini" />
-              )}
-            </div>
-            <h3>{tela.headline}</h3>
-            {tela.lines.map((line) =>
-              tela.highlight && line.startsWith('ler uma') ? (
-                <p class="linha">
-                  ler uma <mark>palavra</mark> de cada vez
-                </p>
-              ) : (
-                <p class="linha">{line}</p>
-              ),
-            )}
-            <div class="rodape" aria-hidden="true">
-              <div class="trilho">
-                <div class="preenchimento" />
+          <li>
+            <div
+              class:list={['tela', { escura: tela.dark }]}
+              role="img"
+              aria-label={tela.alt}
+            >
+              <div class="cabecalho">
+                <p class="nome">{tela.name}</p>
+                {index === 0 && (
+                  <Mascote variant="preta-cards" class="mini" />
+                )}
+                {index === 2 && <Mascote variant="curiosa" class="mini" />}
               </div>
-              <span class="continuar">Continuar</span>
+              <p class="headline">{tela.headline}</p>
+              {tela.lines.map((line) =>
+                tela.highlight && line.startsWith('ler uma') ? (
+                  <p class="linha">
+                    ler uma <mark>palavra</mark> de cada vez
+                  </p>
+                ) : (
+                  <p class="linha">{line}</p>
+                ),
+              )}
+              <div class="rodape" aria-hidden="true">
+                <div class="trilho">
+                  <div class="preenchimento" />
+                </div>
+                <span class="continuar">{tela.button}</span>
+              </div>
             </div>
+            <p class="legenda">{tela.caption}</p>
           </li>
         ))
       }
     </ul>
     <p class="nota">
-      Também: Onboarding · Importar · Configurar Leitura · Pausa ·
-      Progresso/Relatório · Apoie. Números são exemplos de tela.
+      No percurso completo: Onboarding · Importar · Configurar Leitura · Pausa ·
+      Progresso/Relatório · Apoie. Ao abrir pela primeira vez, uma tela só
+      explica o app — sem cadastro. No Progresso/Relatório, minutos lidos e
+      textos terminados aparecem de forma simples, para você ou para quem
+      acompanha sua leitura.
     </p>
   </div>
 </section>
@@ -61,6 +69,11 @@ import { telas } from '../data/content';
     gap: 1rem;
   }
 
+  .telas li {
+    display: flex;
+    flex-direction: column;
+  }
+
   .tela {
     display: flex;
     flex-direction: column;
@@ -69,6 +82,7 @@ import { telas } from '../data/content';
     border-radius: var(--raio);
     padding: 1.75rem;
     min-height: 24rem;
+    flex: 1;
   }
 
   .tela.escura {
@@ -117,12 +131,15 @@ import { telas } from '../data/content';
     flex-shrink: 0;
   }
 
-  h3 {
+  .headline {
+    font-family: var(--fonte-titulo);
     font-size: 1.5rem;
+    line-height: 1.12;
+    color: var(--texto);
     margin-bottom: 1rem;
   }
 
-  .escura h3 {
+  .escura .headline {
     color: var(--branco);
   }
 
@@ -183,10 +200,17 @@ import { telas } from '../data/content';
     color: var(--texto);
   }
 
+  .legenda {
+    color: var(--secundario);
+    margin-top: 1rem;
+    padding-inline: 0.25rem;
+  }
+
   .nota {
     position: relative;
     color: var(--secundario);
     margin-top: 2.5rem;
+    max-width: 52rem;
   }
 
   @media (max-width: 56rem) {

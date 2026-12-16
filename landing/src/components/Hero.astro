@@ -7,7 +7,10 @@ import { heroSteps, navLinks } from '../data/content';
   <div class="wrap">
     <div class="card">
       <header class="topo">
-        <p class="marca">Meu Ritmo</p>
+        <div class="marca">
+          <Mascote variant="principal" class="marca-coruja" />
+          <span>Meu Ritmo</span>
+        </div>
         <nav aria-label="Navegação da página">
           <ul>
             {
@@ -23,13 +26,15 @@ import { heroSteps, navLinks } from '../data/content';
 
       <div class="conteudo">
         <div class="texto">
+          <p class="eyebrow">Leitura guiada · Foco · Compreensão</p>
           <h1 id="hero-titulo">
-            <span>Terminar um texto,</span>
+            <span>Terminar um texto,</span>{' '}
             <span>no seu ritmo.</span>
           </h1>
           <p class="sub">
-            Você importa o seu texto, escolhe 5, 10 ou 15 minutos, ouve e
-            acompanha palavra por palavra.
+            Importe o seu texto, escolha 5, 10 ou 15 minutos e leia com guia,
+            palavra por palavra. Uma sessão curta de cada vez, para você não
+            largar a leitura no meio.
           </p>
         </div>
         <Mascote variant="principal" motion="respiro" class="coruja" />
@@ -50,7 +55,7 @@ import { heroSteps, navLinks } from '../data/content';
         </ol>
         <div class="acao">
           <a class="pill pill-dark" href="#como-funciona">Ver como funciona</a>
-          <p>Grátis · sem assinatura · sem conta obrigatória</p>
+          <p>Grátis · Sem assinatura · Sem conta obrigatória</p>
         </div>
       </div>
     </div>
@@ -79,10 +84,18 @@ import { heroSteps, navLinks } from '../data/content';
   }
 
   .marca {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
     font-family: var(--fonte-titulo);
     font-size: 1.375rem;
     font-weight: 700;
     color: var(--texto);
+  }
+
+  .marca :global(.marca-coruja) {
+    width: 2.75rem;
+    flex-shrink: 0;
   }
 
   nav ul {
@@ -135,7 +148,7 @@ import { heroSteps, navLinks } from '../data/content';
   .sub {
     color: var(--secundario);
     font-size: 1.25rem;
-    max-width: 26rem;
+    max-width: 30rem;
     margin-top: 1.5rem;
   }
 

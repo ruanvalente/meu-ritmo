@@ -5,4 +5,9 @@ export default defineConfig({
   build: {
     inlineStylesheets: 'auto',
   },
+  vite: {
+    build: {
+      cssMinify: false,
+    },
+  },
 });

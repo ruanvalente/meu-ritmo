@@ -9,13 +9,19 @@ import { navLinks } from '../data/content';
     <div class="cartao">
       <div class="texto">
         <p class="frase">Terminar um texto, no seu ritmo.</p>
-        <p class="percurso">Importar · Configurar · Ler · Pausar</p>
+        <p class="percurso">Importar · Ajustar · Ler · Confirmar e pausar</p>
       </div>
       <Mascote variant="sobre-escuro" class="coruja" />
     </div>
 
-    <h2 id="rodape-titulo">Meu Ritmo</h2>
-    <p class="contato">Nome de trabalho. Contato: [a definir].</p>
+    <div class="marca">
+      <Mascote variant="principal" class="marca-coruja" />
+      <h2 id="rodape-titulo">Meu Ritmo</h2>
+    </div>
+    <p class="resumo">
+      Terminar um texto, no seu ritmo. Importar · Ajustar · Ler · Confirmar e
+      pausar
+    </p>
     <nav aria-label="Navegação do rodapé">
       <ul>
         {
@@ -27,6 +33,11 @@ import { navLinks } from '../data/content';
         }
       </ul>
     </nav>
+    <p class="desenvolvedor">
+      Desenvolvido por{' '}
+      <a href="https://ruanvalente-portfolio.vercel.app">Ruan Valente</a>.
+    </p>
+    <p class="direitos">© 2026 Meu Ritmo. Todos os direitos reservados.</p>
   </div>
 </footer>
 
@@ -72,15 +83,42 @@ import { navLinks } from '../data/content';
     flex-shrink: 0;
   }
 
-  h2 {
+  .marca {
     position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .marca :global(.marca-coruja) {
+    width: 3.5rem;
+    flex-shrink: 0;
+  }
+
+  h2 {
     font-size: clamp(2rem, 5vw, 3rem);
   }
 
-  .contato {
+  .resumo {
     position: relative;
     color: var(--secundario);
     margin-top: 0.75rem;
+  }
+
+  .desenvolvedor {
+    position: relative;
+    margin-top: 2rem;
+  }
+
+  .desenvolvedor a {
+    font-weight: 700;
+    text-underline-offset: 0.25rem;
+  }
+
+  .direitos {
+    position: relative;
+    color: var(--secundario);
+    margin-top: 0.5rem;
   }
 
   nav {
