@@ -26,6 +26,8 @@ void main() {
       final direct = _directDependencies(pubspec);
       expect(direct, {
         'flutter',
+        // flutter_svg: mascote coruja, gate da issue #27 (sem rede).
+        'flutter_svg',
         'flutter_tts',
         'image_picker',
         'material_ui',

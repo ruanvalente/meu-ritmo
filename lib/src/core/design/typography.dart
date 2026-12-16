@@ -48,6 +48,24 @@ class AppTextStyles {
     fontWeight: AppTypography.emphasisWeight,
   );
 
+  /// Marca serifada da Splash (redesign v2, pág. 4).
+  static const TextStyle displayBrand = TextStyle(
+    fontFamily: AppTypography.displayFontFamily,
+    fontFamilyFallback: AppTypography.displayFontFallback,
+    fontSize: 22,
+    height: 28 / 22,
+    fontWeight: AppTypography.emphasisWeight,
+  );
+
+  /// Título serifado grande da Splash (redesign v2, pág. 4).
+  static const TextStyle displayHero = TextStyle(
+    fontFamily: AppTypography.displayFontFamily,
+    fontFamilyFallback: AppTypography.displayFontFallback,
+    fontSize: 40,
+    height: 46 / 40,
+    fontWeight: AppTypography.emphasisWeight,
+  );
+
   static const TextStyle screenTitle = TextStyle(
     fontFamily: AppTypography.fontFamily,
     fontSize: AppTypography.screenTitleSize,

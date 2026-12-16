@@ -129,6 +129,22 @@ void main() {
         AppColorsDark.errorText,
         AppColorsDark.errorBg,
       ),
+      'claro text/floating-bar (Splash)': (
+        AppColors.text,
+        AppColors.floatingBar,
+      ),
+      'claro text-muted/floating-bar (Splash)': (
+        AppColors.textMuted,
+        AppColors.floatingBar,
+      ),
+      'escuro text/floating-bar (Splash)': (
+        AppColorsDark.text,
+        AppColorsDark.floatingBar,
+      ),
+      'escuro text-muted/floating-bar (Splash)': (
+        AppColorsDark.textMuted,
+        AppColorsDark.floatingBar,
+      ),
     };
 
     test('escuro focus-ring/bg ≥ 3:1 (componente, campo do nome)', () {

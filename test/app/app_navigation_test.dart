@@ -171,6 +171,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // Reduced motion: a Splash fica estática e o pumpAndSettle não
+    // espera a espera breve; tocar salta, como no app.
+    await tester.tap(find.text('Meu Ritmo'));
+    await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
       find.text('Pronto 0'),
