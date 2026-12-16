@@ -16,8 +16,13 @@ interna na página renderizada.
   domínio foi criado nesta demanda.
 - TypeScript `strict` e `astro check` obrigatório (o build só transpila,
   não faz type-check).
-- **Zero JavaScript** no cliente: sem islands, sem framework de UI, sem
-  View Transitions, sem prefetch. Perguntas frequentes em `<details>` nativo.
+- **JavaScript mínimo, só o menu mobile** (pedido do Ruan, 2026-12-16):
+  um script inline pequeno no `Hero.astro` para `aria-expanded`, fechar ao
+  escolher um item, `Esc` e reset ao voltar ao desktop — sem ele, o
+  `<details>`/checkbox não fecha ao clicar num link nem expõe o estado
+  corretamente. Sem islands, sem framework de UI, sem View Transitions,
+  sem prefetch. Perguntas frequentes em `<details>` nativo. Sem
+  JavaScript, o botão some e os links ficam visíveis em coluna.
 - Sem `@astrojs/vercel` (site estático não precisa de adapter) e sem
   analytics: Vercel Web Analytics e Speed Insights ficam desligados, sem
   pacotes instalados. Sem cookie, modal ou formulário.
@@ -41,6 +46,7 @@ landing/
 ├── astro.config.mjs
 ├── package.json / package-lock.json
 ├── tsconfig.json          # strict
+├── public/                # favicon.svg (coruja) + apple-touch-icon.png
 └── src/
     ├── assets/mascote/    # coruja em SVG (texto), decorativa
     ├── components/        # uma seção por componente .astro
@@ -53,7 +59,10 @@ landing/
 ## Conteúdo e regras da página
 
 - Cabeçalho com símbolo da coruja + "Meu Ritmo" e navegação (Como
-  funciona · Para quem é · Privacidade · Perguntas frequentes). Hero em
+  funciona · Para quem é · Privacidade · Perguntas frequentes). No mobile
+  (≤ 44rem), botão "Menu" (hambúrguer, alvo de 56 px, `aria-expanded`/
+  `aria-controls`) abre os mesmos 4 links em coluna; fecha ao escolher um
+  item ou com `Esc` (foco volta ao botão). Desktop inalterado. Hero em
   degradê bege/creme com a coruja SVG, eyebrow "Leitura guiada · Foco ·
   Compreensão", headline serifada "Terminar um texto, no seu ritmo." e
   barra branca flutuante (Importar · Ajustar · Ler · Confirmar e pausar
@@ -175,6 +184,12 @@ claro no lançamento.
   desligado).
 - **Endereços de apoio e das lojas**: ligados na publicação; até lá,
   botões inativos com os rótulos finais, sem destino inventado.
-- Sem favicon de marca até decisão de marca do Ruan. SEO mínimo com a
-  copy final v5: `<title>` "Meu Ritmo — Terminar um texto, no seu
-  ritmo" e a descrição da copy final.
+- Favicon da coruja (decisão do Ruan, 2026-12-16): `public/favicon.svg`
+  é o mascote principal idêntico sobre fundo papel (texto, viaja pelo
+  snapshot-push) + `theme-color` bege. `public/apple-touch-icon.png`
+  (180×180, gerado do mesmo SVG) é binário: **precisa de upload pela
+  interface web do GitHub** para entrar no PR — sem ele, o iOS usa o
+  fallback genérico e nada quebra. Sem manifesto/PWA (regra do projeto),
+  então sem ícones 192/512. SEO mínimo com a copy final v5: `<title>`
+  "Meu Ritmo — Terminar um texto, no seu ritmo" e a descrição da copy
+  final.
