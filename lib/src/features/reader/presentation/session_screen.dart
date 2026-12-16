@@ -209,8 +209,8 @@ class _SessionScreenState extends State<SessionScreen>
     final palette = AppPalette.of(context);
     final margin = readerMargin(context);
     final mode = viewModel.mode;
-    // Fonte grande: respiros menores para os controles empilhados
-    // caberem sem cortar o cartão de leitura.
+    // Fonte grande: respiros menores e corpo rolável (ver
+    // _bodyColumn) para nada cortar a 200% em tela compacta.
     final largeText = AppTextScale.isLarge(context);
     final sectionGap = largeText
         ? AppSpacing.betweenCards
@@ -223,8 +223,9 @@ class _SessionScreenState extends State<SessionScreen>
         margin,
         largeText ? AppSpacing.cardPadding : ReaderLayout.screenBottomPadding,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: _bodyColumn(
+        context,
+        largeText: largeText,
         children: [
           _topBar(context),
           SizedBox(height: cardGap),
@@ -264,7 +265,19 @@ class _SessionScreenState extends State<SessionScreen>
             style: secondaryStyle(palette),
           ),
           const SizedBox(height: AppSpacing.betweenCards),
-          Expanded(child: _readingCard(context)),
+          if (largeText)
+            SizedBox(
+              height:
+                  (MediaQuery.sizeOf(context).height *
+                          ReaderLayout.largeTextCardHeightFraction)
+                      .clamp(
+                        ReaderLayout.largeTextCardMinHeight,
+                        ReaderLayout.largeTextCardMaxHeight,
+                      ),
+              child: _readingCard(context),
+            )
+          else
+            Expanded(child: _readingCard(context)),
           if (mode == SessionMode.voiceFailed) ...[
             const SizedBox(height: AppSpacing.cardPadding),
             CalmMessageBox(
@@ -299,6 +312,23 @@ class _SessionScreenState extends State<SessionScreen>
         ],
       ),
     );
+  }
+
+  /// Fonte grande: o corpo rola como um todo, com o cartão em
+  /// altura proporcional à tela, para título em duas linhas,
+  /// controles empilhados e "Terminar a leitura" nunca cortarem
+  /// em tela compacta a 200%.
+  Widget _bodyColumn(
+    BuildContext context, {
+    required bool largeText,
+    required List<Widget> children,
+  }) {
+    final column = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
+    if (!largeText) return column;
+    return SingleChildScrollView(child: column);
   }
 
   Widget _topBar(BuildContext context) {

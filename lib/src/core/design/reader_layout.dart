@@ -12,4 +12,7 @@ class ReaderLayout {
   static const double titleGap = 4;
   static const double controlIconSize = 28;
   static const double controlLabelGap = 8;
+  static const double largeTextCardMinHeight = 220;
+  static const double largeTextCardMaxHeight = 400;
+  static const double largeTextCardHeightFraction = 0.30;
 }

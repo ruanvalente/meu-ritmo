@@ -481,9 +481,50 @@ void main() {
       await tester.pumpWidget(_app(_session(), textScale: 2));
       await tester.pumpAndSettle();
       for (final label in ['Anterior', 'Ouvir', 'Próximo', 'Pausar sessão']) {
+        await tester.scrollUntilVisible(
+          find.text(label),
+          120,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
         final rect = tester.getRect(find.text(label));
         expect(rect.bottom, lessThanOrEqualTo(800), reason: label);
         expect(rect.right, lessThanOrEqualTo(360), reason: label);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('fonte a 200% compacto, título em duas linhas e último trecho: '
+        'nada corta, ações alcançáveis rolando', (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _app(
+          _session(
+            preferences: const ReadingPreferences(voiceEnabled: false),
+            text: readingTextFixture(
+              title: 'Um título bem comprido para quebrar em duas linhas',
+              blockPosition: 2,
+              completed: 2,
+              opened: true,
+            ),
+          ),
+          textScale: 2,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      for (final label in ['Terminar a leitura', 'Pausar sessão']) {
+        await tester.scrollUntilVisible(
+          find.text(label),
+          120,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        final rect = tester.getRect(find.text(label));
+        expect(rect.bottom, lessThanOrEqualTo(640), reason: label);
+        expect(rect.top, greaterThanOrEqualTo(0), reason: label);
       }
       expect(tester.takeException(), isNull);
     });
