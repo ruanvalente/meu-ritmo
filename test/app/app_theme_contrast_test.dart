@@ -55,22 +55,22 @@ void main() {
       'claro vizinho esmaecido text-muted/surface': (
         AppColors.textMuted,
         AppColors.surface,
-        7.15,
+        7.45,
       ),
       'escuro vizinho esmaecido text-muted-dark/surface-dark': (
         AppColorsDark.textMuted,
         AppColorsDark.surface,
-        8.12,
+        9.59,
       ),
       'claro trecho atual text/surface': (
         AppColors.text,
         AppColors.surface,
-        15.23,
+        14.63,
       ),
       'escuro trecho atual text-dark/surface-dark': (
         AppColorsDark.text,
         AppColorsDark.surface,
-        12.44,
+        13.23,
       ),
     };
 
@@ -150,39 +150,39 @@ void main() {
 
   group('contraste da Compreensão (V-MR08-15, claro e escuro)', () {
     final pairs = <String, (Color, Color, double)>{
-      'claro text/bg (título e rótulo)': (AppColors.text, AppColors.bg, 13.77),
+      'claro text/bg (título e rótulo)': (AppColors.text, AppColors.bg, 13.91),
       'escuro text/bg (título e rótulo)': (
         AppColorsDark.text,
         AppColorsDark.bg,
-        14.42,
+        14.73,
       ),
-      'claro text-muted/bg (Sair)': (AppColors.textMuted, AppColors.bg, 6.46),
+      'claro text-muted/bg (Sair)': (AppColors.textMuted, AppColors.bg, 7.08),
       'escuro text-muted/bg (Sair)': (
         AppColorsDark.textMuted,
         AppColorsDark.bg,
-        9.42,
+        10.68,
       ),
-      'claro text/surface (resumo)': (AppColors.text, AppColors.surface, 15.23),
+      'claro text/surface (resumo)': (AppColors.text, AppColors.surface, 14.63),
       'escuro text/surface (resumo)': (
         AppColorsDark.text,
         AppColorsDark.surface,
-        12.44,
+        13.23,
       ),
-      'claro primary/bg (pergunta)': (AppColors.primary, AppColors.bg, 5.85),
+      'claro primary/bg (pergunta)': (AppColors.primary, AppColors.bg, 16.43),
       'escuro primary/bg (pergunta)': (
         AppColorsDark.primary,
         AppColorsDark.bg,
-        7.22,
+        14.73,
       ),
       'claro text/surface-2 (botões)': (
         AppColors.text,
         AppColors.surface2,
-        12.58,
+        11.37,
       ),
       'escuro text/surface-2 (botões)': (
         AppColorsDark.text,
         AppColorsDark.surface2,
-        10.66,
+        11.47,
       ),
     };
 
@@ -195,10 +195,10 @@ void main() {
     }
 
     test('focus-ring/bg ≥ 3:1 nos dois modos', () {
-      expect(_contrast(AppColors.focusRing, AppColors.bg), closeTo(8.46, 0.05));
+      expect(_contrast(AppColors.focusRing, AppColors.bg), closeTo(6.45, 0.05));
       expect(
         _contrast(AppColorsDark.focusRing, AppColorsDark.bg),
-        closeTo(7.22, 0.05),
+        closeTo(14.73, 0.05),
       );
     });
   });

@@ -33,6 +33,10 @@ void main() {
         AppColors.warningBg,
         AppColors.warningText,
         AppColors.border,
+        AppColors.accent,
+        AppColors.marigold,
+        AppColors.presentation,
+        AppColors.floatingBar,
       ]) {
         expect(color.a, 1.0);
       }
@@ -116,7 +120,8 @@ void main() {
       expect(AppRadius.field, greaterThan(0));
       expect(AppRadius.wordHighlight, greaterThan(0));
       expect(AppRadius.timeBar, greaterThan(0));
-      expect(AppRadius.panel, 12);
+      expect(AppRadius.panel, 20);
+      expect(AppRadius.card, 20);
       expect(AppRadius.pill, greaterThan(AppRadius.card));
     });
   });

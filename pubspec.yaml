@@ -9,6 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_svg: ^2.6.0
   flutter_tts: ^4.2.5
   image_picker: ^1.2.4
   material_ui: ^1.11.1
@@ -28,6 +29,8 @@ flutter:
     - assets/licenses/pdfium/
     - assets/licenses/fonts/atkinson-hyperlegible/
     - assets/licenses/fonts/open-dyslexic/
+    - assets/licenses/fonts/noto-serif-display/
+    - assets/mascote/
     - assets/texts/
   # Fontes empacotadas na MR-05 (gate G-MR05-03), Regular e Bold de
   # cada família, sem modificação, com a SIL OFL 1.1 acompanhando em
@@ -39,6 +42,13 @@ flutter:
           weight: 400
         - asset: assets/fonts/AtkinsonHyperlegible-Bold.ttf
           weight: 700
+    # Serifada display (issue #27, gate aprovado pelo Ruan em
+    # 2026-12-16): SemiBold 600 sem modificação, SIL OFL 1.1 em
+    # assets/licenses/fonts/noto-serif-display/. Só títulos/marca.
+    - family: Noto Serif Display
+      fonts:
+        - asset: assets/fonts/NotoSerifDisplay-SemiBold.ttf
+          weight: 600
     - family: OpenDyslexic
       fonts:
         - asset: assets/fonts/OpenDyslexic-Regular.otf
