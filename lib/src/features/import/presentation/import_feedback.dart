@@ -4,6 +4,7 @@ import '../../../core/design/button_styles.dart';
 import '../../../core/design/colors.dart';
 import '../../../core/design/radius.dart';
 import '../../../core/design/spacing.dart';
+import '../../../core/design/typography.dart';
 import '../domain/import_files.dart';
 
 class ImportAction extends StatelessWidget {
@@ -13,11 +14,11 @@ class ImportAction extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) => TextButton(
-    style: libraryTextButtonStyle(),
+  Widget build(BuildContext context) => OutlinedButton(
+    style: secondaryPillStyle(Theme.of(context)),
     clipBehavior: Clip.none,
     onPressed: onPressed,
-    child: Text(label),
+    child: Text(label, style: AppTextStyles.button, textAlign: .center),
   );
 }
 
@@ -44,17 +45,20 @@ class ImportFeedback extends StatelessWidget {
           color: dark ? AppColorsDark.errorBg : AppColors.errorBg,
           borderRadius: BorderRadius.circular(AppRadius.card),
         ),
-        padding: const EdgeInsets.all(AppSpacing.betweenCards),
+        padding: const EdgeInsets.all(AppSpacing.cardPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               message,
-              style: TextStyle(
+              style: AppTextStyles.interfaceBody.copyWith(
                 color: dark ? AppColorsDark.errorText : AppColors.errorText,
               ),
             ),
-            ...actions,
+            for (final action in actions) ...[
+              const SizedBox(height: AppSpacing.betweenCards),
+              action,
+            ],
           ],
         ),
       ),

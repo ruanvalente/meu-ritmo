@@ -54,6 +54,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> chooseSource(WidgetTester tester, String title) async {
+    await choose(tester, title);
+    await choose(tester, 'Continuar');
+  }
+
   testWidgets('prévia do PDF avisa sobre duas colunas e oferece câmera', (
     tester,
   ) async {
@@ -63,8 +68,13 @@ void main() {
           throw const ImportFileException(ImportFileIssue.photoUnreadable),
     );
     await mount(tester, files);
-    await choose(tester, 'Abrir PDF');
+    await chooseSource(tester, 'Abrir PDF');
 
+    expect(find.text('Confira o texto'), findsOneWidget);
+    expect(
+      find.textContaining('O texto é dividido em trechos curtos.'),
+      findsOneWidget,
+    );
     expect(find.text('4 palavras · 2 trechos'), findsOneWidget);
     expect(
       tester.widget<Text>(find.text('4 palavras · 2 trechos')).semanticsLabel,
@@ -91,7 +101,7 @@ void main() {
           throw const ImportFileException(ImportFileIssue.pdfWithoutText),
     );
     await mount(tester, files);
-    await choose(tester, 'Abrir PDF');
+    await chooseSource(tester, 'Abrir PDF');
     expect(find.text('Importar'), findsOneWidget);
     expect(find.text('Fotografar a página'), findsOneWidget);
   });
@@ -104,7 +114,7 @@ void main() {
           throw const ImportFileException(ImportFileIssue.pdfUnreadable),
     );
     await mount(tester, files);
-    await choose(tester, 'Abrir PDF');
+    await chooseSource(tester, 'Abrir PDF');
     expect(find.textContaining('Não consegui abrir esse PDF.'), findsOneWidget);
     await choose(tester, 'Voltar à Biblioteca');
     expect(find.text('Biblioteca de teste'), findsOneWidget);
@@ -130,11 +140,11 @@ void main() {
       final store = FakeImportRepository();
 
       await mount(tester, FakeImportFiles(), repository: store, textScale: 2);
-      await choose(tester, 'Colar texto');
+      await chooseSource(tester, 'Colar texto');
       expect(find.text('2 palavras · 1 trecho'), findsOneWidget);
       await tester.drag(find.byType(ListView), const Offset(0, -800));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Voltar').hitTestable());
+      await tester.tap(find.text('Voltar').hitTestable().last);
       await tester.pumpAndSettle();
       expect(find.text('Biblioteca de teste'), findsOneWidget);
       expect(store.saves, 0);
@@ -147,7 +157,7 @@ void main() {
   ) async {
     const family = '👩‍👩‍👧‍👦';
     await mount(tester, FakeImportFiles(pdf: () async => family * 400));
-    await choose(tester, 'Abrir PDF');
+    await chooseSource(tester, 'Abrir PDF');
 
     expect(find.text('${family * 240}…'), findsOneWidget);
     expect(find.text(family * 400), findsNothing);
@@ -165,7 +175,7 @@ void main() {
       () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
     );
     await mount(tester, FakeImportFiles());
-    await choose(tester, 'Colar texto');
+    await chooseSource(tester, 'Colar texto');
     final fields = find.byType(TextField);
     expect(fields, findsNWidgets(2));
     final title = fields.at(0);
@@ -194,7 +204,7 @@ void main() {
       () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
     );
     await mount(tester, FakeImportFiles());
-    await choose(tester, 'Colar texto');
+    await chooseSource(tester, 'Colar texto');
     expect(find.text('0 palavras · 0 trechos'), findsNothing);
     expect(find.text('Prévia'), findsNothing);
   });
@@ -212,10 +222,38 @@ void main() {
     await mount(tester, FakeImportFiles(), repository: store);
     final continueButton = find.widgetWithText(ElevatedButton, 'Continuar');
     expect(tester.widget<ElevatedButton>(continueButton).onPressed, isNull);
-    await choose(tester, 'Texto pronto');
+    await chooseSource(tester, 'Texto pronto');
     await choose(tester, draft.title);
     await choose(tester, 'Continuar');
     expect(store.saves, 1);
     expect(store.savedDraft?.readyId, draft.readyId);
+  });
+
+  testWidgets('origens no padrão v2: escolha dita em texto e Continuar', (
+    tester,
+  ) async {
+    await mount(tester, FakeImportFiles());
+    expect(find.text('De onde vem o texto?'), findsOneWidget);
+    for (final subtitle in [
+      'Colar um texto copiado',
+      'Um arquivo do aparelho',
+      'Fotografar uma página',
+      'Um dos textos do app',
+    ]) {
+      expect(find.text(subtitle), findsOneWidget, reason: subtitle);
+    }
+    expect(
+      find.textContaining('PDF de 2 colunas: a ordem de leitura'),
+      findsOneWidget,
+    );
+    expect(find.text('Escolhido'), findsNothing);
+    final next = find.widgetWithText(ElevatedButton, 'Continuar');
+    expect(tester.widget<ElevatedButton>(next).onPressed, isNull);
+
+    await choose(tester, 'Abrir PDF');
+    expect(find.text('Escolhido'), findsOneWidget);
+    expect(tester.widget<ElevatedButton>(next).onPressed, isNotNull);
+    final semantics = tester.getSemantics(find.text('Abrir PDF'));
+    expect(semantics.label, contains('Escolhido'));
   });
 }

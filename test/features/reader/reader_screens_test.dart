@@ -97,8 +97,8 @@ void main() {
         'Configurar Leitura',
         '3 trechos · ~2 min no total',
         'Duração',
-        'Fonte',
-        'Tamanho',
+        'Fonte de leitura',
+        'Tamanho da letra (prévia ao vivo)',
         'Espaçamento',
         'Ler em voz alta',
         'Velocidade',
@@ -109,8 +109,10 @@ void main() {
       }
       expect(find.text('Usar meus ajustes de sempre'), findsNothing);
       final durationY = tester.getTopLeft(find.text('Duração')).dy;
-      final fontY = tester.getTopLeft(find.text('Fonte')).dy;
-      final sizeY = tester.getTopLeft(find.text('Tamanho')).dy;
+      final fontY = tester.getTopLeft(find.text('Fonte de leitura')).dy;
+      final sizeY = tester
+          .getTopLeft(find.text('Tamanho da letra (prévia ao vivo)'))
+          .dy;
       expect(durationY, lessThan(fontY));
       expect(fontY, lessThan(sizeY));
     });

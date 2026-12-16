@@ -1186,8 +1186,8 @@ void main() {
       await _showFocusSwitch(tester);
       await tester.tap(_focusSwitch);
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('← Voltar'), -200);
-      await tester.tap(find.text('← Voltar'));
+      await tester.scrollUntilVisible(find.text('Voltar'), -200);
+      await tester.tap(find.text('Voltar'));
       await tester.pumpAndSettle();
 
       expect(find.text('Abrir texto'), findsOneWidget);
