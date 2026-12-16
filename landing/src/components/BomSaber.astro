@@ -1,20 +1,20 @@
 ---
 import SectionHead from './SectionHead.astro';
-import { limitacoes } from '../data/content';
+import { bomSaber } from '../data/content';
 ---
 
-<section id="limitacoes" aria-labelledby="limitacoes-titulo">
+<section id="bom-saber" aria-labelledby="bom-saber-titulo">
   <div class="wrap">
     <SectionHead
-      eyebrow="Limitações honestas"
-      title={['O que o app ainda', 'não faz bem.']}
-      intro="Decidir sabendo os limites, antes de baixar."
-      ghost="Limites"
-      id="limitacoes-titulo"
+      eyebrow="Bom saber"
+      title={['O que funciona melhor — e as alternativas.']}
+      intro="Cada formato tem um caminho mais confortável. Estas dicas ajudam você a escolher o melhor jeito de trazer o seu texto."
+      ghost="Bom saber"
+      id="bom-saber-titulo"
     />
     <ul class="cards">
       {
-        limitacoes.map((item) => (
+        bomSaber.map((item) => (
           <li class="card">
             <h3>{item.title}</h3>
             <p>{item.body}</p>

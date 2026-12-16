@@ -8,49 +8,52 @@ import Mascote from './Mascote.astro';
       <div class="conteudo">
         <div class="texto">
           <p class="eyebrow">Baixar</p>
-          <h2 id="baixar-titulo">Baixe quando estiver disponível.</h2>
+          <h2 id="baixar-titulo">Leve o Meu Ritmo com você.</h2>
           <p class="sub">
-            O Meu Ritmo ainda está sendo preparado. Quando estiver pronto, os
-            botões abaixo levam às lojas.
+            Em breve, o Meu Ritmo estará disponível nas plataformas digitais:
+            na Google Play Store, para Android, e na Apple Store, para iPhone
+            e iPad. Quando o app chegar, estes botões levam você direto à
+            loja. Por enquanto, ficam desativados — aguarde a chegada para
+            começar, grátis e sem conta.
           </p>
         </div>
         <Mascote variant="boas-vindas" class="coruja" />
       </div>
 
       <div class="barra">
-        <ul class="lojas" aria-label="Lojas, ainda indisponíveis">
+        <ul class="lojas" role="list" aria-label="Lojas, ainda indisponíveis">
           <li>
-            <span class="loja" aria-disabled="true">
+            <span class="loja" role="button" aria-disabled="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path
-                  d="M12 3v10.6M7.5 9.5 12 14l4.5-4.5M5 19.5h14"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"></path>
+                <path d="M7 4.5v15L19 12Z" fill="currentColor"></path>
+                <path d="M7 4.5 13.2 12 19 12Z" fill="#fff" opacity="0.28"></path>
+                <path d="M7 19.5 13.2 12 19 12Z" fill="#000" opacity="0.16"></path>
               </svg>
-              Em breve na Google Play
+              <span class="loja-texto">
+                <span class="loja-pequena">Em breve na</span>{' '}
+                <strong>Google Play</strong>
+              </span>
             </span>
           </li>
           <li>
-            <span class="loja" aria-disabled="true">
+            <span class="loja" role="button" aria-disabled="true">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path
-                  d="M12 3v10.6M7.5 9.5 12 14l4.5-4.5M5 19.5h14"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"></path>
+                  d="M12.3 6.3c.1-2 1.5-3.6 3.6-3.7.1 2.1-1.3 3.7-3.4 3.9Z"
+                  fill="currentColor"></path>
+                <path
+                  d="M12 8.5C11.2 7.4 9.7 6.8 8.3 7.1 5.9 7.6 4.7 9.9 5.1 12.9 5.5 16.1 7.7 20 9.8 20c.9 0 1.4-.5 2.2-.5s1.3.5 2.2.5c2.1 0 4.3-3.9 4.7-7.1-1.3-.4-2.1-1.6-2-3 .1-1.6-1-2.7-2.3-2.8-1.1-.1-1.9.5-2.6 1.4Z"
+                  fill="currentColor"></path>
               </svg>
-              Em breve na App Store
+              <span class="loja-texto">
+                <span class="loja-pequena">Em breve na</span>{' '}
+                <strong>App Store</strong>
+              </span>
             </span>
           </li>
         </ul>
         <p class="nota">
-          Os botões ainda não levam a lugar nenhum. Sem data definida · sem
-          formulário · sem contador.
+          Grátis · Sem assinatura · Sem conta obrigatória
         </p>
       </div>
     </div>
@@ -80,13 +83,13 @@ import Mascote from './Mascote.astro';
 
   h2 {
     font-size: clamp(2.5rem, 6vw, 4rem);
-    max-width: 12ch;
+    max-width: 14ch;
   }
 
   .sub {
     color: var(--secundario);
     font-size: 1.1875rem;
-    max-width: 26rem;
+    max-width: 34rem;
     margin-top: 1.5rem;
   }
 
@@ -116,21 +119,38 @@ import Mascote from './Mascote.astro';
     gap: 0.75rem;
     min-height: 3.5rem;
     padding: 0.875rem 1.25rem;
-    background: var(--branco);
+    background: var(--creme-escuro);
     border: 2px solid var(--linha);
     border-radius: 0.875rem;
     color: var(--texto);
-    font-weight: 700;
     font-size: 1.0625rem;
     text-align: center;
     cursor: not-allowed;
   }
 
   .loja svg {
-    width: 1.375rem;
-    height: 1.375rem;
+    width: 1.75rem;
+    height: 1.75rem;
     flex-shrink: 0;
-    color: var(--terracota);
+    color: var(--secundario);
+  }
+
+  .loja-texto {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.25;
+    text-align: left;
+  }
+
+  .loja-pequena {
+    color: var(--secundario);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .loja strong {
+    font-size: 1.1875rem;
   }
 
   .nota {

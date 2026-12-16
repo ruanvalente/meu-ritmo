@@ -13,9 +13,7 @@ const { eyebrow, title, intro, ghost, id } = Astro.props;
 {ghost && <span class="ghost" aria-hidden="true">{ghost}</span>}
 <div class="head">
   <p class="eyebrow">{eyebrow}</p>
-  <h2 id={id}>
-    {title.map((line) => <span class="line">{line}</span>)}
-  </h2>
+  <h2 id={id}>{title.join(' ')}</h2>
   {intro && <p class="intro">{intro}</p>}
 </div>
 
@@ -30,7 +28,4 @@ const { eyebrow, title, intro, ghost, id } = Astro.props;
     max-width: 22ch;
   }
 
-  .line {
-    display: block;
-  }
 </style>
