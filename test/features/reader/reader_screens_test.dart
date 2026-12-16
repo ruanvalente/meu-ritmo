@@ -1,13 +1,17 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:meu_ritmo/src/app/theme/app_theme.dart';
+import 'package:meu_ritmo/src/core/design/colors.dart';
+import 'package:meu_ritmo/src/core/design/mascot.dart';
 import 'package:meu_ritmo/src/features/reader/domain/reading_text.dart';
 import 'package:meu_ritmo/src/features/reader/presentation/configure_reading_screen.dart';
 import 'package:meu_ritmo/src/features/reader/presentation/session_screen.dart';
+import 'package:meu_ritmo/src/features/reader/presentation/widgets/reader_widgets.dart';
 import 'package:meu_ritmo/src/features/reader/viewmodels/configure_reading_view_model.dart';
 import 'package:meu_ritmo/src/features/reader/viewmodels/session_view_model.dart';
 import 'package:meu_ritmo/src/features/settings/domain/reading_preferences.dart';
@@ -87,7 +91,32 @@ SessionScreen _session({
   );
 }
 
+List<Color> _barColors(WidgetTester tester) {
+  final colors = <Color>[];
+  for (final container in tester.widgetList<Container>(
+    find.descendant(
+      of: find.byType(ReaderProgressBar),
+      matching: find.byType(Container),
+    ),
+  )) {
+    final decoration = container.decoration;
+    if (decoration is BoxDecoration && decoration.color != null) {
+      colors.add(decoration.color!);
+    }
+  }
+  return colors;
+}
+
 void main() {
+  setUpAll(() async {
+    final loader = FontLoader('Atkinson Hyperlegible')
+      ..addFont(
+        rootBundle.load('assets/fonts/AtkinsonHyperlegible-Regular.ttf'),
+      )
+      ..addFont(rootBundle.load('assets/fonts/AtkinsonHyperlegible-Bold.ttf'));
+    await loader.load();
+  });
+
   group('Configurar Leitura', () {
     testWidgets('grupos na ordem do protótipo e rodapé fixo', (tester) async {
       await tester.pumpWidget(_app(_configure()));
@@ -392,6 +421,70 @@ void main() {
       await tester.pumpWidget(_app(_session(), textScale: 2, dark: true));
       await tester.pumpAndSettle();
       expect(find.text('Pausar sessão'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('página 9: rótulos visíveis, sem mascote, barra terracota', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_app(_session()));
+      await tester.pumpAndSettle();
+
+      for (final label in ['Anterior', 'Ouvir', 'Próximo']) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      expect(find.byType(Mascot), findsNothing);
+      expect(find.byIcon(Icons.chevron_left), findsOneWidget);
+      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+      expect(_barColors(tester), contains(AppColors.accent));
+
+      final pause = tester.getRect(
+        find.ancestor(
+          of: find.text('Pausar sessão'),
+          matching: find.byType(OutlinedButton),
+        ),
+      );
+      expect(pause.height, greaterThanOrEqualTo(56));
+      expect(pause.width, 320);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('falando: rótulo visível vira Pausar voz', (tester) async {
+      final speech = FakeSpeechEngine();
+      await tester.pumpWidget(_app(_session(speech: speech)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Ouvir'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pausar voz'), findsOneWidget);
+      expect(find.byIcon(Icons.pause), findsOneWidget);
+    });
+
+    testWidgets('escuro página 12: barra marigold, sem mascote', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(_session(), dark: true));
+      await tester.pumpAndSettle();
+      expect(_barColors(tester), contains(AppColorsDark.marigold));
+      expect(find.byType(Mascot), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('fonte a 200% em 360: controles empilham sem corte', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_app(_session(), textScale: 2));
+      await tester.pumpAndSettle();
+      for (final label in ['Anterior', 'Ouvir', 'Próximo', 'Pausar sessão']) {
+        final rect = tester.getRect(find.text(label));
+        expect(rect.bottom, lessThanOrEqualTo(800), reason: label);
+        expect(rect.right, lessThanOrEqualTo(360), reason: label);
+      }
       expect(tester.takeException(), isNull);
     });
 

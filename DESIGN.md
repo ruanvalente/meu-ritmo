@@ -281,21 +281,22 @@ Mostrar só um parágrafo por vez.
 
 **Objetivo:** ler até o fim do bloco, com o tempo visível e o olho guiado.
 
-Wireframe textual:
+Novo padrão visual (redesign v2, página 9 e escuro na página 12; issue #31): fundo sólido bege papel (escuro: marrom-preto), cartão de leitura claro, **sem mascote e nenhuma imagem atrás do texto**. Topo: "Sair", título do texto e "8 min"; barra de tempo terracota (escuro: marigold) + "8 min restantes"; "Trecho 19 de 40" sem zero à esquerda e sem percentual. Controles circulares Anterior / Pausar voz (Ouvir) / Próximo com ícone e rótulo pt-BR visível abaixo (fonte grande empilha pílulas largas com ícone e rótulo dentro); "Pausar sessão" em pílula clara de 56 dp com borda.
 
 ```
-[ barra de tempo — esvaziando ]  8 min restantes
-
-O parágrafo atual aparece aqui, com a
-palavra lida destacada. Os demais
-parágrafos aparecem esmaecidos.
-
-[ ◀ ]  [ Play / Pausa ]  [ ▶ ]
+Sair        A Cigarra e a Formiga        8 min
+[ barra de tempo terracota ]
+8 min restantes
+Trecho 19 de 40
+[ cartão: vizinho esmaecido / trecho atual com
+  palavra destacada / vizinho esmaecido ]
+( < )        ( || )        ( > )
+Anterior   Pausar voz   Próximo
 [ Pausar sessão ]
 ```
 
-- Conteúdo: barra de tempo visual horizontal que esvazia + "X min restantes" em texto grande (UX-06); texto com a palavra destacada (karaokê) quando o TTS está ligado; modo foco: parágrafo atual nítido, demais esmaecidos — nunca invisíveis (UX-10, anti-padrão 15). **Rótulo de posição (G-PA-02, implementado na MR-05):** "Trecho 19 de 40" (15 sp, `text-muted`), sem % do texto e sem segunda barra — a Sessão diz onde a pessoa está; os cartões dizem quantos trechos já terminou, e os números diferem de 1 enquanto o trecho atual não termina. Sair de um trecho (avanço, resposta ou pular a Compreensão) conclui o trecho na marca d'água; voltar só move a posição.
-- Ações: Play/Pausa, parágrafo anterior/próximo, "Pausar sessão". "Pausar sessão" salva parágrafo, palavra e tempo, e volta à Home/Biblioteca.
+- Conteúdo: barra de tempo visual horizontal que esvazia + "X min restantes" em texto grande (UX-06); texto com a palavra destacada (karaokê) quando o TTS está ligado; modo foco: parágrafo atual nítido, demais esmaecidos só na cor, no mesmo tamanho — nunca invisíveis (UX-10, anti-padrão 15). **Rótulo de posição (G-PA-02, implementado na MR-05):** "Trecho 19 de 40" (15 sp, `text-muted`), sem % do texto e sem segunda barra — a Sessão diz onde a pessoa está; os cartões dizem quantos trechos já terminou, e os números diferem de 1 enquanto o trecho atual não termina. Sair de um trecho (avanço, resposta ou pular a Compreensão) conclui o trecho na marca d'água; voltar só move a posição. Tamanho de leitura segue a preferência (padrão 18 sp, A-/A+ até 24 sp, §3.3); os 21 sp da página 9 são o tamanho de renderização do protótipo.
+- Ações: Play/Pausa, parágrafo anterior/próximo, "Pausar sessão". "Pausar sessão" salva parágrafo, palavra e tempo, e volta à Home/Biblioteca. Nenhuma animação nesta tela.
 - Estados:
   - Carregando: "Preparando sua leitura…" (1 frase).
   - Fim do tempo: a voz para e aparece "Tempo da sessão terminado. Você pode continuar ou parar por aqui." + "Continuar mais 5 min" / "Terminar sessão".
@@ -335,18 +336,23 @@ O que você achou deste trecho?
 
 **Objetivo:** respirar entre sessões, sem obrigação e sem contador.
 
-Wireframe textual:
+Pausa imersiva (redesign v2, página 10; issue #31): degradê calmo bege/creme, título serifado display alinhado à esquerda, sugestão em texto, coruja de olhos fechados (`mascote-coruja-pausa.svg`) sobre halo claro com respiro calmo (reduced motion para tudo) e barra branca flutuante fixa embaixo com as frases de trechos, a barra de progresso e os dois botões.
 
 ```
 Respire. Você já leu bastante.
-
-[ Voltar a ler ]
-[ Terminar por hoje ]
+Pausa sugerida de 1 minuto, sem obrigatoriedade.
+        [ coruja de olhos fechados ]
+[ barra branca flutuante:
+  Você leu 3 trechos nesta sessão
+  No texto: 19 de 40 trechos lidos · 48%
+  [ barra de progresso ]
+  [ Voltar a ler ]
+  [ Terminar por hoje ] ]
 ```
 
-- Conteúdo: quase vazia — "Respire. Você já leu bastante.", pausa sugerida de 1 min sem obrigatoriedade. **Pendência da MR desta tela (G-PA-03):** confirmação calma entre a frase principal e os botões — "Você leu 3 trechos nesta sessão." (trechos distintos concluídos na sessão, só se ≥ 1; nunca "Você leu 0 trechos") + "No texto: 18 de 40 trechos lidos · 45%." + barra quando houver progresso; variantes de posição/terminado conforme `PRODUCT.md` §5.2. Sem pontos, som, confete ou Apoie nesta tela.
-- Ações: "Voltar a ler" ou "Terminar por hoje". Sair da tela equivale a "Terminar por hoje".
-- Estados: sem som, sem animação, sem contador. Não há erro nem carregamento.
+- Conteúdo: "Respire. Você já leu bastante.", pausa sugerida de 1 minuto sem obrigatoriedade. Confirmação calma na barra flutuante — "Você leu 3 trechos nesta sessão" (trechos distintos concluídos na sessão, só se ≥ 1; omitida se zero, nunca "Você leu 0 trechos") + "No texto: 19 de 40 trechos lidos · 48%" (% travada em 1–99% durante a leitura, sem zero à esquerda, nunca "faltam/restam") + barra de progresso terracota (escuro: marigold) quando houver progresso; variantes de posição/terminado conforme `PRODUCT.md` §5.2. Sem pontos, som, confete ou Apoie nesta tela. A coruja é decorativa para o leitor de tela; título, frases e sugestão são um cabeçalho semântico só.
+- Ações: "Voltar a ler" (pílula primária de 56 dp) ou "Terminar por hoje" (pílula clara de 56 dp com borda), sempre visíveis na barra flutuante, mesmo a 200% de fonte (o conteúdo acima rola). Sair da tela equivale a "Terminar por hoje".
+- Estados: sem som, sem contador, sem obrigação. Não há erro nem carregamento.
 
 ### 4.8 Progresso/Relatório (F-07)
 

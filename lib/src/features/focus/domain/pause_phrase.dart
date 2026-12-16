@@ -11,7 +11,8 @@ typedef PausePhrases = ({
 });
 
 const String pauseTitle = 'Respire. Você já leu bastante.';
-const String pauseSuggestion = 'Pausa sugerida: 1 min — sem obrigatoriedade.';
+const String pauseSuggestion =
+    'Pausa sugerida de 1 minuto, sem obrigatoriedade.';
 
 PausePhrases pausePhrases({
   required int completedInSession,
@@ -36,7 +37,7 @@ PausePhrases pausePhrases({
     pauseTitle,
     if (sessionPhrase != null) '$sessionPhrase.',
     ?semanticText,
-    'Pausa sugerida: 1 minuto, sem obrigatoriedade.',
+    'Pausa sugerida de 1 minuto, sem obrigatoriedade.',
   ].join(' ');
   return (
     sessionPhrase: sessionPhrase,

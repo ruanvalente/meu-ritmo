@@ -15,6 +15,7 @@ class AppPalette {
     required this.highlight,
     required this.border,
     required this.accent,
+    required this.progress,
     required this.presentation,
   });
 
@@ -34,6 +35,7 @@ class AppPalette {
         highlight: AppColorsDark.highlight,
         border: AppColorsDark.border,
         accent: AppColorsDark.accent,
+        progress: AppColorsDark.marigold,
         presentation: AppColorsDark.presentation,
       );
     }
@@ -48,6 +50,7 @@ class AppPalette {
       highlight: AppColors.highlight,
       border: AppColors.border,
       accent: AppColors.accent,
+      progress: AppColors.accent,
       presentation: AppColors.presentation,
     );
   }
@@ -62,5 +65,9 @@ class AppPalette {
   final Color highlight;
   final Color border;
   final Color accent;
+
+  /// Preenchimento das barras de tempo/progresso (DESIGN.md §3.4):
+  /// terracota no claro, marigold no escuro.
+  final Color progress;
   final Color presentation;
 }

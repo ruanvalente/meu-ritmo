@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/design/calm_visual.dart';
-import '../../../core/design/onboarding_layout.dart';
+import '../../../core/design/button_styles.dart';
+import '../../../core/design/colors.dart';
+import '../../../core/design/focus_layout.dart';
+import '../../../core/design/mascot.dart';
 import '../../../core/design/palette.dart';
 import '../../../core/design/reader_layout.dart';
 import '../../../core/design/spacing.dart';
@@ -11,9 +13,10 @@ import '../../library/domain/reading_progress.dart';
 import '../../reader/presentation/widgets/reader_widgets.dart';
 import '../domain/pause_phrase.dart';
 
-/// Tela Pausa (MR-07): quase vazia, sem contador nem obrigação.
-/// Tela burra — renderiza os dados da sessão fechada e chama os
-/// callbacks; quem navega é o `app.dart`.
+/// Tela Pausa no novo padrão visual (redesign v2, página 10;
+/// issue #31): degradê calmo, coruja de olhos fechados e barra
+/// branca flutuante com os trechos e os dois botões. Sem contador
+/// nem obrigação. Tela burra — quem navega é o `app.dart`.
 class PauseScreen extends StatefulWidget {
   const PauseScreen({
     required this.completedInSession,
@@ -47,7 +50,6 @@ class _PauseScreenState extends State<PauseScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
     final phrases = pausePhrases(
       completedInSession: widget.completedInSession,
       progress: widget.progress,
@@ -58,23 +60,28 @@ class _PauseScreenState extends State<PauseScreen> {
         if (!didPop) _leave(widget.onFinish);
       },
       child: Scaffold(
-        backgroundColor: palette.bg,
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: ReaderLayout.contentMaxWidth,
-              ),
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: readerMargin(context),
+        body: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: calmGradient(Theme.of(context).brightness),
+          ),
+          child: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: ReaderLayout.contentMaxWidth,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(child: _content(context, phrases)),
-                    _footer(context),
-                  ],
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: readerMargin(context),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: _content(context, phrases)),
+                      _floatingBar(context, phrases),
+                      const SizedBox(height: FocusLayout.bottomPadding),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -84,109 +91,135 @@ class _PauseScreenState extends State<PauseScreen> {
     );
   }
 
-  /// Zona visual/frases: centrada na vertical e rolável por dentro
-  /// só quando não cabe (fonte a 200%, tela baixa).
+  /// Título serifado, sugestão e coruja: rolável por dentro só
+  /// quando não cabe (fonte a 200%, tela baixa). A barra flutuante
+  /// fica fixa embaixo, com os botões sempre visíveis.
   Widget _content(BuildContext context, PausePhrases phrases) {
     final palette = AppPalette.of(context);
     final largeText = AppTextScale.isLarge(context);
-    return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: constraints.maxHeight),
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              vertical: largeText
-                  ? AppSpacing.grid
-                  : AppSpacing.betweenSections,
-            ),
-            child: Semantics(
-              header: true,
-              label: phrases.semanticHeader,
-              child: ExcludeSemantics(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    CalmVisualZone(
-                      kind: CalmVisualKind.book,
-                      height: largeText
-                          ? OnboardingLayout.nameStepBubbleHeight
-                          : null,
-                      maxWidth: largeText
-                          ? OnboardingLayout.nameStepBubbleMaxWidth
-                          : null,
-                    ),
-                    SizedBox(
-                      height: largeText
-                          ? AppSpacing.betweenCards
-                          : AppSpacing.betweenSections,
-                    ),
-                    Text(
-                      pauseTitle,
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.screenTitle.copyWith(
-                        color: palette.text,
-                      ),
-                    ),
-                    if (phrases.sessionPhrase != null) ...[
-                      const SizedBox(height: AppSpacing.betweenCards),
-                      Text(
-                        phrases.sessionPhrase!,
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.interfaceBody.copyWith(
-                          color: palette.text,
-                          fontWeight: AppTypography.emphasisWeight,
-                        ),
-                      ),
-                    ],
-                    if (phrases.textPhrase != null) ...[
-                      SizedBox(
-                        height: phrases.sessionPhrase != null
-                            ? AppSpacing.grid
-                            : AppSpacing.betweenCards,
-                      ),
-                      Text(
-                        phrases.textPhrase!,
-                        textAlign: TextAlign.center,
-                        style: secondaryStyle(palette),
-                      ),
-                    ],
-                  ],
-                ),
+    return SingleChildScrollView(
+      child: Semantics(
+        header: true,
+        label: phrases.semanticHeader,
+        child: ExcludeSemantics(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: largeText
+                    ? AppSpacing.betweenSections
+                    : FocusLayout.topPadding,
               ),
-            ),
+              Text(
+                pauseTitle,
+                style: AppTextStyles.displayTitle.copyWith(color: palette.text),
+              ),
+              const SizedBox(height: AppSpacing.betweenSections),
+              Text(
+                pauseSuggestion,
+                style: interfaceStyle(palette, muted: true),
+              ),
+              const SizedBox(height: AppSpacing.cardPadding),
+              _mascot(context, largeText: largeText),
+              const SizedBox(height: AppSpacing.betweenSections),
+            ],
           ),
         ),
       ),
     );
   }
 
-  /// Rodapé fixo: sugestão e os dois botões sempre visíveis, sem
-  /// rolagem, funcionando no primeiro segundo.
-  Widget _footer(BuildContext context) {
+  Widget _mascot(BuildContext context, {required bool largeText}) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final haloSize = largeText
+        ? FocusLayout.mascotHaloSizeLargeText
+        : FocusLayout.mascotHaloSize;
+    return Center(
+      child: SizedBox(
+        width: haloSize,
+        height: haloSize,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: haloSize,
+              height: haloSize,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: (dark ? AppColorsDark.surface2 : AppColors.surface)
+                    .withValues(alpha: 0.55),
+              ),
+            ),
+            Mascot(
+              variant: MascotVariant.pausa,
+              size: largeText
+                  ? FocusLayout.mascotSizeLargeText
+                  : FocusLayout.mascotSize,
+              breathing: true,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Barra branca flutuante (G-RD-09): trechos da sessão e do
+  /// texto, barra de progresso e os dois botões, na ordem da
+  /// página 10. Frase omitida não deixa buraco.
+  Widget _floatingBar(BuildContext context, PausePhrases phrases) {
     final palette = AppPalette.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ExcludeSemantics(
-          child: Text(
-            pauseSuggestion,
-            textAlign: TextAlign.center,
-            style: secondaryStyle(palette),
+    final hasPhrases =
+        phrases.sessionPhrase != null || phrases.textPhrase != null;
+    return Container(
+      padding: const EdgeInsets.all(FocusLayout.floatingBarPadding),
+      decoration: floatingBarDecoration(Theme.of(context)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (hasPhrases)
+            ExcludeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (phrases.sessionPhrase != null)
+                    Text(
+                      phrases.sessionPhrase!,
+                      style: AppTextStyles.interfaceBody.copyWith(
+                        color: palette.text,
+                        fontWeight: AppTypography.emphasisWeight,
+                      ),
+                    ),
+                  if (phrases.textPhrase != null) ...[
+                    if (phrases.sessionPhrase != null)
+                      const SizedBox(height: AppSpacing.grid),
+                    Text(phrases.textPhrase!, style: secondaryStyle(palette)),
+                  ],
+                  if (widget.progress.showBar) ...[
+                    const SizedBox(height: AppSpacing.betweenCards),
+                    ReaderProgressBar(
+                      fraction: widget.progress.fraction,
+                      height: FocusLayout.progressBarHeight,
+                      minimumFill: AppSpacing.betweenCards,
+                      capBeforeFull:
+                          widget.progress.state ==
+                          ReadingProgressState.inProgress,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          if (hasPhrases) const SizedBox(height: AppSpacing.cardPadding),
+          PrimaryReaderButton(
+            label: 'Voltar a ler',
+            onPressed: () => _leave(widget.onResume),
           ),
-        ),
-        const SizedBox(height: AppSpacing.betweenCards),
-        PrimaryReaderButton(
-          label: 'Voltar a ler',
-          onPressed: () => _leave(widget.onResume),
-        ),
-        const SizedBox(height: AppSpacing.betweenCards),
-        SecondaryReaderButton(
-          label: 'Terminar por hoje',
-          onPressed: () => _leave(widget.onFinish),
-        ),
-        const SizedBox(height: AppSpacing.cardPadding),
-      ],
+          const SizedBox(height: AppSpacing.betweenCards),
+          SecondaryReaderButton(
+            label: 'Terminar por hoje',
+            onPressed: () => _leave(widget.onFinish),
+          ),
+        ],
+      ),
     );
   }
 }

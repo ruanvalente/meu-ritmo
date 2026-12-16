@@ -218,4 +218,68 @@ void main() {
       );
     });
   });
+
+  group('contraste da Sessão e da Pausa (issue #31, páginas 9/10/12)', () {
+    final pairs = <String, (Color, Color, double)>{
+      'claro text/floating-bar (frases da Pausa)': (
+        AppColors.text,
+        AppColors.floatingBar,
+        14.99,
+      ),
+      'claro text-muted/floating-bar (trechos do texto)': (
+        AppColors.textMuted,
+        AppColors.floatingBar,
+        7.64,
+      ),
+      'claro text/gradient-end (título da Pausa)': (
+        AppColors.text,
+        AppColors.gradientEnd,
+        10.40,
+      ),
+      'claro text-muted/gradient-end (sugestão da Pausa)': (
+        AppColors.textMuted,
+        AppColors.gradientEnd,
+        5.30,
+      ),
+      'claro text/highlight (palavra lida)': (
+        AppColors.text,
+        AppColors.highlight,
+        12.47,
+      ),
+      'escuro text-dark/highlight-dark (palavra lida)': (
+        AppColorsDark.text,
+        AppColorsDark.highlight,
+        8.47,
+      ),
+      'escuro text-muted-dark/floating-bar-dark': (
+        AppColorsDark.textMuted,
+        AppColorsDark.floatingBar,
+        9.59,
+      ),
+      'escuro text-muted-dark/gradient-end-dark (sugestão)': (
+        AppColorsDark.textMuted,
+        AppColorsDark.gradientEnd,
+        8.32,
+      ),
+    };
+
+    for (final entry in pairs.entries) {
+      test('${entry.key} ≥ 4,5:1, na referência medida', () {
+        final ratio = _contrast(entry.value.$1, entry.value.$2);
+        expect(ratio, greaterThanOrEqualTo(minContrast));
+        expect(ratio, closeTo(entry.value.$3, 0.05));
+      });
+    }
+
+    test('barra de tempo/progresso ≥ 3:1 sobre a trilha nos dois modos', () {
+      expect(
+        _contrast(AppColors.accent, AppColors.surface2),
+        closeTo(5.28, 0.05),
+      );
+      expect(
+        _contrast(AppColorsDark.marigold, AppColorsDark.surface2),
+        closeTo(5.78, 0.05),
+      );
+    });
+  });
 }

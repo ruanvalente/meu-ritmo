@@ -10,4 +10,6 @@ class ReaderLayout {
   static const double textPanelWidth = 56;
   static const double textPanelHeight = 72;
   static const double titleGap = 4;
+  static const double controlIconSize = 28;
+  static const double controlLabelGap = 8;
 }

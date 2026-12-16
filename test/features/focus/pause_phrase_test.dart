@@ -26,7 +26,7 @@ void main() {
         'Respire. Você já leu bastante. '
         'Você leu 3 trechos nesta sessão. '
         'No texto: 18 de 40 trechos lidos, 45 por cento. '
-        'Pausa sugerida: 1 minuto, sem obrigatoriedade.',
+        'Pausa sugerida de 1 minuto, sem obrigatoriedade.',
       );
     });
 
@@ -52,7 +52,7 @@ void main() {
         phrases.semanticHeader,
         'Respire. Você já leu bastante. '
         'No texto: 18 de 40 trechos lidos, 45 por cento. '
-        'Pausa sugerida: 1 minuto, sem obrigatoriedade.',
+        'Pausa sugerida de 1 minuto, sem obrigatoriedade.',
       );
     });
 
@@ -75,7 +75,7 @@ void main() {
       expect(
         phrases.semanticHeader,
         'Respire. Você já leu bastante. '
-        'Pausa sugerida: 1 minuto, sem obrigatoriedade.',
+        'Pausa sugerida de 1 minuto, sem obrigatoriedade.',
       );
     });
 

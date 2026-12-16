@@ -93,7 +93,7 @@ List<SemanticsNode> _semanticNodes(WidgetTester tester) {
 
 Rect _buttonRect(WidgetTester tester, String label) {
   return tester.getRect(
-    find.ancestor(of: find.text(label), matching: find.byType(ElevatedButton)),
+    find.ancestor(of: find.text(label), matching: find.byType(OutlinedButton)),
   );
 }
 
@@ -207,15 +207,15 @@ void main() {
         'Não entendi',
         'Pular pergunta',
       ]) {
-        final button = tester.widget<ElevatedButton>(
+        final button = tester.widget<OutlinedButton>(
           find.ancestor(
             of: find.text(label),
-            matching: find.byType(ElevatedButton),
+            matching: find.byType(OutlinedButton),
           ),
         );
         expect(
           button.style?.backgroundColor?.resolve(<WidgetState>{}),
-          AppColors.surface2,
+          AppColors.surface,
           reason: label,
         );
       }

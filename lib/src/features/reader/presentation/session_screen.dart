@@ -209,18 +209,25 @@ class _SessionScreenState extends State<SessionScreen>
     final palette = AppPalette.of(context);
     final margin = readerMargin(context);
     final mode = viewModel.mode;
+    // Fonte grande: respiros menores para os controles empilhados
+    // caberem sem cortar o cartão de leitura.
+    final largeText = AppTextScale.isLarge(context);
+    final sectionGap = largeText
+        ? AppSpacing.betweenCards
+        : AppSpacing.betweenSections;
+    final cardGap = largeText ? AppSpacing.grid : AppSpacing.cardPadding;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         margin,
-        AppSpacing.betweenSections,
+        largeText ? AppSpacing.betweenCards : AppSpacing.betweenSections,
         margin,
-        ReaderLayout.screenBottomPadding,
+        largeText ? AppSpacing.cardPadding : ReaderLayout.screenBottomPadding,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _topBar(context),
-          const SizedBox(height: AppSpacing.cardPadding),
+          SizedBox(height: cardGap),
           // Ouvinte estreito do timer: a barra só redesenha quando o
           // minuto exibido muda, nunca a cada palavra destacada.
           ListenableBuilder(
@@ -239,9 +246,8 @@ class _SessionScreenState extends State<SessionScreen>
                   child: ExcludeSemantics(
                     child: Text(
                       '${viewModel.timer.minutesRemaining} min restantes',
-                      style: AppTextStyles.interfaceBody.copyWith(
+                      style: AppTextStyles.cardTitle.copyWith(
                         color: palette.text,
-                        fontWeight: AppTypography.emphasisWeight,
                       ),
                     ),
                   ),
@@ -249,7 +255,7 @@ class _SessionScreenState extends State<SessionScreen>
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.cardPadding),
+          SizedBox(height: cardGap),
           Text(
             sessionPositionPhrase(
               viewModel.blockIndex,
@@ -270,7 +276,7 @@ class _SessionScreenState extends State<SessionScreen>
               ),
             ),
           ],
-          const SizedBox(height: AppSpacing.betweenSections),
+          SizedBox(height: sectionGap),
           if (mode == SessionMode.finished)
             _finished(context)
           else if (mode == SessionMode.timeUp)
@@ -284,7 +290,7 @@ class _SessionScreenState extends State<SessionScreen>
                 onPressed: viewModel.finishReading,
               ),
             ],
-            const SizedBox(height: AppSpacing.cardPadding),
+            SizedBox(height: cardGap),
             SecondaryReaderButton(
               label: 'Pausar sessão',
               onPressed: () => unawaited(_exit()),
@@ -301,7 +307,7 @@ class _SessionScreenState extends State<SessionScreen>
     final exitButton = TextButton(
       onPressed: () => unawaited(_exit()),
       style: TextButton.styleFrom(
-        foregroundColor: palette.textMuted,
+        foregroundColor: palette.text,
         minimumSize: const Size(
           AppSpacing.minTouchTarget,
           AppSpacing.minTouchTarget,
@@ -309,7 +315,13 @@ class _SessionScreenState extends State<SessionScreen>
         padding: EdgeInsets.zero,
         alignment: Alignment.centerLeft,
       ),
-      child: Text('Sair', style: interfaceStyle(palette, muted: true)),
+      child: Text(
+        'Sair',
+        style: AppTextStyles.interfaceBody.copyWith(
+          color: palette.text,
+          fontWeight: AppTypography.emphasisWeight,
+        ),
+      ),
     );
     final minutes = ListenableBuilder(
       listenable: viewModel.timer,
@@ -343,8 +355,18 @@ class _SessionScreenState extends State<SessionScreen>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [exitButton, minutes],
+            children: [
+              Flexible(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: exitButton,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.grid),
+              Flexible(
+                child: Align(alignment: Alignment.centerRight, child: minutes),
+              ),
+            ],
           ),
           title,
         ],
@@ -371,28 +393,27 @@ class _SessionScreenState extends State<SessionScreen>
         border: Border.all(color: palette.border),
         borderRadius: BorderRadius.circular(AppRadius.card),
       ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: ReaderLayout.contentMaxWidth,
-          ),
-          child: SingleChildScrollView(
-            controller: _scrollController,
-            padding: const EdgeInsets.all(ReaderLayout.readingCardPadding),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (viewModel.previousBlock != null) ...[
-                  _neighborText(context, viewModel.previousBlock!, focus),
-                  const SizedBox(height: AppSpacing.cardPadding),
-                ],
-                SizedBox(key: _currentBlockKey, child: _currentText(context)),
-                if (viewModel.nextBlock != null) ...[
-                  const SizedBox(height: AppSpacing.cardPadding),
-                  _neighborText(context, viewModel.nextBlock!, focus),
-                ],
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          maxWidth: ReaderLayout.contentMaxWidth,
+        ),
+        child: SingleChildScrollView(
+          controller: _scrollController,
+          padding: const EdgeInsets.all(ReaderLayout.readingCardPadding),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (viewModel.previousBlock != null) ...[
+                _neighborText(context, viewModel.previousBlock!, focus),
+                const SizedBox(height: AppSpacing.cardPadding),
               ],
-            ),
+              SizedBox(key: _currentBlockKey, child: _currentText(context)),
+              if (viewModel.nextBlock != null) ...[
+                const SizedBox(height: AppSpacing.cardPadding),
+                _neighborText(context, viewModel.nextBlock!, focus),
+              ],
+            ],
           ),
         ),
       ),
@@ -455,53 +476,111 @@ class _SessionScreenState extends State<SessionScreen>
     );
   }
 
+  /// Anterior / voz / Próximo com ícone e rótulo pt-BR visível
+  /// (página 9). A fonte grande empilha pílulas largas em vez de
+  /// cortar o rótulo.
   Widget _controls(BuildContext context) {
+    final speaking = viewModel.mode == SessionMode.speaking;
+    final voiceLabel = speaking ? 'Pausar voz' : 'Ouvir';
+    if (AppTextScale.isLarge(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _ControlPill(
+            icon: Icons.chevron_left,
+            label: 'Anterior',
+            semanticLabel: 'Parágrafo anterior',
+            enabled: !viewModel.isFirstBlock,
+            primary: false,
+            onPressed: () =>
+                unawaited(_moveManually(viewModel.previousBlockAction)),
+          ),
+          const SizedBox(height: AppSpacing.grid),
+          _ControlPill(
+            icon: speaking ? Icons.pause : Icons.play_arrow,
+            label: voiceLabel,
+            semanticLabel: _voiceSemanticLabel,
+            enabled: _hasVoice,
+            primary: true,
+            onPressed: () => unawaited(viewModel.toggleVoice()),
+          ),
+          const SizedBox(height: AppSpacing.grid),
+          _ControlPill(
+            icon: Icons.chevron_right,
+            label: 'Próximo',
+            semanticLabel: 'Próximo parágrafo',
+            enabled: !viewModel.isLastBlock,
+            primary: false,
+            onPressed: () =>
+                unawaited(_moveManually(viewModel.nextBlockAction)),
+          ),
+        ],
+      );
+    }
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _ArrowButton(
-          glyph: '◀',
-          semanticLabel: 'Parágrafo anterior',
-          enabled: !viewModel.isFirstBlock,
-          onPressed: () =>
-              unawaited(_moveManually(viewModel.previousBlockAction)),
+        Expanded(
+          child: _LabeledControl(
+            label: 'Anterior',
+            enabled: !viewModel.isFirstBlock,
+            button: _ArrowButton(
+              icon: Icons.chevron_left,
+              semanticLabel: 'Parágrafo anterior',
+              enabled: !viewModel.isFirstBlock,
+              onPressed: () =>
+                  unawaited(_moveManually(viewModel.previousBlockAction)),
+            ),
+          ),
         ),
-        const SizedBox(width: AppSpacing.cardPadding),
-        _voiceButton(context),
-        const SizedBox(width: AppSpacing.cardPadding),
-        _ArrowButton(
-          glyph: '▶',
-          semanticLabel: 'Próximo parágrafo',
-          enabled: !viewModel.isLastBlock,
-          onPressed: () => unawaited(_moveManually(viewModel.nextBlockAction)),
+        Expanded(
+          child: _LabeledControl(
+            label: voiceLabel,
+            enabled: _hasVoice,
+            button: _voiceButton(context),
+          ),
+        ),
+        Expanded(
+          child: _LabeledControl(
+            label: 'Próximo',
+            enabled: !viewModel.isLastBlock,
+            button: _ArrowButton(
+              icon: Icons.chevron_right,
+              semanticLabel: 'Próximo parágrafo',
+              enabled: !viewModel.isLastBlock,
+              onPressed: () =>
+                  unawaited(_moveManually(viewModel.nextBlockAction)),
+            ),
+          ),
         ),
       ],
     );
   }
 
+  bool get _hasVoice =>
+      viewModel.preferences.voiceEnabled &&
+      viewModel.voiceAvailable &&
+      viewModel.mode != SessionMode.voiceFailed;
+
+  String get _voiceSemanticLabel {
+    if (!_hasVoice) {
+      return viewModel.preferences.voiceEnabled
+          ? 'Ouvir, voz não disponível'
+          : 'Ouvir, voz desligada';
+    }
+    return viewModel.mode == SessionMode.speaking ? 'Pausar a voz' : 'Ouvir';
+  }
+
   Widget _voiceButton(BuildContext context) {
     final palette = AppPalette.of(context);
-    final mode = viewModel.mode;
-    final hasVoice =
-        viewModel.preferences.voiceEnabled &&
-        viewModel.voiceAvailable &&
-        mode != SessionMode.voiceFailed;
-    final speaking = mode == SessionMode.speaking;
-    final semanticLabel = !hasVoice
-        ? (viewModel.preferences.voiceEnabled
-              ? 'Ouvir, voz não disponível'
-              : 'Ouvir, voz desligada')
-        : speaking
-        ? 'Pausar a voz'
-        : 'Ouvir';
-    void toggle() => unawaited(viewModel.toggleVoice());
+    final speaking = viewModel.mode == SessionMode.speaking;
     return SemanticReaderButton(
-      semanticLabel: semanticLabel,
-      enabled: hasVoice,
-      onPressed: toggle,
+      semanticLabel: _voiceSemanticLabel,
+      enabled: _hasVoice,
+      onPressed: () => unawaited(viewModel.toggleVoice()),
       style: ElevatedButton.styleFrom(
-        backgroundColor: hasVoice ? palette.primary : palette.surface2,
-        foregroundColor: hasVoice ? palette.primaryText : palette.textMuted,
+        backgroundColor: _hasVoice ? palette.primary : palette.surface2,
+        foregroundColor: _hasVoice ? palette.primaryText : palette.textMuted,
         disabledBackgroundColor: palette.surface2,
         disabledForegroundColor: palette.textMuted,
         elevation: 0,
@@ -599,13 +678,13 @@ class _SessionScreenState extends State<SessionScreen>
 
 class _ArrowButton extends StatelessWidget {
   const _ArrowButton({
-    required this.glyph,
+    required this.icon,
     required this.semanticLabel,
     required this.enabled,
     required this.onPressed,
   });
 
-  final String glyph;
+  final IconData icon;
   final String semanticLabel;
   final bool enabled;
   final VoidCallback onPressed;
@@ -634,7 +713,111 @@ class _ArrowButton extends StatelessWidget {
         padding: EdgeInsets.zero,
         shape: CircleBorder(side: BorderSide(color: palette.border)),
       ),
-      child: Text(glyph, style: AppTextStyles.button),
+      child: Icon(icon, size: ReaderLayout.controlIconSize),
+    );
+  }
+}
+
+/// Botão circular centrado na altura do botão de voz, com o rótulo
+/// visível abaixo; o rótulo é visual, a semântica vive no botão.
+class _LabeledControl extends StatelessWidget {
+  const _LabeledControl({
+    required this.label,
+    required this.enabled,
+    required this.button,
+  });
+
+  final String label;
+  final bool enabled;
+  final Widget button;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Column(
+      children: [
+        SizedBox(
+          height: ReaderLayout.voiceButtonSize,
+          child: Center(child: button),
+        ),
+        const SizedBox(height: ReaderLayout.controlLabelGap),
+        ExcludeSemantics(
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.secondary.copyWith(
+              color: enabled ? palette.text : palette.textMuted,
+              fontWeight: AppTypography.emphasisWeight,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Controle em pílula larga para fonte grande: ícone e rótulo
+/// dentro do alvo, sem corte.
+class _ControlPill extends StatelessWidget {
+  const _ControlPill({
+    required this.icon,
+    required this.label,
+    required this.semanticLabel,
+    required this.enabled,
+    required this.primary,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final String semanticLabel;
+  final bool enabled;
+  final bool primary;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final background = !enabled
+        ? palette.surface2
+        : primary
+        ? palette.primary
+        : palette.surface;
+    final foreground = !enabled
+        ? palette.textMuted
+        : primary
+        ? palette.primaryText
+        : palette.text;
+    return SemanticReaderButton(
+      semanticLabel: semanticLabel,
+      enabled: enabled,
+      onPressed: onPressed,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: background,
+        foregroundColor: foreground,
+        disabledBackgroundColor: palette.surface2,
+        disabledForegroundColor: palette.textMuted,
+        elevation: 0,
+        minimumSize: const Size.fromHeight(AppSpacing.primaryButtonMinHeight),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.button),
+          side: BorderSide(color: primary ? background : palette.border),
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: ReaderLayout.controlIconSize),
+          const SizedBox(width: AppSpacing.grid),
+          Flexible(
+            child: Text(
+              label,
+              style: AppTextStyles.button,
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -250,7 +250,9 @@ void main() {
     expect(find.text('Continuar mais 5 min'), findsOneWidget);
 
     await tester.tap(find.text('Terminar sessão'));
-    await tester.pumpAndSettle();
+    // Sem pumpAndSettle: o respiro calmo da coruja nunca assenta.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('Respire. Você já leu bastante.'), findsOneWidget);
     expect(find.text('Você leu 1 trecho nesta sessão'), findsOneWidget);
     expect(find.text('No texto: 1 de 3 trecho lido · 33%'), findsOneWidget);
@@ -269,7 +271,9 @@ void main() {
     timers.last.checkNow();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Terminar sessão'));
-    await tester.pumpAndSettle();
+    // Sem pumpAndSettle: o respiro calmo da coruja nunca assenta.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('Respire. Você já leu bastante.'), findsOneWidget);
     expect(find.textContaining('nesta sessão'), findsNothing);
 

@@ -4,9 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:meu_ritmo/src/app/theme/app_theme.dart';
-import 'package:meu_ritmo/src/core/design/calm_visual.dart';
+import 'package:meu_ritmo/src/core/design/colors.dart';
+import 'package:meu_ritmo/src/core/design/mascot.dart';
+import 'package:meu_ritmo/src/core/design/motion.dart';
+import 'package:meu_ritmo/src/core/design/typography.dart';
 import 'package:meu_ritmo/src/features/focus/presentation/pause_screen.dart';
 import 'package:meu_ritmo/src/features/library/domain/reading_progress.dart';
+import 'package:meu_ritmo/src/features/reader/presentation/widgets/reader_widgets.dart';
 
 ReadingProgress _progress({int completed = 18, int total = 40}) {
   return ReadingProgress.from(
@@ -28,6 +32,7 @@ Widget _app(
   ReadingProgress? progress,
   bool dark = false,
   double textScale = 1,
+  bool disableAnimations = false,
 }) {
   return MaterialApp(
     theme: AppTheme.light,
@@ -35,8 +40,10 @@ Widget _app(
     themeMode: dark ? ThemeMode.dark : ThemeMode.light,
     home: Builder(
       builder: (context) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(textScale)),
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(textScale),
+          disableAnimations: disableAnimations,
+        ),
         child: PauseScreen(
           completedInSession: completedInSession,
           progress: progress ?? _progress(),
@@ -70,24 +77,33 @@ List<SemanticsNode> _semanticNodes(WidgetTester tester) {
   return nodes;
 }
 
-/// A frase do texto inteira acima da sugestão, sem rolagem
-/// (F-MR07-QA1: a 200% em 360×800 a segunda linha ficava cortada
-/// sob o rodapé, com maxScrollExtent de 42 dp).
-void _expectFitsWithoutScroll(WidgetTester tester) {
-  final phrase = tester.getRect(
-    find.text('No texto: 18 de 40 trechos lidos · 45%'),
+const _suggestion = 'Pausa sugerida de 1 minuto, sem obrigatoriedade.';
+
+/// Frases e botões vivem na barra flutuante fixa: sempre inteiros
+/// na tela, mesmo a 200% de fonte (o conteúdo acima pode rolar).
+void _expectBarVisible(WidgetTester tester, double height) {
+  for (final text in [
+    'Você leu 3 trechos nesta sessão',
+    'No texto: 18 de 40 trechos lidos · 45%',
+    'Voltar a ler',
+    'Terminar por hoje',
+  ]) {
+    final rect = tester.getRect(find.text(text));
+    expect(rect.top, greaterThanOrEqualTo(0), reason: text);
+    expect(rect.bottom, lessThanOrEqualTo(height), reason: text);
+  }
+}
+
+double _mascotScale(WidgetTester tester) {
+  final transform = tester.widget<Transform>(
+    find.descendant(of: find.byType(Mascot), matching: find.byType(Transform)),
   );
-  final suggestion = tester.getRect(
-    find.text('Pausa sugerida: 1 min — sem obrigatoriedade.'),
-  );
-  expect(phrase.bottom, lessThanOrEqualTo(suggestion.top));
-  final scrollable = tester.state<ScrollableState>(find.byType(Scrollable));
-  expect(scrollable.position.maxScrollExtent, 0);
+  return transform.transform.storage[0];
 }
 
 void main() {
   // Fonte real do app: a fonte de teste tem métricas muito
-  // diferentes e esconderia o corte a 200% (F-MR07-QA1).
+  // diferentes e esconderia o corte a 200%.
   setUpAll(() async {
     final loader = FontLoader('Atkinson Hyperlegible')
       ..addFont(
@@ -95,58 +111,91 @@ void main() {
       )
       ..addFont(rootBundle.load('assets/fonts/AtkinsonHyperlegible-Bold.ttf'));
     await loader.load();
+    final display = FontLoader('Noto Serif Display')
+      ..addFont(rootBundle.load('assets/fonts/NotoSerifDisplay-SemiBold.ttf'));
+    await display.load();
   });
 
-  group('PauseScreen (MR-07)', () {
-    testWidgets('composição exata, na ordem validada, nada além', (
-      tester,
-    ) async {
+  group('PauseScreen (novo padrão visual, página 10)', () {
+    testWidgets('composição da página 10, na ordem, nada além', (tester) async {
       _viewport(tester, const Size(360, 800));
-      await tester.pumpWidget(_app(_Counts()));
-      await tester.pumpAndSettle();
+      await tester.pumpWidget(_app(_Counts(), disableAnimations: true));
+      await tester.pump();
 
       for (final text in [
         'Respire. Você já leu bastante.',
+        _suggestion,
         'Você leu 3 trechos nesta sessão',
         'No texto: 18 de 40 trechos lidos · 45%',
-        'Pausa sugerida: 1 min — sem obrigatoriedade.',
         'Voltar a ler',
         'Terminar por hoje',
       ]) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
-      for (final absent in ['min restantes', 'Apoie', 'Sair']) {
+      for (final absent in ['min restantes', 'Apoie', 'Sair', 'faltam']) {
         expect(find.textContaining(absent), findsNothing, reason: absent);
       }
-      expect(find.byType(CalmVisual), findsOneWidget);
-      expect(tester.getSize(find.byType(CalmVisual)), const Size(256, 190));
+
+      final mascot = tester.widget<Mascot>(find.byType(Mascot));
+      expect(mascot.variant, MascotVariant.pausa);
+      expect(mascot.breathing, isTrue);
+      expect(tester.getSize(find.byType(Mascot)), const Size(168, 168));
+      expect(find.byType(ReaderProgressBar), findsOneWidget);
+
+      final title = tester.widget<Text>(
+        find.text('Respire. Você já leu bastante.'),
+      );
+      expect(title.style?.fontFamily, AppTypography.displayFontFamily);
+      expect(title.style?.fontSize, 28);
 
       double y(String text) => tester.getTopLeft(find.text(text)).dy;
+      expect(y('Respire. Você já leu bastante.'), lessThan(y(_suggestion)));
       expect(
-        y('Respire. Você já leu bastante.'),
+        y(_suggestion),
+        lessThan(tester.getTopLeft(find.byType(Mascot)).dy),
+      );
+      expect(
+        tester.getBottomLeft(find.byType(Mascot)).dy,
         lessThan(y('Você leu 3 trechos nesta sessão')),
       );
       expect(
         y('Você leu 3 trechos nesta sessão'),
         lessThan(y('No texto: 18 de 40 trechos lidos · 45%')),
       );
-      expect(
-        y('No texto: 18 de 40 trechos lidos · 45%'),
-        lessThan(y('Pausa sugerida: 1 min — sem obrigatoriedade.')),
-      );
       expect(y('Voltar a ler'), lessThan(y('Terminar por hoje')));
 
-      final resume = tester.getRect(find.text('Voltar a ler'));
+      // Barra branca flutuante: frases e botões dentro dela.
+      final bar = tester.widget<Container>(
+        find.ancestor(
+          of: find.text('Você leu 3 trechos nesta sessão'),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Container &&
+                widget.decoration is BoxDecoration &&
+                (widget.decoration! as BoxDecoration).color ==
+                    AppColors.floatingBar,
+          ),
+        ),
+      );
+      expect(bar.decoration, isNotNull);
+
       final button = tester.getRect(
         find.ancestor(
           of: find.text('Voltar a ler'),
           matching: find.byType(ElevatedButton),
         ),
       );
-      expect(button.width, 320);
+      expect(button.width, 280);
       expect(button.height, greaterThanOrEqualTo(56));
-      expect(button.left, 20);
-      expect(resume.center.dx, closeTo(button.center.dx, 1));
+      expect(button.left, 40);
+      final finish = tester.getRect(
+        find.ancestor(
+          of: find.text('Terminar por hoje'),
+          matching: find.byType(OutlinedButton),
+        ),
+      );
+      expect(finish.width, 280);
+      expect(finish.height, greaterThanOrEqualTo(56));
       expect(tester.takeException(), isNull);
     });
 
@@ -154,29 +203,37 @@ void main() {
       tester,
     ) async {
       _viewport(tester, const Size(360, 800));
-      await tester.pumpWidget(_app(_Counts(), completedInSession: 0));
-      await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        _app(_Counts(), completedInSession: 0, disableAnimations: true),
+      );
+      await tester.pump();
       expect(find.textContaining('nesta sessão'), findsNothing);
       expect(find.textContaining('leu 0'), findsNothing);
       expect(
         find.text('No texto: 18 de 40 trechos lidos · 45%'),
         findsOneWidget,
       );
+      expect(find.byType(ReaderProgressBar), findsOneWidget);
     });
 
-    testWidgets('nenhuma frase: só respiro, sugestão e botões', (tester) async {
+    testWidgets('nenhuma frase: só respiro, sugestão, coruja e botões', (
+      tester,
+    ) async {
       _viewport(tester, const Size(360, 800));
       await tester.pumpWidget(
         _app(
           _Counts(),
           completedInSession: 0,
           progress: _progress(completed: 0),
+          disableAnimations: true,
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
       expect(find.text('Respire. Você já leu bastante.'), findsOneWidget);
       expect(find.textContaining('trechos'), findsNothing);
+      expect(find.byType(ReaderProgressBar), findsNothing);
       expect(find.text('Voltar a ler'), findsOneWidget);
+      expect(find.text('Terminar por hoje'), findsOneWidget);
     });
 
     testWidgets('três nós semânticos: cabeçalho e os dois botões', (
@@ -184,8 +241,8 @@ void main() {
     ) async {
       _viewport(tester, const Size(360, 800));
       final semantics = tester.ensureSemantics();
-      await tester.pumpWidget(_app(_Counts()));
-      await tester.pumpAndSettle();
+      await tester.pumpWidget(_app(_Counts(), disableAnimations: true));
+      await tester.pump();
 
       final labeled = _semanticNodes(tester)
           .where((node) => node.label.isNotEmpty)
@@ -194,7 +251,7 @@ void main() {
         'Respire. Você já leu bastante. '
             'Você leu 3 trechos nesta sessão. '
             'No texto: 18 de 40 trechos lidos, 45 por cento. '
-            'Pausa sugerida: 1 minuto, sem obrigatoriedade.',
+            'Pausa sugerida de 1 minuto, sem obrigatoriedade.',
         'Voltar a ler',
         'Terminar por hoje',
       ]);
@@ -202,12 +259,30 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets('respiro calmo sem reduced motion; parado com ele', (
+      tester,
+    ) async {
+      _viewport(tester, const Size(360, 800));
+      await tester.pumpWidget(_app(_Counts()));
+      await tester.pump();
+      expect(_mascotScale(tester), 1);
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(_mascotScale(tester), greaterThan(1));
+      expect(_mascotScale(tester), lessThanOrEqualTo(1.02));
+
+      await tester.pumpWidget(_app(_Counts(), disableAnimations: true));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(_mascotScale(tester), 1);
+      expect(find.byType(CalmBreathing), findsOneWidget);
+    });
+
     testWidgets('botões imediatos e toques repetidos idempotentes', (
       tester,
     ) async {
       _viewport(tester, const Size(360, 800));
       final counts = _Counts();
-      await tester.pumpWidget(_app(counts));
+      await tester.pumpWidget(_app(counts, disableAnimations: true));
       await tester.tap(find.text('Voltar a ler'));
       await tester.tap(find.text('Terminar por hoje'));
       await tester.tap(find.text('Voltar a ler'));
@@ -220,64 +295,58 @@ void main() {
     ) async {
       _viewport(tester, const Size(360, 800));
       final counts = _Counts();
-      await tester.pumpWidget(_app(counts));
-      await tester.pumpAndSettle();
+      await tester.pumpWidget(_app(counts, disableAnimations: true));
+      await tester.pump();
       await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
+      await tester.pump();
       expect(counts.finish, 1);
       expect(counts.resume, 0);
     });
 
-    testWidgets('fonte a 200%: bolha menor, rodapé visível, sem corte', (
+    testWidgets('fonte a 200%: coruja menor, barra inteira visível', (
       tester,
     ) async {
       _viewport(tester, const Size(360, 800));
-      await tester.pumpWidget(_app(_Counts(), textScale: 2));
-      await tester.pumpAndSettle();
-      expect(tester.getSize(find.byType(CalmVisual)), const Size(200, 150));
-      for (final text in [
-        'Pausa sugerida: 1 min — sem obrigatoriedade.',
-        'Voltar a ler',
-        'Terminar por hoje',
-      ]) {
-        final rect = tester.getRect(find.text(text));
-        expect(rect.bottom, lessThanOrEqualTo(800), reason: text);
-        expect(rect.top, greaterThanOrEqualTo(0), reason: text);
-      }
-      _expectFitsWithoutScroll(tester);
+      await tester.pumpWidget(
+        _app(_Counts(), textScale: 2, disableAnimations: true),
+      );
+      await tester.pump();
+      expect(tester.getSize(find.byType(Mascot)), const Size(128, 128));
+      _expectBarVisible(tester, 800);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('escuro a 200% sem exceção', (tester) async {
+    testWidgets('escuro a 200% sem exceção, barra visível', (tester) async {
       _viewport(tester, const Size(360, 800));
-      await tester.pumpWidget(_app(_Counts(), dark: true, textScale: 2));
-      await tester.pumpAndSettle();
-      expect(find.text('Voltar a ler'), findsOneWidget);
-      _expectFitsWithoutScroll(tester);
+      await tester.pumpWidget(
+        _app(_Counts(), dark: true, textScale: 2, disableAnimations: true),
+      );
+      await tester.pump();
+      _expectBarVisible(tester, 800);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('tela estreita 320: bolha encolhe, botão 280', (tester) async {
+    testWidgets('tela estreita 320: coruja cabe, botão 240', (tester) async {
       _viewport(tester, const Size(320, 640));
-      await tester.pumpWidget(_app(_Counts()));
-      await tester.pumpAndSettle();
-      expect(tester.getSize(find.byType(CalmVisual)), const Size(224, 190));
+      await tester.pumpWidget(_app(_Counts(), disableAnimations: true));
+      await tester.pump();
+      expect(tester.getSize(find.byType(Mascot)), const Size(168, 168));
       final button = tester.getRect(
         find.ancestor(
           of: find.text('Voltar a ler'),
           matching: find.byType(ElevatedButton),
         ),
       );
-      expect(button.width, 280);
+      expect(button.width, 240);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('paisagem baixa: rodapé fixo visível, conteúdo rola', (
+    testWidgets('paisagem baixa: barra fixa visível, conteúdo rola', (
       tester,
     ) async {
       _viewport(tester, const Size(800, 360));
-      await tester.pumpWidget(_app(_Counts()));
-      await tester.pumpAndSettle();
+      await tester.pumpWidget(_app(_Counts(), disableAnimations: true));
+      await tester.pump();
       expect(find.byType(SingleChildScrollView), findsOneWidget);
       final finish = tester.getRect(find.text('Terminar por hoje'));
       expect(finish.bottom, lessThanOrEqualTo(360));
@@ -286,17 +355,17 @@ void main() {
 
     testWidgets('tablet: coluna de no máximo 640 centrada', (tester) async {
       _viewport(tester, const Size(800, 1280));
-      await tester.pumpWidget(_app(_Counts()));
-      await tester.pumpAndSettle();
+      await tester.pumpWidget(_app(_Counts(), disableAnimations: true));
+      await tester.pump();
       final button = tester.getRect(
         find.ancestor(
           of: find.text('Voltar a ler'),
           matching: find.byType(ElevatedButton),
         ),
       );
-      expect(button.width, 592);
+      expect(button.width, 552);
       expect(button.center.dx, 400);
-      expect(tester.getSize(find.byType(CalmVisual)).width, 280);
+      expect(tester.getSize(find.byType(Mascot)).width, 168);
       expect(tester.takeException(), isNull);
     });
   });
