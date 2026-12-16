@@ -11,6 +11,7 @@ import '../features/reader/presentation/configure_reading_screen.dart';
 import '../features/reader/presentation/session_screen.dart';
 import '../features/reader/viewmodels/configure_reading_view_model.dart';
 import '../features/reader/viewmodels/session_view_model.dart';
+import '../features/support/presentation/support_screen.dart';
 import 'greeting_name_view_model.dart';
 import 'onboarding_screen.dart';
 import 'onboarding_view_model.dart';
@@ -67,7 +68,7 @@ class _MeuRitmoAppState extends State<MeuRitmoApp> {
               onOpenText: (text) => _openLibraryText(context, text),
               onOpenProgress: () =>
                   _open(context, 'Progresso/Relatório', 'MR-09'),
-              onOpenSupport: () => _open(context, 'Apoie', 'MR-10'),
+              onOpenSupport: () => _openSupport(context),
             );
           }
           return OnboardingScreen(
@@ -144,6 +145,11 @@ class _MeuRitmoAppState extends State<MeuRitmoApp> {
     Navigator.of(context).pop();
     widget.libraryViewModel.load();
   }
+
+  /// Sem destino definido pelo Ruan (gate MR-10): a tela abre no
+  /// estado honesto, com os botões inativos e nenhum link inventado.
+  void _openSupport(BuildContext context) =>
+      Navigator.of(context).push<void>(_route('Apoie', const SupportScreen()));
 
   void _open(BuildContext context, String title, String mr) =>
       Navigator.of(context)

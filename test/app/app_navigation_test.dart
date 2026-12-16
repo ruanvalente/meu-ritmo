@@ -149,7 +149,15 @@ void main() {
     await tester.tap(find.text('Apoie'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Apoie — a implementar (MR-10).'), findsOneWidget);
+    expect(find.text('Apoie o projeto'), findsOneWidget);
+    expect(
+      find.text('Apoiar é opcional. Nada muda no app se você não apoiar.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('As formas de apoiar ainda estão sendo preparadas.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a rota de Configurar Leitura abre e volta sem animar', (
