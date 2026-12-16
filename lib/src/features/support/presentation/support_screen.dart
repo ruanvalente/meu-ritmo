@@ -5,6 +5,7 @@ import '../../../core/design/palette.dart';
 import '../../../core/design/radius.dart';
 import '../../../core/design/reader_layout.dart';
 import '../../../core/design/spacing.dart';
+import '../../../core/design/support_layout.dart';
 import '../../../core/design/typography.dart';
 
 /// Tela Apoie (MR-10, DESIGN.md §4.9): deixar apoiar quem quer, sem
@@ -159,17 +160,16 @@ class _SupportButton extends StatelessWidget {
 class _SupportVisual extends StatelessWidget {
   const _SupportVisual();
 
-  static const double _height = 96;
-  static const double _maxWidth = 280;
-
   @override
   Widget build(BuildContext context) {
     return ExcludeSemantics(
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _maxWidth),
+          constraints: const BoxConstraints(
+            maxWidth: SupportLayout.visualMaxWidth,
+          ),
           child: SizedBox(
-            height: _height,
+            height: SupportLayout.visualHeight,
             width: double.infinity,
             child: CustomPaint(
               painter: _HeartPainter(palette: AppPalette.of(context)),
@@ -218,7 +218,7 @@ class _HeartPainter extends CustomPainter {
       Paint()
         ..color = palette.primary
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
+        ..strokeWidth = SupportLayout.heartStrokeWidth
         ..strokeJoin = StrokeJoin.round,
     );
   }
