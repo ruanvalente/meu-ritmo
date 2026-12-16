@@ -112,6 +112,21 @@ void main() {
       expect(done, isTrue);
     });
 
+    testWidgets('360×640 com fonte a 130% sem transbordar', (tester) async {
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+
+      await tester.pumpWidget(_splashApp(() {}, textScale: 1.3));
+      await tester.pump();
+      expect(find.text('Terminar um texto, no seu ritmo.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.pump(SplashLayout.holdDuration);
+      await tester.pump(SplashLayout.exitFadeDuration);
+    });
+
     testWidgets('escuro quente e fonte a 200% sem transbordar', (tester) async {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);

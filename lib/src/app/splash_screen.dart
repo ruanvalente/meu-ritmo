@@ -73,9 +73,13 @@ class _SplashScreenState extends State<SplashScreen> {
             child: SafeArea(
               child: LayoutBuilder(
                 builder: (context, constraints) {
+                  // Acima de 105% de fonte (ou em tela baixa) o
+                  // conteúdo pode passar da altura: rola em vez de
+                  // cortar a barra flutuante (fonte até 200% sem
+                  // corte, DESIGN.md §6).
                   final largeText =
-                      MediaQuery.textScalerOf(context).scale(1) > 1.3;
-                  final scrollable = largeText || constraints.maxHeight < 560;
+                      MediaQuery.textScalerOf(context).scale(1) > 1.05;
+                  final scrollable = largeText || constraints.maxHeight < 600;
                   final content = _SplashContent(
                     scrollable: scrollable,
                     haloSize: SplashLayout.haloSizeFor(constraints.maxHeight),
