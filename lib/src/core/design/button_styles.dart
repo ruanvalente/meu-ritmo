@@ -94,7 +94,7 @@ ButtonStyle libraryChipStyle(ThemeData theme, {required bool selected}) {
   final palette = AppPalette.forBrightness(theme.brightness);
   return ButtonStyle(
     backgroundColor: WidgetStatePropertyAll<Color>(
-      selected ? palette.primary : palette.surface2,
+      selected ? palette.primary : palette.chipBackground,
     ),
     foregroundColor: WidgetStatePropertyAll<Color>(
       selected ? palette.primaryText : palette.text,
@@ -120,21 +120,34 @@ ButtonStyle libraryChipStyle(ThemeData theme, {required bool selected}) {
   );
 }
 
-/// Estilo do cartão de prateleira da Home/Biblioteca (DESIGN.md §4.2).
+/// Estilo do cartão da Home/Biblioteca (DESIGN.md §4.2, G-RD-07).
 ///
 /// Ao lado de [libraryCardStyle] sem mudar a semântica dele, que a
-/// Importar também usa.
-ButtonStyle libraryShelfCardStyle(ThemeData theme) {
+/// Importar também usa. [background] e [padding] variam por desenho do
+/// cartão (largo, preto serifado, painel da coruja com faixa preta);
+/// o conteúdo desenha o próprio respiro quando o padding é zero.
+ButtonStyle libraryShelfCardStyle(
+  ThemeData theme, {
+  Color? background,
+  EdgeInsetsGeometry? padding,
+}) {
   final palette = AppPalette.forBrightness(theme.brightness);
+  final dark = theme.brightness == Brightness.dark;
+  final cardBackground = background ?? palette.surface;
+  final borderColor = cardBackground == AppColors.primary && dark
+      ? palette.border
+      : cardBackground == palette.surface
+      ? palette.border
+      : cardBackground;
   return ButtonStyle(
-    backgroundColor: WidgetStatePropertyAll<Color>(palette.surface),
+    backgroundColor: WidgetStatePropertyAll<Color>(cardBackground),
     foregroundColor: WidgetStatePropertyAll<Color>(palette.text),
     alignment: Alignment.topLeft,
     minimumSize: const WidgetStatePropertyAll<Size>(
       Size(0, LibraryLayout.cardMinHeight),
     ),
-    padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
-      EdgeInsets.all(LibraryLayout.cardPadding),
+    padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(
+      padding ?? const EdgeInsets.all(LibraryLayout.cardPadding),
     ),
     shape: WidgetStatePropertyAll<OutlinedBorder>(
       RoundedRectangleBorder(
@@ -142,7 +155,7 @@ ButtonStyle libraryShelfCardStyle(ThemeData theme) {
       ),
     ),
     side: WidgetStatePropertyAll<BorderSide?>(
-      BorderSide(color: palette.border, width: restingBorderWidth),
+      BorderSide(color: borderColor, width: restingBorderWidth),
     ),
     backgroundBuilder: focusRingBackgroundBuilder(
       radius: AppRadius.card,

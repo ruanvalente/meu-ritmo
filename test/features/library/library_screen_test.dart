@@ -96,7 +96,7 @@ void main() {
     expect(find.text('Meus textos'), findsNWidgets(2));
     expect(
       find.text(
-        'Você ainda não tem textos. Que tal começar por um texto pronto?',
+        'Nenhum texto por aqui ainda. Que tal começar por um texto pronto?',
       ),
       findsOneWidget,
     );

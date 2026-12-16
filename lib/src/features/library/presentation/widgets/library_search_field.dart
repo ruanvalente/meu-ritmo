@@ -67,7 +67,7 @@ class LibrarySearchField extends StatelessWidget {
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(AppRadius.pill),
             borderSide: BorderSide(
-              color: palette.primary,
+              color: focusRingColor(theme.brightness),
               width: focusedFieldBorderWidth,
             ),
           ),

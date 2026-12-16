@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:meu_ritmo/src/app/theme/app_theme.dart';
+import 'package:meu_ritmo/src/core/design/colors.dart';
 import 'package:meu_ritmo/src/core/design/library_layout.dart';
 import 'package:meu_ritmo/src/core/design/palette.dart';
 import 'package:meu_ritmo/src/core/design/spacing.dart';
@@ -147,9 +148,9 @@ void main() {
         greaterThanOrEqualTo(LibraryLayout.shelfCardHeight(1)),
       );
 
-      final palette = AppPalette.forBrightness(Brightness.light);
+      // Barra sobre o preto do cartão vertical: marigold (G-RD-07).
       final fills = find.byWidgetPredicate(
-        (widget) => widget is ColoredBox && widget.color == palette.primary,
+        (widget) => widget is ColoredBox && widget.color == AppColors.marigold,
       );
       expect(fills, findsNWidgets(2));
       final bottoms = [

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:meu_ritmo/src/app/theme/app_theme.dart';
+import 'package:meu_ritmo/src/core/design/colors.dart';
 import 'package:meu_ritmo/src/core/design/library_layout.dart';
 import 'package:meu_ritmo/src/core/design/palette.dart';
 import 'package:meu_ritmo/src/features/library/domain/text_origin.dart';
@@ -40,6 +41,14 @@ Future<({Size track, Size fill})> _pumpCard(
   );
 
   final palette = AppPalette.forBrightness(Brightness.light);
+  // Largo: terracota sobre surface-2. Vertical sobre o preto:
+  // marigold sobre surface-2 escuro (PDF v2, páginas 6 e 12).
+  final trackColor = layout == TextCardLayout.shelf
+      ? AppColorsDark.surface2
+      : palette.surface2;
+  final fillColor = layout == TextCardLayout.shelf
+      ? AppColors.marigold
+      : palette.progressFill;
   Size sizeOf(Color color) {
     final finder = find.byWidgetPredicate(
       (widget) => widget is ColoredBox && widget.color == color,
@@ -48,7 +57,7 @@ Future<({Size track, Size fill})> _pumpCard(
     return tester.getSize(finder);
   }
 
-  return (track: sizeOf(palette.surface2), fill: sizeOf(palette.primary));
+  return (track: sizeOf(trackColor), fill: sizeOf(fillColor));
 }
 
 void main() {

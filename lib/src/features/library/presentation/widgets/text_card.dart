@@ -3,11 +3,13 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/button_styles.dart';
-import '../../../../core/design/calm_visual.dart';
+import '../../../../core/design/colors.dart';
 import '../../../../core/design/library_layout.dart';
+import '../../../../core/design/mascot.dart';
 import '../../../../core/design/palette.dart';
 import '../../../../core/design/radius.dart';
 import '../../../../core/design/spacing.dart';
+import '../../../../core/design/typography.dart';
 import '../../domain/library_text.dart';
 import '../../domain/reading_progress.dart';
 import '../../domain/reading_progress_format.dart';
@@ -83,13 +85,20 @@ String textCardSemanticLabel(
   return '${text.titulo}. $phrase$time';
 }
 
-/// Cartão grande com painel calmo igual para todos os textos (G-NI-06).
+/// Desenho do cartão vertical da prateleira (G-RD-07): alterna pela
+/// posição, só decoração — a cor nunca carrega significado.
+enum _ShelfCardDesign { blackSerif, owlBand }
+
+/// Cartão da Home no novo padrão visual (PDF v2, página 6): largo com
+/// painel da coruja preta; vertical preto com título serifado ou com
+/// painel da coruja e faixa preta do título (G-RD-07).
 class TextCard extends StatelessWidget {
   const TextCard({
     required this.text,
     required this.onTap,
     this.layout = TextCardLayout.wide,
     this.isContinueReading = false,
+    this.shelfIndex = 0,
     super.key,
   });
 
@@ -100,10 +109,19 @@ class TextCard extends StatelessWidget {
   /// Cartão de destaque do Continuar lendo: único com linha de tempo.
   final bool isContinueReading;
 
+  /// Posição na prateleira: decide o desenho decorativo do cartão
+  /// vertical (par preto serifado, ímpar coruja com faixa preta).
+  final int shelfIndex;
+
+  _ShelfCardDesign get _shelfDesign => shelfIndex.isEven
+      ? _ShelfCardDesign.blackSerif
+      : _ShelfCardDesign.owlBand;
+
   @override
   Widget build(BuildContext context) {
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final largeText = textScale >= LibraryLayout.largeTextScaleThreshold;
+    final shelf = layout == TextCardLayout.shelf;
     return LayoutBuilder(
       builder: (context, constraints) {
         final showTime =
@@ -119,12 +137,16 @@ class TextCard extends StatelessWidget {
               showContinueTime: showTime,
             ),
             child: TextButton(
-              style: libraryShelfCardStyle(Theme.of(context)),
+              style: libraryShelfCardStyle(
+                Theme.of(context),
+                background: shelf ? AppColors.primary : null,
+                padding: shelf ? EdgeInsets.zero : null,
+              ),
               clipBehavior: Clip.none,
               onPressed: onTap,
               child: ExcludeSemantics(
-                child: layout == TextCardLayout.shelf
-                    ? _ShelfContent(text: text)
+                child: shelf
+                    ? _ShelfContent(text: text, design: _shelfDesign)
                     : _WideContent(
                         text: text,
                         showTime: showTime,
@@ -140,7 +162,101 @@ class TextCard extends StatelessWidget {
 }
 
 class _ShelfContent extends StatelessWidget {
-  const _ShelfContent({required this.text});
+  const _ShelfContent({required this.text, required this.design});
+
+  final LibraryText text;
+  final _ShelfCardDesign design;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.card),
+      child: switch (design) {
+        _ShelfCardDesign.blackSerif => _BlackShelfContent(text: text),
+        _ShelfCardDesign.owlBand => _OwlBandShelfContent(text: text),
+      },
+    );
+  }
+}
+
+/// Cartão preto com título serifado (G-RD-07): título e progresso em
+/// faixa sólida preta, metadados ancorados na base.
+class _BlackShelfContent extends StatelessWidget {
+  const _BlackShelfContent({required this.text});
+
+  final LibraryText text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(LibraryLayout.cardPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            text.titulo,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.displayCardTitle.copyWith(
+              color: AppColors.primaryText,
+            ),
+          ),
+          const Spacer(),
+          _OnBlackMetadata(text: text),
+        ],
+      ),
+    );
+  }
+}
+
+/// Painel calmo com a coruja preta sobre a faixa preta do título
+/// (G-RD-07): título sempre em faixa sólida legível.
+class _OwlBandShelfContent extends StatelessWidget {
+  const _OwlBandShelfContent({required this.text});
+
+  final LibraryText text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _OwlPanel(
+          height: LibraryLayout.shelfPanelHeight,
+          topOnlyRadius: true,
+          mascotSize: LibraryLayout.shelfPanelHeight - AppSpacing.grid * 2,
+          background: text.origem == TextOrigin.ready
+              ? AppColors.highlight
+              : AppColors.presentation,
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.all(LibraryLayout.cardPadding),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  text.titulo,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(color: AppColors.primaryText),
+                ),
+                const Spacer(),
+                _OnBlackMetadata(text: text),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Metadados e barra sobre o preto do cartão: texto creme secundário
+/// e barra marigold, nos dois temas (PDF v2, páginas 6 e 12).
+class _OnBlackMetadata extends StatelessWidget {
+  const _OnBlackMetadata({required this.text});
 
   final LibraryText text;
 
@@ -148,21 +264,20 @@ class _ShelfContent extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        const _CalmPanel(
-          width: double.infinity,
-          height: LibraryLayout.shelfPanelHeight,
+        Text(
+          textCardShelfLines(text).join('\n'),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: AppColorsDark.textMuted),
         ),
-        const SizedBox(height: AppSpacing.betweenCards),
-        _CardTitle(text.titulo),
-        const SizedBox(height: AppSpacing.grid / 2),
-        const Spacer(),
-        _MetadataText(textCardShelfLines(text).join('\n')),
         const SizedBox(height: AppSpacing.grid),
         if (text.progress.showBar)
           _ProgressBar(
             fraction: text.progress.fraction,
             height: LibraryLayout.shelfProgressBarHeight,
+            fill: AppColors.marigold,
+            track: AppColorsDark.surface2,
           )
         else
           const SizedBox(height: LibraryLayout.shelfProgressBarHeight),
@@ -203,9 +318,11 @@ class _WideContent extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              const _CalmPanel(
+              const _OwlPanel(
                 width: double.infinity,
                 height: LibraryLayout.stackedPanelHeight,
+                mascotSize:
+                    LibraryLayout.stackedPanelHeight - AppSpacing.grid * 2,
               ),
               const SizedBox(height: AppSpacing.betweenCards),
               column,
@@ -215,13 +332,18 @@ class _WideContent extends StatelessWidget {
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _CalmPanel(
+            _OwlPanel(
               width: narrow
                   ? LibraryLayout.narrowWidePanelWidth
                   : LibraryLayout.widePanelWidth,
               height: narrow
                   ? LibraryLayout.narrowWidePanelHeight
                   : LibraryLayout.widePanelHeight,
+              mascotSize:
+                  (narrow
+                      ? LibraryLayout.narrowWidePanelWidth
+                      : LibraryLayout.widePanelWidth) -
+                  AppSpacing.grid * 2,
             ),
             const SizedBox(width: AppSpacing.betweenCards),
             Expanded(child: column),
@@ -279,25 +401,39 @@ class _TextColumn extends StatelessWidget {
   }
 }
 
-class _CalmPanel extends StatelessWidget {
-  const _CalmPanel({required this.width, required this.height});
+/// Painel calmo bege com a coruja preta pequena (G-RD-07): decorativa
+/// para leitor de tela, nunca atrás de texto. O fundo claro fica nos
+/// dois temas, como na página 12 do PDF v2.
+class _OwlPanel extends StatelessWidget {
+  const _OwlPanel({
+    this.width,
+    required this.height,
+    required this.mascotSize,
+    this.background = AppColors.presentation,
+    this.topOnlyRadius = false,
+  });
 
-  final double width;
+  final double? width;
   final double height;
+  final double mascotSize;
+  final Color background;
+
+  /// Na faixa do cartão vertical, só os cantos de cima arredondam.
+  final bool topOnlyRadius;
 
   @override
   Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
     return Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: palette.surface2,
-        borderRadius: BorderRadius.circular(AppRadius.panel),
+        color: background,
+        borderRadius: topOnlyRadius
+            ? const BorderRadius.vertical(top: Radius.circular(AppRadius.panel))
+            : BorderRadius.circular(AppRadius.panel),
       ),
-      child: const Padding(
-        padding: EdgeInsets.all(AppSpacing.betweenCards),
-        child: CalmVisual(kind: CalmVisualKind.book, showBubble: false),
+      child: Center(
+        child: Mascot(variant: MascotVariant.pretaCards, size: mascotSize),
       ),
     );
   }
@@ -336,14 +472,23 @@ class _MetadataText extends StatelessWidget {
 }
 
 class _ProgressBar extends StatelessWidget {
-  const _ProgressBar({required this.fraction, required this.height});
+  const _ProgressBar({
+    required this.fraction,
+    required this.height,
+    this.fill,
+    this.track,
+  });
 
   final double fraction;
   final double height;
+  final Color? fill;
+  final Color? track;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final trackColor = track ?? palette.surface2;
+    final fillColor = fill ?? palette.progressFill;
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.timeBar),
       child: SizedBox(
@@ -359,13 +504,13 @@ class _ProgressBar extends StatelessWidget {
                   );
             return Stack(
               children: [
-                Positioned.fill(child: ColoredBox(color: palette.surface2)),
+                Positioned.fill(child: ColoredBox(color: trackColor)),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: SizedBox(
                     width: fill,
                     height: height,
-                    child: ColoredBox(color: palette.primary),
+                    child: ColoredBox(color: fillColor),
                   ),
                 ),
               ],

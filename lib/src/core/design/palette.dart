@@ -16,6 +16,8 @@ class AppPalette {
     required this.border,
     required this.accent,
     required this.presentation,
+    required this.progressFill,
+    required this.chipBackground,
   });
 
   factory AppPalette.of(BuildContext context) =>
@@ -35,6 +37,8 @@ class AppPalette {
         border: AppColorsDark.border,
         accent: AppColorsDark.accent,
         presentation: AppColorsDark.presentation,
+        progressFill: AppColorsDark.marigold,
+        chipBackground: AppColorsDark.surface2,
       );
     }
     return const AppPalette(
@@ -49,6 +53,8 @@ class AppPalette {
       border: AppColors.border,
       accent: AppColors.accent,
       presentation: AppColors.presentation,
+      progressFill: AppColors.accent,
+      chipBackground: AppColors.surface,
     );
   }
 
@@ -63,4 +69,12 @@ class AppPalette {
   final Color border;
   final Color accent;
   final Color presentation;
+
+  /// Preenchimento da barra de progresso em trechos: terracota no
+  /// claro, marigold no escuro (PDF v2, páginas 6 e 12).
+  final Color progressFill;
+
+  /// Fundo do chip não selecionado: superfície clara no claro,
+  /// `surface-2` no escuro (PDF v2, páginas 6 e 12).
+  final Color chipBackground;
 }
