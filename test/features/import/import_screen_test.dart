@@ -141,8 +141,16 @@ void main() {
 
       await mount(tester, FakeImportFiles(), repository: store, textScale: 2);
       await chooseSource(tester, 'Colar texto');
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -800),
+      );
+      await tester.pumpAndSettle();
       expect(find.text('2 palavras · 1 trecho'), findsOneWidget);
-      await tester.drag(find.byType(ListView), const Offset(0, -800));
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -800),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Voltar').hitTestable().last);
       await tester.pumpAndSettle();
@@ -242,10 +250,17 @@ void main() {
     ]) {
       expect(find.text(subtitle), findsOneWidget, reason: subtitle);
     }
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
     expect(
       find.textContaining('PDF de 2 colunas: a ordem de leitura'),
       findsOneWidget,
     );
+    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, 400));
+    await tester.pumpAndSettle();
     expect(find.text('Escolhido'), findsNothing);
     final next = find.widgetWithText(ElevatedButton, 'Continuar');
     expect(tester.widget<ElevatedButton>(next).onPressed, isNull);

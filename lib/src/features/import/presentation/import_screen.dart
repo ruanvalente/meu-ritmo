@@ -157,14 +157,17 @@ class _ImportScreenState extends State<ImportScreen> {
             child: Column(
               children: [
                 Expanded(
-                  child: ListView(
+                  child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(
                       AppSpacing.marginPhone,
                       0,
                       AppSpacing.marginPhone,
                       AppSpacing.betweenSections,
                     ),
-                    children: [_header(), ..._content()],
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [_header(), ..._content()],
+                    ),
                   ),
                 ),
                 _bottomBar(),
@@ -578,25 +581,23 @@ class _SourceCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(icon, size: 28, color: foreground),
+                Icon(icon, size: AppSpacing.cardIconSize, color: foreground),
                 const SizedBox(width: AppSpacing.cardPadding),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      Wrap(
+                        spacing: AppSpacing.grid,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Expanded(
-                            child: Text(
-                              title,
-                              style: AppTextStyles.cardTitle.copyWith(
-                                color: foreground,
-                              ),
+                          Text(
+                            title,
+                            style: AppTextStyles.cardTitle.copyWith(
+                              color: foreground,
                             ),
                           ),
-                          if (selected) ...[
-                            const SizedBox(width: AppSpacing.grid),
+                          if (selected)
                             Text(
                               'Escolhido',
                               style: AppTextStyles.secondary.copyWith(
@@ -604,7 +605,6 @@ class _SourceCard extends StatelessWidget {
                                 fontWeight: AppTypography.emphasisWeight,
                               ),
                             ),
-                          ],
                         ],
                       ),
                       const SizedBox(height: AppSpacing.grid / 2),
@@ -708,19 +708,27 @@ class _ImportPreview extends StatelessWidget {
         const SizedBox(height: AppSpacing.cardPadding),
         Align(
           alignment: Alignment.centerLeft,
-          child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.cardPadding,
-              vertical: AppSpacing.grid,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth:
+                  MediaQuery.sizeOf(context).width - AppSpacing.marginPhone * 2,
             ),
-            decoration: BoxDecoration(
-              color: palette.primary,
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-            ),
-            child: Text(
-              importPreviewPhrase(draft),
-              semanticsLabel: importPreviewSemanticPhrase(draft),
-              style: AppTextStyles.button.copyWith(color: palette.primaryText),
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.cardPadding,
+                vertical: AppSpacing.grid,
+              ),
+              decoration: BoxDecoration(
+                color: palette.primary,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+              child: Text(
+                importPreviewPhrase(draft),
+                semanticsLabel: importPreviewSemanticPhrase(draft),
+                style: AppTextStyles.button.copyWith(
+                  color: palette.primaryText,
+                ),
+              ),
             ),
           ),
         ),
