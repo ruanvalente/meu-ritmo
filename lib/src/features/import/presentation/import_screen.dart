@@ -298,7 +298,8 @@ class _ImportPreview extends StatelessWidget {
         Text('Prévia', style: Theme.of(context).textTheme.titleMedium),
         Text(preview, maxLines: 3, overflow: TextOverflow.ellipsis),
         Text(
-          draft.wordCount == 1 ? '1 palavra' : '${draft.wordCount} palavras',
+          importPreviewPhrase(draft),
+          semanticsLabel: importPreviewSemanticPhrase(draft),
         ),
       ],
     );
