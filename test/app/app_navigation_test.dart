@@ -10,6 +10,7 @@ import 'package:meu_ritmo/src/features/library/viewmodels/library_view_model.dar
 import 'package:meu_ritmo/src/features/reader/viewmodels/configure_reading_view_model.dart';
 import 'package:meu_ritmo/src/features/reader/viewmodels/session_view_model.dart';
 
+import '../fakes/fake_comprehension_repository.dart';
 import '../fakes/fake_first_run_store.dart';
 import '../fakes/fake_greeting_name_store.dart';
 import '../fakes/fake_import.dart';
@@ -50,6 +51,7 @@ MeuRitmoApp _buildApp({
         opening: opening,
         positionSaver: repository,
         sessionRepository: sessions ?? FakeSessionRepository(),
+        comprehensionRepository: FakeComprehensionRepository(),
         speechEngine: speech,
         timer: timer,
       );
@@ -222,6 +224,10 @@ void main() {
     expect(find.text('10 min restantes'), findsOneWidget);
 
     await tester.tap(find.bySemanticsLabel('Próximo parágrafo'));
+    await tester.pumpAndSettle();
+    // MR-08: concluir o trecho abre a Compreensão antes de seguir.
+    expect(find.text('Compreensão'), findsOneWidget);
+    await tester.tap(find.text('Entendi'));
     await tester.pumpAndSettle();
     expect(find.text('Trecho 2 de 3'), findsOneWidget);
 

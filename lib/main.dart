@@ -63,6 +63,7 @@ Future<void> main() async {
         opening: opening,
         positionSaver: repository,
         sessionRepository: repository,
+        comprehensionRepository: repository,
         speechEngine: speechEngine,
         preferencesStore: preferencesStore,
       ),

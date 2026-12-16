@@ -4,12 +4,14 @@ import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart' as sqflite;
 
 import '../../../core/text/word_count.dart';
+import '../../comprehension/domain/comprehension_record.dart';
+import '../../comprehension/domain/comprehension_repository.dart';
 import '../../focus/domain/session_record.dart';
 import '../../focus/domain/session_repository.dart';
 import '../../import/domain/import_draft.dart';
+import '../../import/domain/import_repository.dart';
 import '../../reader/domain/reading_text.dart';
 import '../../reader/domain/reading_text_repository.dart';
-import '../../import/domain/import_repository.dart';
 import '../domain/library_snapshot.dart';
 import '../domain/reading_progress.dart';
 import '../domain/text_origin.dart';
@@ -18,7 +20,7 @@ import 'library_text_mapper.dart';
 import 'ready_texts_source.dart';
 
 const String _databaseName = 'meu_ritmo.db';
-const int _databaseVersion = 3;
+const int _databaseVersion = 4;
 const String _readyOriginValue = 'pronto';
 
 const String _commonSelect = '''
@@ -43,7 +45,8 @@ class SqfliteTextRepository
         TextRepository,
         ImportRepository,
         ReadingTextRepository,
-        SessionRepository {
+        SessionRepository,
+        ComprehensionRepository {
   SqfliteTextRepository({
     required this.readyTextsSource,
     this.databaseFactory,
@@ -140,6 +143,7 @@ class SqfliteTextRepository
     ''');
 
     await _createSessionsTable(db);
+    await _createComprehensionAnswersTable(db);
 
     final readyTexts = await readyTextsSource.load();
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
@@ -163,7 +167,9 @@ class SqfliteTextRepository
   /// v1→v2: marca d'água de trechos concluídos, com backfill a
   /// partir da posição salva (melhor aproximação legada).
   /// v2→v3: tabela de sessões (MR-07, ADR-0009), aditiva e sem
-  /// backfill — sessão passada não é inventada. Tudo numa
+  /// backfill — sessão passada não é inventada. v3→v4: tabela de
+  /// respostas de compreensão (MR-08, ADR-0010), também aditiva e
+  /// sem backfill — resposta passada não é inventada. Tudo numa
   /// transação só do sqflite: ou migra inteiro, ou nada muda.
   Future<void> _upgradeSchema(
     sqflite.Database db,
@@ -179,6 +185,9 @@ class SqfliteTextRepository
     }
     if (oldVersion < 3) {
       await _createSessionsTable(db);
+    }
+    if (oldVersion < 4) {
+      await _createComprehensionAnswersTable(db);
     }
   }
 
@@ -215,6 +224,46 @@ class SqfliteTextRepository
       await db.execute(
         'CREATE INDEX IF NOT EXISTS idx_sessoes_inicio_em '
         'ON sessoes (inicio_em DESC);',
+      );
+    }
+  }
+
+  /// Mesmo `IF NOT EXISTS` das sessões: build v3 sobre banco v4
+  /// ignora a tabela extra e rebaixa a versão; na re-atualização,
+  /// tabela e respostas são reaproveitadas. Sem `onDowngrade`.
+  Future<void> _createComprehensionAnswersTable(sqflite.Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS respostas_compreensao (
+        sessao_id TEXT NOT NULL
+          REFERENCES sessoes (id) ON DELETE CASCADE,
+        texto_id TEXT NOT NULL
+          REFERENCES textos (id) ON DELETE CASCADE,
+        ordem_bloco INTEGER NOT NULL CHECK (ordem_bloco >= 0),
+        estado TEXT NOT NULL CHECK (estado IN
+          ('entendi', 'mais_ou_menos', 'nao_entendi', 'pulada',
+           'sem_resposta')),
+        apresentada_em INTEGER NOT NULL,
+        atualizada_em INTEGER NOT NULL,
+        PRIMARY KEY (sessao_id, ordem_bloco)
+      );
+    ''');
+    // Tabela pré-existente incompatível não trava a migração nem
+    // a biblioteca: sem as colunas, os índices são pulados e só a
+    // escrita da resposta falha depois, sem bloquear a leitura.
+    final columns = await db.rawQuery(
+      'PRAGMA table_info(respostas_compreensao)',
+    );
+    final names = {for (final column in columns) column['name']};
+    if (names.contains('apresentada_em')) {
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_respostas_apresentada_em '
+        'ON respostas_compreensao (apresentada_em DESC);',
+      );
+    }
+    if (names.contains('texto_id')) {
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_respostas_texto_id '
+        'ON respostas_compreensao (texto_id);',
       );
     }
   }
@@ -442,12 +491,6 @@ class SqfliteTextRepository
   @override
   Future<void> saveSession(SessionRecord record) async {
     final db = await _open();
-    final outcome = switch (record.outcome) {
-      SessionOutcome.time => 'tempo',
-      SessionOutcome.text => 'texto',
-      SessionOutcome.interrupted => 'interrompida',
-      null => null,
-    };
     await db.transaction((txn) async {
       final updated = await txn.update(
         'sessoes',
@@ -456,25 +499,125 @@ class SqfliteTextRepository
           'segundos_lidos': record.readSeconds,
           'posicao_bloco': record.stopBlock,
           'posicao_palavra': record.stopWord,
-          'desfecho': outcome,
+          'desfecho': _sessionOutcomeValue(record),
         },
         where: 'id = ?',
         whereArgs: [record.id],
       );
       if (updated == 0) {
-        await txn.insert('sessoes', {
-          'id': record.id,
-          'texto_id': record.textId,
-          'inicio_em': record.startedAt.toUtc().millisecondsSinceEpoch,
-          'duracao_escolhida_min': record.chosenDurationMinutes,
-          'extensoes': record.extensions,
-          'segundos_lidos': record.readSeconds,
-          'posicao_bloco': record.stopBlock,
-          'posicao_palavra': record.stopWord,
-          'desfecho': outcome,
-        });
+        await txn.insert('sessoes', _sessionRow(record));
       }
     });
+  }
+
+  Map<String, Object?> _sessionRow(SessionRecord record) {
+    return {
+      'id': record.id,
+      'texto_id': record.textId,
+      'inicio_em': record.startedAt.toUtc().millisecondsSinceEpoch,
+      'duracao_escolhida_min': record.chosenDurationMinutes,
+      'extensoes': record.extensions,
+      'segundos_lidos': record.readSeconds,
+      'posicao_bloco': record.stopBlock,
+      'posicao_palavra': record.stopWord,
+      'desfecho': _sessionOutcomeValue(record),
+    };
+  }
+
+  String? _sessionOutcomeValue(SessionRecord record) {
+    return switch (record.outcome) {
+      SessionOutcome.time => 'tempo',
+      SessionOutcome.text => 'texto',
+      SessionOutcome.interrupted => 'interrompida',
+      null => null,
+    };
+  }
+
+  /// Escrita monotônica numa transação, sem
+  /// `ON CONFLICT ... DO UPDATE` (SQLite 3.24+, ausente no
+  /// Android API 24 — lição do P1 da MR-07): garante a linha da
+  /// sessão sem sobrescrever desfecho mais novo, resolve só a
+  /// partir de `sem_resposta` (primeiro estado escolhido vence)
+  /// e insere se ainda não existe. `sem_resposta` atrasado nunca
+  /// sobrescreve resposta.
+  @override
+  Future<void> saveAnswer(
+    ComprehensionRecord record, {
+    required SessionRecord session,
+  }) async {
+    final db = await _open();
+    await db.transaction((txn) async {
+      await txn.insert(
+        'sessoes',
+        _sessionRow(session),
+        conflictAlgorithm: sqflite.ConflictAlgorithm.ignore,
+      );
+      if (record.answer != ComprehensionAnswer.unanswered) {
+        final updated = await txn.update(
+          'respostas_compreensao',
+          {
+            'estado': _answerValue(record.answer),
+            'atualizada_em': record.updatedAt.toUtc().millisecondsSinceEpoch,
+          },
+          where: 'sessao_id = ? AND ordem_bloco = ? AND estado = ?',
+          whereArgs: [record.sessionId, record.blockOrder, 'sem_resposta'],
+        );
+        if (updated > 0) return;
+      }
+      await txn.insert('respostas_compreensao', {
+        'sessao_id': record.sessionId,
+        'texto_id': record.textId,
+        'ordem_bloco': record.blockOrder,
+        'estado': _answerValue(record.answer),
+        'apresentada_em': record.presentedAt.toUtc().millisecondsSinceEpoch,
+        'atualizada_em': record.updatedAt.toUtc().millisecondsSinceEpoch,
+      }, conflictAlgorithm: sqflite.ConflictAlgorithm.ignore);
+    });
+  }
+
+  String _answerValue(ComprehensionAnswer answer) {
+    return switch (answer) {
+      ComprehensionAnswer.understood => 'entendi',
+      ComprehensionAnswer.partlyUnderstood => 'mais_ou_menos',
+      ComprehensionAnswer.notUnderstood => 'nao_entendi',
+      ComprehensionAnswer.skipped => 'pulada',
+      ComprehensionAnswer.unanswered => 'sem_resposta',
+    };
+  }
+
+  @override
+  Future<List<ComprehensionRecord>> loadAnswers() async {
+    final db = await _open();
+    final rows = await db.query(
+      'respostas_compreensao',
+      orderBy: 'apresentada_em ASC, sessao_id ASC, ordem_bloco ASC',
+    );
+    return [
+      for (final row in rows)
+        ComprehensionRecord(
+          sessionId: row['sessao_id'] as String,
+          textId: row['texto_id'] as String,
+          blockOrder: row['ordem_bloco'] as int,
+          answer: switch (row['estado']) {
+            'entendi' => ComprehensionAnswer.understood,
+            'mais_ou_menos' => ComprehensionAnswer.partlyUnderstood,
+            'nao_entendi' => ComprehensionAnswer.notUnderstood,
+            'pulada' => ComprehensionAnswer.skipped,
+            'sem_resposta' => ComprehensionAnswer.unanswered,
+            _ => throw const FormatException(
+              'Estado de resposta desconhecido no banco local.',
+            ),
+          },
+          presentedAt: DateTime.fromMillisecondsSinceEpoch(
+            row['apresentada_em'] as int,
+            isUtc: true,
+          ),
+          updatedAt: DateTime.fromMillisecondsSinceEpoch(
+            row['atualizada_em'] as int,
+            isUtc: true,
+          ),
+        ),
+    ];
   }
 
   @override

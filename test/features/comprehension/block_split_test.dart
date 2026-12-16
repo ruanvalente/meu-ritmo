@@ -61,6 +61,19 @@ void main() {
       expect(blocks.first, paragraph);
     });
 
+    test('abreviatura não corta frase ao dividir (MR-08)', () {
+      // Sem a segmentação endurecida, o corte cairia depois de
+      // "Sr." e o bloco começaria no meio da frase.
+      final first = 'O Sr. ${_sentence(100)}';
+      final paragraph = '$first ${_sentence(60)}';
+      final blocks = splitParagraphIntoBlocks(paragraph);
+      expect(blocks.join(' '), paragraph);
+      for (final block in blocks) {
+        expect(block.trim(), isNot(endsWith('Sr.')));
+      }
+      expect(blocks.first, contains('O Sr. palavra'));
+    });
+
     test('decimais permanecem intactos após o split', () {
       final paragraph =
           '${_sentenceWithDecimal(60, '3.14')} '
