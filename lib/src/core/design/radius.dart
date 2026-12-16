@@ -1,4 +1,3 @@
-/// Tokens de raio de DESIGN.md §3.4.
 class AppRadius {
   const AppRadius._();
 

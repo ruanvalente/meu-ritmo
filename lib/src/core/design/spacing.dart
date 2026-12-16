@@ -1,4 +1,3 @@
-/// Tokens de espaçamento de DESIGN.md §3.4 e §3.5.
 class AppSpacing {
   const AppSpacing._();
 

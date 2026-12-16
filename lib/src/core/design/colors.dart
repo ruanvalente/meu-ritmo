@@ -1,9 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Tokens de cor de DESIGN.md §3.1 (modo claro) e §3.2 (modo escuro suave).
-///
-/// Única fonte de valores de cor no código (AGENTS.md §5). Nenhum outro
-/// arquivo repete um valor hex.
+/// Tokens de cor (DESIGN.md §3.1/§3.2). Única fonte de valores no código.
 class AppColors {
   const AppColors._();
 
@@ -31,7 +28,6 @@ class AppColors {
   );
 }
 
-/// Tokens de cor do modo escuro suave (DESIGN.md §3.2).
 class AppColorsDark {
   const AppColorsDark._();
 
@@ -42,12 +38,7 @@ class AppColorsDark {
   static const Color text = Color(0xFFF2EEE3);
   static const Color textMuted = Color(0xFFC9C2B0);
   static const Color primary = Color(0xFF7FB5A6);
-
-  /// Anel de foco no escuro (DESIGN.md §3.2): alias do primário, sem valor novo.
   static const Color focusRing = primary;
-
-  /// `primary-text-dark` (DESIGN.md §3.2, gate G-MR05-04): alias de
-  /// `bg-dark`, 7,22:1 sobre `primary-dark`, sem cor nova.
   static const Color primaryText = bg;
   static const Color highlight = Color(0xFF5A4D1F);
   static const Color errorText = Color(0xFFE8AFA3);

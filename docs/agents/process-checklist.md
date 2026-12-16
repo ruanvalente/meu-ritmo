@@ -43,7 +43,7 @@ Consolidação das regras já vigentes em [`workflow.md`](../ai/workflow.md), [`
 - **Corpo:** `## Summary`, `## What changed` (ou seções equivalentes), gates de validação/revisão, pendências de gate e `## Status` deixando claro que o PR está em draft, aguardando CI, Codex e teste local do Ruan antes de ficar pronto. Fechar com `Refs #<n>` ou `Closes #<n>` (somente `Closes` quando for fechar na mesclagem, conforme o gate 6).
 - **Review:** comentar `@codex review` no PR recém-aberto.
 - **Labels:** mesmas do tipo/prioridade da issue quando fizerem sentido.
-- Antes de marcar pronto: CI verde + Codex OK; antes de mesclar: também aprovação do Ruan sobre o head final. Nenhuma mudança depois da aprovação invalida o gate sem nova revisão.
+- Antes de marcar pronto: CI verde + Codex OK; antes de mesclar: também aprovação do Ruan sobre o head final. **Qualquer mudança depois da aprovação invalida a aprovação e o diff volta para revisão** (`AGENTS.md` §11) — é necessária nova revisão e nova aprovação do head final antes do merge.
 
 ## 6. Validação antes da entrega
 
