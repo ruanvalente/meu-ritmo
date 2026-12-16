@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/button_styles.dart';
 import '../../../../core/design/library_layout.dart';
+import '../../../../core/design/mascot.dart';
 import '../../../../core/design/palette.dart';
 import '../../../../core/design/radius.dart';
 import '../../../../core/design/spacing.dart';
@@ -151,10 +152,11 @@ class _ShelfRow extends StatelessWidget {
         textDirection: TextDirection.ltr,
         textScaler: textScaler,
       )..layout(maxWidth: innerWidth);
+      // Desenho mais alto da prateleira: painel da coruja + faixa
+      // preta com respiro, título, metadados e barra (G-RD-07).
       final height =
-          LibraryLayout.cardPadding * 2 +
           LibraryLayout.shelfPanelHeight +
-          AppSpacing.betweenCards +
+          LibraryLayout.cardPadding * 2 +
           titlePainter.height +
           AppSpacing.grid / 2 +
           labelPainter.height +
@@ -189,6 +191,7 @@ class _ShelfRow extends StatelessWidget {
             child: TextCard(
               text: texts[index],
               layout: TextCardLayout.shelf,
+              shelfIndex: index,
               onTap: () => onOpenText(texts[index]),
             ),
           );
@@ -198,15 +201,26 @@ class _ShelfRow extends StatelessWidget {
   }
 }
 
-/// Cartão calmo de mensagem da Home (vazio, sem retomada).
+/// Cartão calmo de mensagem da Home (vazio, sem retomada). No vazio,
+/// a coruja preta acompanha a frase calma (PDF v2, página 6).
 class LibraryCalmMessage extends StatelessWidget {
-  const LibraryCalmMessage({required this.message, super.key});
+  const LibraryCalmMessage({
+    required this.message,
+    this.showMascot = false,
+    super.key,
+  });
 
   final String message;
+  final bool showMascot;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final text = Text(
+      message,
+      style: Theme.of(context).textTheme.bodyMedium
+          ?.copyWith(color: palette.text),
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.marginPhone),
       child: Container(
@@ -216,11 +230,18 @@ class LibraryCalmMessage extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.card),
           border: Border.all(color: palette.border),
         ),
-        child: Text(
-          message,
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: palette.text),
-        ),
+        child: showMascot
+            ? Row(
+                children: [
+                  const Mascot(
+                    variant: MascotVariant.pretaCards,
+                    size: LibraryLayout.widePanelWidth,
+                  ),
+                  const SizedBox(width: AppSpacing.betweenCards),
+                  Expanded(child: text),
+                ],
+              )
+            : text,
       ),
     );
   }

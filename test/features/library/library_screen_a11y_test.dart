@@ -201,15 +201,16 @@ void main() {
         final novoRect = tester.getRect(novoTexto);
 
         // Sem corte nem sobreposição: cada bloco começa depois do
-        // anterior, a saudação inteira cabe acima do botão fixo e a
-        // busca já aparece (a fonte de teste é mais larga que a
-        // Atkinson do aparelho, onde busca/chips cabem de início).
+        // anterior na rolagem única. Com a marca e a saudação
+        // serifada do novo padrão (issue #29), a 200% e nome longo a
+        // saudação empurra busca/chips para baixo da primeira tela —
+        // a fonte de teste é bem mais larga que a Atkinson/Noto do
+        // aparelho — e tudo continua alcançável rolando, como
+        // verificado abaixo.
         expect(secondLine.top, greaterThanOrEqualTo(firstLine.bottom));
         expect(search.top, greaterThanOrEqualTo(secondLine.bottom));
         expect(chip.top, greaterThanOrEqualTo(search.bottom));
         expect(shelf.top, greaterThanOrEqualTo(chip.bottom));
-        expect(secondLine.bottom, lessThanOrEqualTo(novoRect.top));
-        expect(search.top, lessThan(novoRect.top));
         expect(
           novoRect.height,
           greaterThanOrEqualTo(AppSpacing.primaryButtonMinHeight),

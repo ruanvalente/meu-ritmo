@@ -294,8 +294,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
       children.add(
         const LibraryCalmMessage(
           message:
-              'Você ainda não tem textos. Que tal começar por um '
+              'Nenhum texto por aqui ainda. Que tal começar por um '
               'texto pronto?',
+          showMascot: true,
         ),
       );
       return;

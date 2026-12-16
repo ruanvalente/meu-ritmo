@@ -48,7 +48,8 @@ class AppTextStyles {
     fontWeight: AppTypography.emphasisWeight,
   );
 
-  /// Marca serifada da Splash (redesign v2, pág. 4).
+  /// Marca serifada "Meu Ritmo" (Splash, redesign v2 pág. 4; topo da
+  /// Home, pág. 6): serifada display menor que a saudação.
   static const TextStyle displayBrand = TextStyle(
     fontFamily: AppTypography.displayFontFamily,
     fontFamilyFallback: AppTypography.displayFontFallback,
@@ -63,6 +64,16 @@ class AppTextStyles {
     fontFamilyFallback: AppTypography.displayFontFallback,
     fontSize: 40,
     height: 46 / 40,
+    fontWeight: AppTypography.emphasisWeight,
+  );
+
+  /// Título serifado do cartão preto da Home (G-RD-07): só o cartão
+  /// preto usa serifada; os demais títulos de cartão são Atkinson.
+  static const TextStyle displayCardTitle = TextStyle(
+    fontFamily: AppTypography.displayFontFamily,
+    fontFamilyFallback: AppTypography.displayFontFallback,
+    fontSize: 18,
+    height: 26 / 18,
     fontWeight: AppTypography.emphasisWeight,
   );
 
