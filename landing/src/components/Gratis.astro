@@ -1,0 +1,61 @@
+---
+import SectionHead from './SectionHead.astro';
+import { gratisItems } from '../data/content';
+---
+
+<section aria-labelledby="gratis-titulo">
+  <div class="wrap">
+    <SectionHead
+      eyebrow="Grátis, sem pegadinha"
+      title={['O app é grátis.', 'O centro dele é grátis.']}
+      ghost="Grátis"
+      id="gratis-titulo"
+    />
+    <div class="card">
+      <ul>
+        {gratisItems.map((item) => <li>{item}</li>)}
+      </ul>
+      <p class="fecho">Apoiar é opcional. Nada muda no app se você não apoiar.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .card {
+    position: relative;
+    background: var(--tinta);
+    border-radius: var(--raio);
+    padding: clamp(2rem, 5vw, 3.5rem);
+  }
+
+  ul {
+    display: grid;
+    gap: 1.125rem;
+    margin-bottom: 2.5rem;
+  }
+
+  li {
+    position: relative;
+    color: var(--branco);
+    font-size: 1.1875rem;
+    padding-left: 1.75rem;
+  }
+
+  li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--marigold);
+  }
+
+  .fecho {
+    font-family: var(--fonte-titulo);
+    font-size: clamp(1.375rem, 3vw, 1.75rem);
+    line-height: 1.3;
+    color: var(--destaque-claro);
+  }
+</style>

@@ -1,0 +1,201 @@
+---
+import Mascote from './Mascote.astro';
+import SectionHead from './SectionHead.astro';
+import { telas } from '../data/content';
+---
+
+<section aria-labelledby="telas-titulo">
+  <div class="wrap">
+    <SectionHead
+      eyebrow="As telas"
+      title={['O que você vê', 'dentro do app.']}
+      intro="Home, sessão e compreensão: o percurso em três telas."
+      ghost="Telas"
+      id="telas-titulo"
+    />
+    <ul class="telas">
+      {
+        telas.map((tela, index) => (
+          <li class:list={['tela', { escura: tela.dark }]}>
+            <div class="cabecalho">
+              <p class="nome">{tela.name}</p>
+              {index === 0 && (
+                <Mascote variant="preta-cards" class="mini" />
+              )}
+              {index === 2 && (
+                <Mascote variant="curiosa" class="mini" />
+              )}
+            </div>
+            <h3>{tela.headline}</h3>
+            {tela.lines.map((line) =>
+              tela.highlight && line.startsWith('ler uma') ? (
+                <p class="linha">
+                  ler uma <mark>palavra</mark> de cada vez
+                </p>
+              ) : (
+                <p class="linha">{line}</p>
+              ),
+            )}
+            <div class="rodape" aria-hidden="true">
+              <div class="trilho">
+                <div class="preenchimento" />
+              </div>
+              <span class="continuar">Continuar</span>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="nota">
+      Também: Onboarding · Importar · Configurar Leitura · Pausa ·
+      Progresso/Relatório · Apoie. Números são exemplos de tela.
+    </p>
+  </div>
+</section>
+
+<style>
+  .telas {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+  }
+
+  .tela {
+    display: flex;
+    flex-direction: column;
+    background: #fff8ec;
+    border: 1px solid var(--linha);
+    border-radius: var(--raio);
+    padding: 1.75rem;
+    min-height: 24rem;
+  }
+
+  .tela.escura {
+    background: var(--tinta);
+    border-color: var(--tinta);
+  }
+
+  .tela :global(.mascote) {
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .tela:hover :global(.mascote) {
+      transform: rotate(-3deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .tela:focus-within :global(.mascote) {
+      transform: rotate(-3deg);
+    }
+  }
+
+  .cabecalho {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .nome {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--terracota);
+  }
+
+  .escura .nome {
+    color: var(--destaque-claro);
+  }
+
+  .mini {
+    width: 3rem;
+    flex-shrink: 0;
+  }
+
+  h3 {
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .escura h3 {
+    color: var(--branco);
+  }
+
+  .linha {
+    color: var(--secundario);
+    margin-bottom: 0.75rem;
+  }
+
+  .escura .linha {
+    color: var(--creme-escuro);
+  }
+
+  mark {
+    background: var(--destaque-claro);
+    color: var(--texto);
+    border-radius: 0.25rem;
+    padding-inline: 0.25rem;
+  }
+
+  .rodape {
+    margin-top: auto;
+    padding-top: 2rem;
+  }
+
+  .trilho {
+    height: 0.4375rem;
+    border-radius: 999px;
+    background: var(--linha);
+    overflow: hidden;
+    margin-bottom: 1rem;
+  }
+
+  .escura .trilho {
+    background: var(--creme-escuro);
+  }
+
+  .preenchimento {
+    width: 30%;
+    height: 100%;
+    background: var(--marigold);
+    border-radius: 999px;
+  }
+
+  .continuar {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3rem;
+    padding: 0.5rem 1.5rem;
+    border-radius: 999px;
+    background: var(--tinta);
+    color: var(--branco);
+    font-weight: 700;
+    font-size: 0.9375rem;
+  }
+
+  .escura .continuar {
+    background: var(--branco);
+    color: var(--texto);
+  }
+
+  .nota {
+    position: relative;
+    color: var(--secundario);
+    margin-top: 2.5rem;
+  }
+
+  @media (max-width: 56rem) {
+    .telas {
+      grid-template-columns: 1fr;
+    }
+
+    .tela {
+      min-height: 0;
+    }
+  }
+</style>
