@@ -28,10 +28,7 @@ class CalmVisual extends StatelessWidget {
   }
 }
 
-/// Zona visual calma centrada e decorativa (bolha do Onboarding,
-/// reutilizada na Pausa): largura é fração do disponível até o
-/// máximo; [height]/[maxWidth] menores quando o texto precisa do
-/// espaço (passo do nome, fonte grande).
+/// Zona visual calma centrada e decorativa (bolha do Onboarding/Pausa).
 class CalmVisualZone extends StatelessWidget {
   const CalmVisualZone({
     required this.kind,

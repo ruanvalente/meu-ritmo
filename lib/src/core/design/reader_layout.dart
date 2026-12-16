@@ -1,4 +1,3 @@
-/// Constantes de layout do leitor que não são tokens de `DESIGN.md` §3.
 class ReaderLayout {
   const ReaderLayout._();
 

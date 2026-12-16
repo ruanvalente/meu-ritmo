@@ -6,35 +6,19 @@ import 'palette.dart';
 import 'radius.dart';
 import 'spacing.dart';
 
-/// Largura do traço do anel de foco (DESIGN.md §6): 3 px.
 const double focusRingStrokeWidth = 3;
-
-/// Folga entre a borda visual do componente e a borda interna do anel: 2 px.
 const double focusRingGap = 2;
-
-/// Deslocamento externo total do anel a partir do componente.
 const double focusRingOuterInset = focusRingGap + focusRingStrokeWidth;
-
-/// Largura da borda de repouso (cartões, chips e campos): 1 px.
 const double restingBorderWidth = 1;
-
-/// Largura da borda de campo focado: 2 px.
 const double focusedFieldBorderWidth = 2;
 
-/// Cor do anel de foco: `focus-ring` no claro, `focus-ring-dark` no escuro.
 Color focusRingColor(Brightness brightness) {
   return brightness == Brightness.dark
       ? AppColorsDark.focusRing
       : AppColors.focusRing;
 }
 
-/// Geometria do anel de foco porque o traço não usa `strokeAlignOutside`.
-///
-/// O caminho é inflado em `gap + stroke / 2`, desenhado com
-/// [focusRingStrokeWidth]. Assim a borda interna visível do anel fica
-/// exatamente [focusRingGap] px fora do componente e a externa a
-/// [focusRingOuterInset] px. O raio cresce no mesmo valor para o anel
-/// acompanhar o contorno do componente.
+/// Geometria do anel de foco inflado fora do componente (DESIGN.md §6).
 RRect focusRingRRect(Rect componentRect, double radius) {
   final inflate = focusRingGap + focusRingStrokeWidth / 2;
   return RRect.fromRectAndRadius(
@@ -43,11 +27,6 @@ RRect focusRingRRect(Rect componentRect, double radius) {
   );
 }
 
-/// Pinta o anel inflado fora dos limites do botão, só em [WidgetState.focused].
-///
-/// A pintura fora do layout não altera o tamanho do componente, então focar
-/// não gera salto de layout. O anel é desenhado sobre uma geometria
-/// [focusRingRRect] e pintado por [FocusRingPainter].
 ButtonLayerBuilder focusRingBackgroundBuilder({
   required double radius,
   Alignment alignment = Alignment.center,
@@ -63,9 +42,6 @@ ButtonLayerBuilder focusRingBackgroundBuilder({
   };
 }
 
-/// Estilo de botão de texto com alvo de toque mínimo de 48×48 dp e anel de
-/// foco inflado. Quem usa este estilo precisa de `clipBehavior: Clip.none`
-/// para a pintura externa do anel não ser recortada.
 ButtonStyle libraryTextButtonStyle() {
   return TextButton.styleFrom(
     minimumSize: const Size(
@@ -76,11 +52,6 @@ ButtonStyle libraryTextButtonStyle() {
   );
 }
 
-/// Estilo do cartão de texto clicável da Home/Biblioteca.
-///
-/// A borda de repouso tem 1 px; o anel de foco é pintado fora dos limites
-/// pela geometria inflada de [focusRingBackgroundBuilder]. O padding é interno
-/// e não reserva folga para o anel.
 ButtonStyle libraryCardStyle(ThemeData theme) {
   final isDark = theme.brightness == Brightness.dark;
   final background = isDark ? AppColorsDark.surface : AppColors.surface;

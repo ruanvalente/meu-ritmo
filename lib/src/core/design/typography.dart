@@ -1,12 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Tokens de tipografia de DESIGN.md §3.3.
-///
-/// Fonte padrão: Atkinson Hyperlegible. Fonte opcional para dislexia:
-/// OpenDyslexic — como escolha do usuário, sem promessa de eficácia.
-/// As licenças das fontes foram verificadas em MR-13 (T-05); o
-/// empacotamento acontece na MR que introduzir a fonte no app (MR-05) ou
-/// na página (MR-12).
+/// Tokens de tipografia (DESIGN.md §3.3). Única fonte de valores no código.
 class AppTypography {
   const AppTypography._();
 
