@@ -823,7 +823,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           _expectWindow(tester, current: 2, focus: true, dark: dark);
-          final viewport = tester.getRect(find.byType(SingleChildScrollView));
+          final viewport = tester.getRect(find.byType(SingleChildScrollView).last);
           final current = tester.getRect(find.text(_blocks[2]));
           expect(current.top, greaterThanOrEqualTo(viewport.top - 1));
           expect(current.top, lessThan(viewport.bottom));

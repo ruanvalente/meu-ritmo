@@ -287,7 +287,9 @@ class FocusRingPainter extends CustomPainter {
 ButtonStyle secondaryPillStyle(ThemeData theme) {
   final palette = AppPalette.forBrightness(theme.brightness);
   return OutlinedButton.styleFrom(
-    backgroundColor: palette.surface,
+    backgroundColor: theme.brightness == Brightness.dark
+        ? palette.surface2
+        : palette.surface,
     foregroundColor: palette.text,
     minimumSize: const Size.fromHeight(AppSpacing.primaryButtonMinHeight),
     side: BorderSide(color: palette.border, width: restingBorderWidth),

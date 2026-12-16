@@ -75,22 +75,12 @@ class SecondaryReaderButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
     return SizedBox(
       width: double.infinity,
-      child: ElevatedButton(
+      child: OutlinedButton(
         onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: palette.surface2,
-          foregroundColor: palette.text,
-          elevation: 0,
-          minimumSize: Size.fromHeight(minHeight),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.button),
-          ),
-          backgroundBuilder: focusRingBackgroundBuilder(
-            radius: AppRadius.button,
-          ),
+        style: secondaryPillStyle(Theme.of(context)).copyWith(
+          minimumSize: WidgetStatePropertyAll(Size.fromHeight(minHeight)),
         ),
         child: Text(label, style: AppTextStyles.button, textAlign: .center),
       ),
@@ -233,7 +223,7 @@ class ReaderProgressBar extends StatelessWidget {
               width: fill,
               height: height,
               decoration: BoxDecoration(
-                color: palette.primary,
+                color: palette.progress,
                 borderRadius: BorderRadius.circular(height / 2),
               ),
             ),
