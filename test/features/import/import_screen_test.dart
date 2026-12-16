@@ -65,7 +65,13 @@ void main() {
     await mount(tester, files);
     await choose(tester, 'Abrir PDF');
 
-    expect(find.text('4 palavras'), findsOneWidget);
+    expect(find.text('4 palavras · 2 trechos'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('4 palavras · 2 trechos')).semanticsLabel,
+      '4 palavras, 2 trechos.',
+    );
+    expect(find.textContaining('%'), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(
       find.text(
         'Em PDFs com duas colunas, o texto pode aparecer fora de ordem.',
@@ -125,8 +131,8 @@ void main() {
 
       await mount(tester, FakeImportFiles(), repository: store, textScale: 2);
       await choose(tester, 'Colar texto');
-      expect(find.text('2 palavras'), findsOneWidget);
-      await tester.drag(find.byType(ListView), const Offset(0, -400));
+      expect(find.text('2 palavras · 1 trecho'), findsOneWidget);
+      await tester.drag(find.byType(ListView), const Offset(0, -800));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Voltar').hitTestable());
       await tester.pumpAndSettle();
@@ -175,6 +181,22 @@ void main() {
       tester.widget<TextField>(title).controller?.text,
       'Meu título escolhido',
     );
+  });
+
+  testWidgets('colar texto vazio não mostra contagem zerada', (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async =>
+          call.method == 'Clipboard.getData' ? {'text': '  '} : null,
+    );
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await mount(tester, FakeImportFiles());
+    await choose(tester, 'Colar texto');
+    expect(find.text('0 palavras · 0 trechos'), findsNothing);
+    expect(find.text('Prévia'), findsNothing);
   });
 
   testWidgets('Texto pronto no catálogo usa a mesma entrada após continuar', (

@@ -218,12 +218,12 @@ Importar
 
 Título [ campo editável ]
 Prévia das primeiras linhas...
-128 palavras
+128 palavras · 2 trechos
 
 [ Voltar ]  [ Continuar ]
 ```
 
-- Conteúdo: 4 cartões grandes — Colar texto / Abrir PDF / Foto da página (OCR básico) / Texto pronto. Depois da escolha: título editável, prévia das primeiras linhas, contagem de palavras, botões "Continuar" e "Voltar". **Pendência registrada (G-PA-03, sem implementação nesta branch):** a linha da prévia passa a "128 palavras · 2 trechos" (singular/plural corretos), só depois da divisão em trechos — durante "Lendo seu arquivo…" nenhuma contagem, nunca "0 trechos" nem número provisório; sem % e sem barra.
+- Conteúdo: 4 cartões grandes — Colar texto / Abrir PDF / Foto da página (OCR básico) / Texto pronto. Depois da escolha: título editável, prévia das primeiras linhas, contagem de palavras, botões "Continuar" e "Voltar". **Linha da prévia (G-PA-03, issue #22):** "128 palavras · 2 trechos" (singular/plural corretos), só depois da divisão em trechos — durante "Lendo seu arquivo…" nenhuma contagem, nunca "0 trechos" nem número provisório; sem % e sem barra.
 - Ações: escolher o cartão, confirmar com "Continuar" (vai para Configurar Leitura). "Continuar" fica desabilitado em tom neutro enquanto nenhum cartão estiver selecionado.
 - Estados:
   - Carregando: "Lendo seu arquivo…" com barra estática (sem pulsar).
