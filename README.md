@@ -14,7 +14,7 @@ Meu Ritmo é um aplicativo Flutter para terminar um texto, no seu ritmo: leitor 
 - Versões mínimas de iOS e Android: **definidas no setup (MR-01)** — iOS 15.0 e Android API 24, conforme `AGENTS.md` §3; confirmação no gate humano.
 - Identificador do app (`--org` / `applicationId` / bundle id): `com.ruanvalente.meuRitmo` no setup (MR-01), conforme `AGENTS.md` §3; confirmação no gate humano — nunca `com.example.*` em release.
 - Estado: `ChangeNotifier` + `ListenableBuilder` do SDK, um ViewModel por tela — sem biblioteca externa de estado (MR-01).
-- Dependências de app: `material_ui`, `shared_preferences`, `sqflite`; de teste: `flutter_test`, `flutter_lints`, `sqflite_common_ffi`. Nenhuma dependência Firebase, de analytics ou de rede.
+- Dependências de app: `material_ui`, `shared_preferences`, `sqflite`; de teste: `flutter_test`, `integration_test` (SDK), `flutter_lints`, `sqflite_common_ffi`. Nenhuma dependência Firebase, de analytics ou de rede.
 
 ## Quick start
 
@@ -39,6 +39,7 @@ Nenhuma credencial, chave, token ou segredo deve entrar no repositório; veja [`
 | `flutter pub get` | Instala as dependências declaradas em `pubspec.yaml`. |
 | `flutter analyze` | Executa a análise estática do projeto. |
 | `flutter test` | Executa os testes unitários e de widget. |
+| `flutter test integration_test -d <aparelho>` | Executa os testes de integração no emulador/simulador indicado (ver "Testes de integração"). |
 | `flutter build apk` | Gera o APK de debug/release; depende de Android SDK. |
 | `flutter build ios` | Gera o app iOS; depende de Xcode/macOS. |
 
@@ -50,8 +51,23 @@ O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (GitHub Action
 - **Build debug APK**: `flutter build apk --debug`, após o job de análise e testes.
 - **Build release Android**: `flutter build apk --release` e `flutter build appbundle --release` (runner `ubuntu-latest`), após o job de análise e testes; o APK e o App Bundle são publicados como artifacts do workflow (`meu-ritmo-release-apk`, `meu-ritmo-release-aab`, retenção de 14 dias).
 - **Build release iOS**: `flutter build ios --release --no-codesign` (runner `macos-latest`), após o job de análise e testes; o `.app` é publicado como artifact (`meu-ritmo-release-ios-app`, retenção de 14 dias). Não exige conta Apple Developer nem assinatura.
+- **Integration tests (Android emulator)**: `flutter test integration_test -d emulator-5554` num emulador API 35 (perfil Pixel 6, animações desligadas), após o job de análise e testes, sem retry nem `continue-on-error`; a duração sai no resumo do job.
+- **Integration tests (iOS simulator)**: `flutter test integration_test -d <udid>` num iPhone de simulador escolhido de forma determinística (`.github/scripts/select_ios_simulator.py`: maior runtime iOS disponível, modelo por lista de preferência iPhone 16, 15, 14…, fallback alfabético; runner `macos-latest`; os testes da regra de seleção rodam antes do boot do simulador), após o job de análise e testes, sem retry nem `continue-on-error`; a duração sai no resumo do job.
 
 Não há segredos, deploy nem assinatura de release neste workflow. O build de release Android usa a chave de debug; a assinatura de release e o deploy em lojas ficam para demanda própria.
+
+## Testes de integração
+
+Os testes em [`integration_test/`](integration_test/) executam o app real num emulador Android ou simulador iOS ([ADR-0011](docs/adr/0011-testes-de-integracao-ci.md)): um smoke com o `main()` real (Splash → Onboarding → Home → importar → configurar → sessão) e quatro fluxos pelo harness de `integration_test/support/` (fluxo completo com Compreensão/Pausa/Progresso, retomada, apagar dados e importação vazia), com banco sqflite e `shared_preferences` reais e só as bordas do aparelho falsas (voz, arquivos, partilha e relógio da sessão). Só dados fictícios.
+
+Pré-requisitos locais: um emulador Android ou simulador iOS ligado (`flutter devices` lista os alvos).
+
+```sh
+flutter test integration_test -d emulator-5554   # Android
+flutter test integration_test -d <udid>          # iOS (udid de `xcrun simctl list devices available`)
+```
+
+Limitações honestas: emulador e simulador não provam aparelho real — a voz TTS do sistema não é afirmada (o smoke não a verifica e os fluxos leem sem voz), câmera, seletor de PDF e folha de partilha reais ficam fora, e um único perfil por plataforma não cobre a variedade de telas e versões. Sem emulador/simulador local, quem prova a suíte é a CI.
 
 > **Entrega do workflow:** a GitHub App da Muse não tem permissão de workflows — a escrita em `.github/workflows/` pelo conector retorna 403. O arquivo `ci.yml` vai pela **web UI do GitHub** depois do gate (issue MR-02) e é lido de volta do branch e comparado com o conteúdo pretendido antes de declarar sucesso.
 
