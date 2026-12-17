@@ -14,6 +14,7 @@ class LibraryText {
     required this.progress,
     required this.minutosRestantes,
     required this.minutosTotais,
+    this.lastReadAt,
   }) : assert(
          (minutosRestantes == null) ==
              (progress.state == ReadingProgressState.finished),
@@ -27,6 +28,10 @@ class LibraryText {
   final int? minutosRestantes;
   final int minutosTotais;
 
+  /// Última leitura registrada, para ordenar "Leituras em
+  /// andamento" por recência (MR-09); `null` sem registro.
+  final DateTime? lastReadAt;
+
   @override
   bool operator ==(Object other) {
     return other is LibraryText &&
@@ -35,7 +40,8 @@ class LibraryText {
         other.origem == origem &&
         other.progress == progress &&
         other.minutosRestantes == minutosRestantes &&
-        other.minutosTotais == minutosTotais;
+        other.minutosTotais == minutosTotais &&
+        other.lastReadAt == lastReadAt;
   }
 
   @override
@@ -46,5 +52,6 @@ class LibraryText {
     progress,
     minutosRestantes,
     minutosTotais,
+    lastReadAt,
   );
 }

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/greeting/greeting_name_view_model.dart';
 import '../features/focus/presentation/pause_screen.dart';
 import '../features/import/domain/import_draft.dart';
 import '../features/import/presentation/import_screen.dart';
@@ -7,15 +8,15 @@ import '../features/import/viewmodels/import_view_model.dart';
 import '../features/library/domain/library_text.dart';
 import '../features/library/presentation/screens/library_screen.dart';
 import '../features/library/viewmodels/library_view_model.dart';
+import '../features/progress/presentation/progress_screen.dart';
+import '../features/progress/viewmodels/progress_view_model.dart';
 import '../features/reader/presentation/configure_reading_screen.dart';
 import '../features/reader/presentation/session_screen.dart';
 import '../features/reader/viewmodels/configure_reading_view_model.dart';
 import '../features/reader/viewmodels/session_view_model.dart';
 import '../features/support/presentation/support_screen.dart';
-import 'greeting_name_view_model.dart';
 import 'onboarding_screen.dart';
 import 'onboarding_view_model.dart';
-import 'pending_screen.dart';
 import 'splash_screen.dart';
 import 'theme/app_theme.dart';
 
@@ -27,6 +28,7 @@ class MeuRitmoApp extends StatefulWidget {
     required this.createImportViewModel,
     required this.createConfigureViewModel,
     required this.createSessionViewModel,
+    required this.createProgressViewModel,
     super.key,
   });
 
@@ -38,6 +40,7 @@ class MeuRitmoApp extends StatefulWidget {
   createConfigureViewModel;
   final SessionViewModel Function(SessionOpening opening)
   createSessionViewModel;
+  final ProgressViewModel Function() createProgressViewModel;
 
   @override
   State<MeuRitmoApp> createState() => _MeuRitmoAppState();
@@ -78,8 +81,7 @@ class _MeuRitmoAppState extends State<MeuRitmoApp> {
             routeObserver: _routeObserver,
             onNewText: () => _openImport(context),
             onOpenText: (text) => _openLibraryText(context, text),
-            onOpenProgress: () =>
-                _open(context, 'Progresso/Relatório', 'MR-09'),
+            onOpenProgress: () => _openProgress(context),
             onOpenSupport: () => _openSupport(context),
           );
         }
@@ -162,9 +164,21 @@ class _MeuRitmoAppState extends State<MeuRitmoApp> {
   void _openSupport(BuildContext context) =>
       Navigator.of(context).push<void>(_route('Apoie', const SupportScreen()));
 
-  void _open(BuildContext context, String title, String mr) =>
-      Navigator.of(context)
-          .push<void>(_route(title, PendingScreen(title: title, mr: mr)));
+  /// Progresso é push sobre a Home; ao voltar, a biblioteca
+  /// SEMPRE recarrega (leitura local barata) e a saudação lê o
+  /// nome atual do ViewModel compartilhado (D-MR09-07/08).
+  /// Recarregar só no apagar com sucesso deixaria a Home
+  /// incoerente se o apagar falhasse depois do banco já apagado
+  /// (nome/preferências): a Home mostraria texto que já saiu.
+  Future<void> _openProgress(BuildContext context) async {
+    await Navigator.of(context).push<void>(
+      _route(
+        'Progresso/Relatório',
+        ProgressScreen(viewModel: widget.createProgressViewModel()),
+      ),
+    );
+    await widget.libraryViewModel.load();
+  }
 
   PageRouteBuilder<T> _route<T>(
     String title,

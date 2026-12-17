@@ -10,6 +10,7 @@ import '../../focus/domain/session_record.dart';
 import '../../focus/domain/session_repository.dart';
 import '../../import/domain/import_draft.dart';
 import '../../import/domain/import_repository.dart';
+import '../../progress/domain/progress_data_eraser.dart';
 import '../../reader/domain/reading_text.dart';
 import '../../reader/domain/reading_text_repository.dart';
 import '../domain/library_snapshot.dart';
@@ -46,7 +47,8 @@ class SqfliteTextRepository
         ImportRepository,
         ReadingTextRepository,
         SessionRepository,
-        ComprehensionRepository {
+        ComprehensionRepository,
+        ProgressDataEraser {
   SqfliteTextRepository({
     required this.readyTextsSource,
     this.databaseFactory,
@@ -646,6 +648,72 @@ class SqfliteTextRepository
           },
         ),
     ];
+  }
+
+  /// "Apagar meus dados" no banco (RF-MR09-10, D-MR09-06), numa
+  /// transação só: respostas, sessões, blocos e textos importados
+  /// saem; os prontos ficam, resetados ao estado inicial (posição,
+  /// marca d'água, última leitura e título). Pronto ausente é
+  /// ressemeado uma vez. Repetir é idempotente. Sem migração: o
+  /// esquema v4 não muda.
+  @override
+  Future<void> eraseProgressData() async {
+    final db = await _open();
+    final readyTexts = await readyTextsSource.load();
+    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+    await db.transaction((txn) async {
+      await txn.delete('respostas_compreensao');
+      await txn.delete('sessoes');
+      await txn.rawDelete(
+        'DELETE FROM blocos WHERE texto_id IN '
+        '(SELECT id FROM textos WHERE origem != ?)',
+        [_readyOriginValue],
+      );
+      await txn.delete(
+        'textos',
+        where: 'origem != ?',
+        whereArgs: [_readyOriginValue],
+      );
+      // Reset de TODO pronto antes do loop: pronto fora do catálogo
+      // atual (removido de prontos.json numa versão futura) também
+      // volta ao começo — o loop abaixo só repõe título dos do
+      // catálogo e ressemeia os ausentes.
+      await txn.update(
+        'textos',
+        {
+          'posicao_bloco': 0,
+          'posicao_palavra': 0,
+          'maior_posicao_bloco': 0,
+          'ultima_leitura_em': null,
+        },
+        where: 'origem = ?',
+        whereArgs: [_readyOriginValue],
+      );
+      for (var index = 0; index < readyTexts.length; index++) {
+        final text = readyTexts[index];
+        // Posição já resetada para todo pronto acima; aqui só o
+        // título do catálogo volta (renomeação da pessoa sai).
+        final updated = await txn.update(
+          'textos',
+          {'titulo': text.titulo},
+          where: 'id = ? AND origem = ?',
+          whereArgs: [text.id, _readyOriginValue],
+        );
+        if (updated == 0) {
+          final batch = txn.batch();
+          _insertText(
+            batch,
+            id: text.id,
+            title: text.titulo,
+            origin: _readyOriginValue,
+            blocks: text.blocos,
+            words: text.palavras,
+            createdAt: now - (readyTexts.length - 1 - index) * 1000,
+          );
+          await batch.commit(noResult: true);
+        }
+      }
+    });
   }
 
   /// Fecha a base aberta. O fluxo da Home/Biblioteca não fecha o banco;

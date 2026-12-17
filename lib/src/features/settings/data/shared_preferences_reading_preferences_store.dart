@@ -52,4 +52,15 @@ class SharedPreferencesReadingPreferencesStore
       );
     }
   }
+
+  @override
+  Future<void> clear() async {
+    final store = await SharedPreferences.getInstance();
+    final removed = await store.remove(_key);
+    if (!removed && store.containsKey(_key)) {
+      throw const ReadingPreferencesStorageException(
+        'A plataforma recusou apagar os ajustes deste aparelho.',
+      );
+    }
+  }
 }

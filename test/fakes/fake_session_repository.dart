@@ -19,6 +19,11 @@ class FakeSessionRepository implements SessionRepository {
 
   List<SessionRecord> get records => _byId.values.toList();
 
+  void clear() {
+    saves.clear();
+    _byId.clear();
+  }
+
   SessionRecord? get lastRecord => saves.isEmpty ? null : saves.last;
 
   @override

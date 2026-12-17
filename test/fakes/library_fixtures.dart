@@ -13,6 +13,7 @@ LibraryText libraryText({
   bool aberto = false,
   int? minutosRestantes = 2,
   int minutosTotais = 5,
+  DateTime? lastReadAt,
 }) {
   final progress = ReadingProgress.from(
     total: totalTrechos,
@@ -27,6 +28,7 @@ LibraryText libraryText({
     progress: progress,
     minutosRestantes: progress.isFinished ? null : minutosRestantes,
     minutosTotais: minutosTotais,
+    lastReadAt: lastReadAt,
   );
 }
 

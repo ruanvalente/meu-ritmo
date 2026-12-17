@@ -1,20 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'src/app/app.dart';
-import 'src/app/greeting_name_view_model.dart';
 import 'src/app/onboarding_view_model.dart';
+import 'src/core/greeting/greeting_name_view_model.dart';
+import 'src/core/platform/report_sharer.dart';
 import 'src/core/storage/database_backup_exclusion.dart';
 import 'src/core/storage/first_run_store.dart';
 import 'src/core/storage/greeting_name_store.dart';
 import 'src/core/storage/shared_preferences_first_run_store.dart';
 import 'src/core/storage/shared_preferences_greeting_name_store.dart';
+import 'src/core/tts/flutter_tts_speech_engine.dart';
+import 'src/core/tts/lazy_speech_engine.dart';
 import 'src/features/import/data/mobile_import_files.dart';
 import 'src/features/import/viewmodels/import_view_model.dart';
 import 'src/features/library/data/ready_texts_source.dart';
 import 'src/features/library/data/sqflite_text_repository.dart';
-import 'src/core/tts/flutter_tts_speech_engine.dart';
-import 'src/core/tts/lazy_speech_engine.dart';
 import 'src/features/library/viewmodels/library_view_model.dart';
+import 'src/features/progress/viewmodels/progress_view_model.dart';
 import 'src/features/reader/viewmodels/configure_reading_view_model.dart';
 import 'src/features/reader/viewmodels/session_view_model.dart';
 import 'src/features/settings/data/shared_preferences_reading_preferences_store.dart';
@@ -44,13 +46,14 @@ Future<void> main() async {
   // Preguiçoso: o motor só nasce na primeira abertura de Configurar
   // Leitura; abrir o app/Home não inicializa TTS.
   final speechEngine = LazySpeechEngine(FlutterTtsSpeechEngine.new);
+  final greetingNameViewModel = GreetingNameViewModel(
+    nameStore,
+    initialName: greetingName,
+  );
   runApp(
     MeuRitmoApp(
       onboardingViewModel: OnboardingViewModel(store, seen: seen),
-      greetingNameViewModel: GreetingNameViewModel(
-        nameStore,
-        initialName: greetingName,
-      ),
+      greetingNameViewModel: greetingNameViewModel,
       libraryViewModel: LibraryViewModel(repository),
       createImportViewModel: () => ImportViewModel(repository, importFiles),
       createConfigureViewModel: (textId) => ConfigureReadingViewModel(
@@ -65,6 +68,15 @@ Future<void> main() async {
         sessionRepository: repository,
         comprehensionRepository: repository,
         speechEngine: speechEngine,
+        preferencesStore: preferencesStore,
+      ),
+      createProgressViewModel: () => ProgressViewModel(
+        textRepository: repository,
+        sessionRepository: repository,
+        comprehensionRepository: repository,
+        dataEraser: repository,
+        reportSharer: const SharePlusReportSharer(),
+        greetingNameViewModel: greetingNameViewModel,
         preferencesStore: preferencesStore,
       ),
     ),

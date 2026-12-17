@@ -2,10 +2,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:meu_ritmo/src/app/app.dart';
-import 'package:meu_ritmo/src/app/greeting_name_view_model.dart';
 import 'package:meu_ritmo/src/app/onboarding_view_model.dart';
+import 'package:meu_ritmo/src/core/greeting/greeting_name_view_model.dart';
 import 'package:meu_ritmo/src/features/focus/domain/session_timer.dart';
 import 'package:meu_ritmo/src/features/import/viewmodels/import_view_model.dart';
+import 'package:meu_ritmo/src/features/library/domain/text_origin.dart';
 import 'package:meu_ritmo/src/features/library/viewmodels/library_view_model.dart';
 import 'package:meu_ritmo/src/features/reader/viewmodels/configure_reading_view_model.dart';
 import 'package:meu_ritmo/src/features/reader/viewmodels/session_view_model.dart';
@@ -14,6 +15,7 @@ import '../fakes/fake_comprehension_repository.dart';
 import '../fakes/fake_first_run_store.dart';
 import '../fakes/fake_greeting_name_store.dart';
 import '../fakes/fake_import.dart';
+import '../fakes/fake_progress.dart';
 import '../fakes/fake_reader.dart';
 import '../fakes/fake_session_repository.dart';
 import '../fakes/fake_text_repository.dart';
@@ -23,14 +25,21 @@ MeuRitmoApp _buildApp({
   List<SessionTimer>? sessionTimers,
   Duration Function()? sessionClock,
   FakeSessionRepository? sessions,
+  FakeTextRepository? textRepository,
+  FakeProgressDataEraser? dataEraser,
+  GreetingNameViewModel? greetingName,
 }) {
-  final repository = FakeTextRepository(
-    snapshot: librarySnapshot(readyTexts: readyFixtures(2)),
-  );
+  final repository =
+      textRepository ??
+      FakeTextRepository(
+        snapshot: librarySnapshot(readyTexts: readyFixtures(2)),
+      );
+  final greetingNameViewModel =
+      greetingName ?? GreetingNameViewModel(FakeGreetingNameStore());
   final speech = FakeSpeechEngine();
   return MeuRitmoApp(
     onboardingViewModel: OnboardingViewModel(FakeFirstRunStore(), seen: true),
-    greetingNameViewModel: GreetingNameViewModel(FakeGreetingNameStore()),
+    greetingNameViewModel: greetingNameViewModel,
     libraryViewModel: LibraryViewModel(repository),
     createImportViewModel: () =>
         ImportViewModel(FakeImportRepository(), FakeImportFiles()),
@@ -56,6 +65,12 @@ MeuRitmoApp _buildApp({
         timer: timer,
       );
     },
+    createProgressViewModel: () => fakeProgressViewModel(
+      textRepository: repository,
+      sessionRepository: sessions ?? FakeSessionRepository(),
+      dataEraser: dataEraser,
+      greetingNameViewModel: greetingNameViewModel,
+    ),
   );
 }
 
@@ -136,10 +151,106 @@ void main() {
     await tester.tap(find.text('Progresso'));
     await tester.pumpAndSettle();
 
+    // MR-09: a tela real abre no estado vazio calmo, com nome e
+    // apagar visíveis e sem compartilhar (nada a partilhar).
+    expect(find.text('Seu progresso'), findsOneWidget);
+    expect(find.text('Seu ritmo, sem cobrança.'), findsOneWidget);
     expect(
-      find.text('Progresso/Relatório — a implementar (MR-09).'),
+      find.text(
+        'Você ainda não terminou nenhuma sessão. Quando terminar a '
+        'primeira, ela aparece aqui.',
+      ),
       findsOneWidget,
     );
+    expect(find.text('Como posso te chamar'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Apagar meus dados'),
+      100,
+      scrollable: find
+          .byWidgetPredicate(
+            (widget) =>
+                widget is Scrollable &&
+                widget.axisDirection == AxisDirection.down,
+          )
+          .last,
+    );
+    expect(find.text('Apagar meus dados'), findsOneWidget);
+    expect(find.text('Compartilhar relatório simples'), findsNothing);
+  });
+
+  testWidgets('apagar falha depois do banco e voltar: Home recarrega sem o '
+      'texto já apagado (MR-09)', (tester) async {
+    // Banco apaga (snapshot perde o texto importado), mas apagar o
+    // nome falha depois: eraseAll devolve false e a frase honesta
+    // aparece. Voltar mesmo assim tem de recarregar a Home —
+    // senão ela mostra texto que já saiu do aparelho.
+    final repository = FakeTextRepository(
+      snapshot: librarySnapshot(
+        myTexts: [
+          libraryText(
+            id: 'apostila',
+            titulo: 'Apostila de história',
+            origem: TextOrigin.pasted,
+            totalTrechos: 40,
+            trechosConcluidos: 19,
+          ),
+        ],
+        readyTexts: readyFixtures(2),
+      ),
+    );
+    final eraser = FakeProgressDataEraser(
+      onErase: () =>
+          repository.snapshot = librarySnapshot(readyTexts: readyFixtures(2)),
+    );
+    final greeting = GreetingNameViewModel(
+      FakeGreetingNameStore(name: 'Maria', clearSucceeds: false),
+      initialName: 'Maria',
+    );
+    await tester.pumpWidget(
+      _buildApp(
+        textRepository: repository,
+        dataEraser: eraser,
+        greetingName: greeting,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Apostila de história'), findsOneWidget);
+
+    await tester.tap(find.text('Progresso'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Apagar meus dados'),
+      100,
+      scrollable: find
+          .byWidgetPredicate(
+            (widget) =>
+                widget is Scrollable &&
+                widget.axisDirection == AxisDirection.down,
+          )
+          .last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Apagar meus dados'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continuar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Apagar tudo'));
+    await tester.pumpAndSettle();
+
+    expect(eraser.calls, 1);
+    expect(
+      find.text('Não consegui apagar tudo. Tente de novo.'),
+      findsOneWidget,
+    );
+
+    // Volta ao topo e sai pelo "Voltar" da tela.
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, 2000));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Voltar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Olá, Maria.'), findsOneWidget);
+    expect(find.text('Apostila de história'), findsNothing);
   });
 
   testWidgets('"Apoie" abre Apoie (MR-10)', (tester) async {

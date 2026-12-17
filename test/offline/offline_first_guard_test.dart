@@ -32,6 +32,9 @@ void main() {
         'image_picker',
         'material_ui',
         'pdfrx',
+        // share_plus: folha de partilha do sistema, gate G-MR09-02
+        // aprovado pelo Ruan (só texto, por toque explícito).
+        'share_plus',
         'shared_preferences',
         'sqflite',
       });
