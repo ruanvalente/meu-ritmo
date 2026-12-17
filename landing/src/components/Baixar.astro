@@ -10,30 +10,44 @@ import Mascote from './Mascote.astro';
           <p class="eyebrow">Baixar</p>
           <h2 id="baixar-titulo">Leve o Meu Ritmo com você.</h2>
           <p class="sub">
-            Em breve, o Meu Ritmo estará disponível nas plataformas digitais:
-            na Google Play Store, para Android, e na Apple Store, para iPhone
-            e iPad. Quando o app chegar, estes botões levam você direto à
-            loja. Por enquanto, ficam desativados — aguarde a chegada para
-            começar, grátis e sem conta.
+            Para Android, o Meu Ritmo já pode ser baixado direto daqui, grátis
+            e sem conta. Por enquanto o download é direto pelo GitHub, fora da
+            loja — é o mesmo app, só muda o caminho até o seu celular. Para
+            iPhone e iPad, ele chega em breve na Apple Store.
           </p>
         </div>
         <Mascote variant="boas-vindas" class="coruja" />
       </div>
 
       <div class="barra">
-        <ul class="lojas" role="list" aria-label="Lojas, ainda indisponíveis">
+        <ul class="lojas" role="list" aria-label="Baixar o Meu Ritmo">
           <li>
-            <span class="loja" role="button" aria-disabled="true">
+            <a
+              class="loja loja-ativa"
+              href="https://github.com/ruanvalente/meu-ritmo/releases/latest/download/meu-ritmo.apk"
+              aria-label="Baixar o Meu Ritmo para Android (arquivo APK, download direto pelo GitHub)">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M7 4.5v15L19 12Z" fill="currentColor"></path>
-                <path d="M7 4.5 13.2 12 19 12Z" fill="#fff" opacity="0.28"></path>
-                <path d="M7 19.5 13.2 12 19 12Z" fill="#000" opacity="0.16"></path>
+                <path
+                  d="M7.2 4.4 8.7 6.7M16.8 4.4 15.3 6.7"
+                  fill="none"
+                  stroke="#1e7a46"
+                  stroke-width="1.6"
+                  stroke-linecap="round"></path>
+                <path d="M5 11a7 7 0 0 1 14 0v.8H5Z" fill="#1e7a46"></path>
+                <circle cx="9.4" cy="9.3" r="1" fill="#fff"></circle>
+                <circle cx="14.6" cy="9.3" r="1" fill="#fff"></circle>
+                <rect x="5" y="12.8" width="14" height="6" rx="1.4" fill="#1e7a46"
+                ></rect>
+                <rect x="8" y="19.4" width="2.2" height="2.4" rx="1.1" fill="#1e7a46"
+                ></rect>
+                <rect x="13.8" y="19.4" width="2.2" height="2.4" rx="1.1" fill="#1e7a46"
+                ></rect>
               </svg>
               <span class="loja-texto">
-                <span class="loja-pequena">Em breve na</span>{' '}
-                <strong>Google Play</strong>
+                <span class="loja-pequena">Baixar para</span>{' '}
+                <strong>Android</strong>
               </span>
-            </span>
+            </a>
           </li>
           <li>
             <span class="loja" role="button" aria-disabled="true">
@@ -52,6 +66,33 @@ import Mascote from './Mascote.astro';
             </span>
           </li>
         </ul>
+        <p class="versao">
+          Versão atual: 0.1.0 · arquivo APK para Android
+          <a href="https://github.com/ruanvalente/meu-ritmo/releases/latest">
+            Ver o que mudou nesta versão
+          </a>
+        </p>
+        <div class="instalacao">
+          <h3>Ao instalar, o Android pode perguntar</h3>
+          <ol class="passos">
+            <li>
+              Toque em <strong>Baixar para Android</strong> e aguarde o arquivo
+              terminar de baixar.
+            </li>
+            <li>
+              Abra o arquivo baixado. Se o Android pedir permissão para
+              instalar apps do navegador, permita só para esta instalação.
+            </li>
+            <li>
+              Confirme em <strong>Instalar</strong>. Depois, é só abrir o Meu
+              Ritmo — sem conta, e a leitura funciona sem internet.
+            </li>
+          </ol>
+          <p class="confianca">
+            Baixe o Meu Ritmo só desta página ou da página oficial no GitHub.
+            Se outro site oferecer o arquivo, não é a gente.
+          </p>
+        </div>
         <p class="nota">
           Grátis · Sem assinatura · Sem conta obrigatória
         </p>
@@ -151,6 +192,54 @@ import Mascote from './Mascote.astro';
 
   .loja strong {
     font-size: 1.1875rem;
+  }
+
+  .loja-ativa {
+    background: var(--branco);
+    border-color: var(--secundario);
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .loja-ativa:hover {
+    border-color: var(--terracota);
+  }
+
+  .versao {
+    color: var(--secundario);
+    margin-bottom: 1.25rem;
+  }
+
+  .versao a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin-left: 0.5rem;
+    font-weight: 600;
+  }
+
+  .instalacao {
+    border-top: 1px solid var(--linha);
+    padding-top: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .instalacao h3 {
+    font-size: 1.25rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .passos {
+    list-style: decimal;
+    padding-left: 1.5rem;
+    color: var(--secundario);
+    display: grid;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .confianca {
+    color: var(--secundario);
   }
 
   .nota {
