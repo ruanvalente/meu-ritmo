@@ -26,21 +26,21 @@ import Mascote from './Mascote.astro';
               class="loja loja-ativa"
               href="https://github.com/ruanvalente/meu-ritmo/releases/latest/download/meu-ritmo.apk"
               aria-label="Baixar o Meu Ritmo para Android (arquivo APK, download direto pelo GitHub)">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <svg class="icone-android" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path
                   d="M7.2 4.4 8.7 6.7M16.8 4.4 15.3 6.7"
                   fill="none"
-                  stroke="#1e7a46"
+                  stroke="currentColor"
                   stroke-width="1.6"
                   stroke-linecap="round"></path>
-                <path d="M5 11a7 7 0 0 1 14 0v.8H5Z" fill="#1e7a46"></path>
+                <path d="M5 11a7 7 0 0 1 14 0v.8H5Z" fill="currentColor"></path>
                 <circle cx="9.4" cy="9.3" r="1" fill="#fff"></circle>
                 <circle cx="14.6" cy="9.3" r="1" fill="#fff"></circle>
-                <rect x="5" y="12.8" width="14" height="6" rx="1.4" fill="#1e7a46"
+                <rect x="5" y="12.8" width="14" height="6" rx="1.4" fill="currentColor"
                 ></rect>
-                <rect x="8" y="19.4" width="2.2" height="2.4" rx="1.1" fill="#1e7a46"
+                <rect x="8" y="19.4" width="2.2" height="2.4" rx="1.1" fill="currentColor"
                 ></rect>
-                <rect x="13.8" y="19.4" width="2.2" height="2.4" rx="1.1" fill="#1e7a46"
+                <rect x="13.8" y="19.4" width="2.2" height="2.4" rx="1.1" fill="currentColor"
                 ></rect>
               </svg>
               <span class="loja-texto">
@@ -174,6 +174,10 @@ import Mascote from './Mascote.astro';
     height: 1.75rem;
     flex-shrink: 0;
     color: var(--secundario);
+  }
+
+  .icone-android {
+    color: var(--verde-android);
   }
 
   .loja-texto {
