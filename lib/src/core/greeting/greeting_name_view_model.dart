@@ -34,14 +34,19 @@ class GreetingNameViewModel extends ValueNotifier<String?> {
 
   /// Edita o nome em Progresso/Relatório (RF-MR09-08): mesma
   /// normalização do Onboarding, mas a falha é visível — devolve
-  /// `false` e o estado fica como estava, sem fingir sucesso.
-  /// Vazio não escreve nada: apagar é a ação própria [clearName].
+  /// `false`, sem fingir sucesso. Na falha o store já tentou
+  /// remover/esvaziar o nome guardado (fail-closed, AGENTS.md §6.2),
+  /// então o nome exibido também sai: manter o anterior mostraria
+  /// nesta sessão um nome que já não está guardado nem com exclusão
+  /// de backup confirmada. Vazio não escreve nada: apagar é a ação
+  /// própria [clearName].
   Future<bool> updateName(String rawName) async {
     final normalized = normalizeGreetingName(rawName);
     if (normalized == null) return false;
     try {
       await _store.saveGreetingName(normalized);
     } on Exception {
+      value = null;
       return false;
     }
     value = normalized;

@@ -66,15 +66,20 @@ void main() {
       expect(store.saveCount, 0);
     });
 
-    test('updateName com falha é visível e mantém o nome anterior', () async {
-      final viewModel = GreetingNameViewModel(
-        FailingGreetingNameStore(),
-        initialName: 'Maria',
-      );
+    test(
+      'updateName com falha é visível e limpa o nome exibido (fail-closed)',
+      () async {
+        final viewModel = GreetingNameViewModel(
+          FailingGreetingNameStore(),
+          initialName: 'Maria',
+        );
 
-      expect(await viewModel.updateName('João'), isFalse);
-      expect(viewModel.name, 'Maria');
-    });
+        expect(await viewModel.updateName('João'), isFalse);
+        // O store tentou remover o nome guardado na falha; exibir o
+        // anterior violaria o fail-closed do AGENTS.md §6.2.
+        expect(viewModel.name, isNull);
+      },
+    );
 
     test(
       'clearName apaga só o nome e volta a saudação para sem nome',
