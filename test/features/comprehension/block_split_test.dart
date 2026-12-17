@@ -30,8 +30,7 @@ void main() {
     });
 
     test('parágrafo de 3 frases de 60 palavras divide em 2 blocos', () {
-      final paragraph =
-          '${_sentence(60)} ${_sentence(60)} ${_sentence(60)}';
+      final paragraph = '${_sentence(60)} ${_sentence(60)} ${_sentence(60)}';
       final blocks = splitParagraphIntoBlocks(paragraph);
       expect(blocks, hasLength(2));
       expect(_wordCount(blocks[0]), 120);
@@ -60,6 +59,19 @@ void main() {
       final blocks = splitParagraphIntoBlocks(paragraph);
       expect(blocks, hasLength(1));
       expect(blocks.first, paragraph);
+    });
+
+    test('abreviatura não corta frase ao dividir (MR-08)', () {
+      // Sem a segmentação endurecida, o corte cairia depois de
+      // "Sr." e o bloco começaria no meio da frase.
+      final first = 'O Sr. ${_sentence(100)}';
+      final paragraph = '$first ${_sentence(60)}';
+      final blocks = splitParagraphIntoBlocks(paragraph);
+      expect(blocks.join(' '), paragraph);
+      for (final block in blocks) {
+        expect(block.trim(), isNot(endsWith('Sr.')));
+      }
+      expect(blocks.first, contains('O Sr. palavra'));
     });
 
     test('decimais permanecem intactos após o split', () {

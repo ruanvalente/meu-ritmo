@@ -23,8 +23,8 @@ Este documento descreve a arquitetura em alto nível. Decisões de produto ficam
 | Framework | Flutter (`sdk: ^3.14.0`, a confirmar no setup) |
 | Linguagem | Dart (strict) |
 | UI | Material 3 com tokens próprios (`DESIGN.md` §3, `src/core/design/`) |
-| Estado | ViewModels, um por tela/fluxo; mecanismo de notificação a decidir em MR-01 (gate humano) |
-| Persistência | local no MVP, atrás de repositórios em `data/` (ADR-0002); biblioteca a escolher em MR-01 |
+| Estado | `ChangeNotifier` + `ListenableBuilder` do SDK, um ViewModel por tela (MR-01, ADR-0006) |
+| Persistência | local no MVP: `sqflite` para textos/blocos e `shared_preferences` para preferências, atrás de repositórios em `data/` (ADR-0002, ADR-0007) |
 | Backend | nenhum no MVP; Firebase só depois do MVP (ADR-0003) |
 | Testes | `flutter test` (unitários para `domain/`/ViewModel e de widget para `presentation/`) |
 | Quality gates | `flutter analyze`, `flutter test`, builds disponíveis |
@@ -39,10 +39,14 @@ lib/
 └── src/
     ├── app/                 # casca da aplicação
     │   ├── app.dart
+    │   ├── onboarding_screen.dart
+    │   ├── onboarding_view_model.dart
+    │   ├── pending_screen.dart
     │   └── theme/
     ├── core/                # primitivos compartilhados, sem regra de negócio
     │   ├── design/
     │   ├── storage/
+    │   ├── text/            # contagem de palavras e estimativa de leitura
     │   ├── tts/
     │   └── platform/
     └── features/<feature>/  # library, import, reader, focus,
@@ -75,12 +79,12 @@ Diretórios vazios não são criados antecipadamente. Detalhes por camada e o ma
 
 Navegação linear, sem abas: a jornada fixa é **Home/Biblioteca → Importar → Configurar Leitura → Sessão → Compreensão → Pausa → Progresso/Relatório → Apoie** (`PRODUCT.md` §6), mais `Onboarding` (1 tela, pulável) na primeira abertura. Não há tela de login no MVP.
 
-A rota inicial é o Onboarding; depois da primeira abertura, a Home/Biblioteca. As rotas ficam em `app/app.dart`; a View encaminha eventos e dispara a navegação com `Navigator`, sem regra de negócio.
+A rota inicial é o Onboarding; depois da primeira abertura, a Home/Biblioteca. As rotas ficam em `app/app.dart`; a View encaminha eventos e dispara a navegação com `Navigator`, sem regra de negócio. A Home/Biblioteca está implementada (MR-03); as telas ainda não entregues usam `PendingScreen`, que só declara o nome fixo e a MR responsável — não é regra de negócio nem placeholder de funcionalidade.
 
 ## 6. Dados e privacidade
 
 - Entidades em `PRODUCT.md` §5.2; detalhes em [`data-model-mvp.md`](data-model-mvp.md).
-- Persistência local atrás de repositórios em `data/`; a transição futura não reescreve `presentation/` nem o contrato dos ViewModels (ADR-0002).
+- Persistência local atrás de repositórios em `data/`; a transição futura não reescreve `presentation/` nem o contrato dos ViewModels (ADR-0002). `sqflite` guarda textos e blocos; `shared_preferences` guarda preferências simples (ADR-0007).
 - Nenhum dado médico, diagnóstico ou inferência clínica; LGPD desde o início; criança sempre com mediação de adulto (US-01).
 - Progresso mede minutos lidos, textos terminados e contagem por resposta — nunca evolução clínica (`PRODUCT.md` §14, AC-05).
 - "Apagar meus dados" sempre visível em Progresso/Relatório, confirmação em 2 passos, apaga os dados locais (UX-20).

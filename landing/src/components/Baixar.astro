@@ -1,0 +1,267 @@
+---
+import Mascote from './Mascote.astro';
+---
+
+<section class="baixar" id="baixar" aria-labelledby="baixar-titulo">
+  <div class="wrap">
+    <div class="card">
+      <div class="conteudo">
+        <div class="texto">
+          <p class="eyebrow">Baixar</p>
+          <h2 id="baixar-titulo">Leve o Meu Ritmo com você.</h2>
+          <p class="sub">
+            Para Android, o Meu Ritmo já pode ser baixado direto daqui, grátis
+            e sem conta. Por enquanto o download é direto pelo GitHub, fora da
+            loja — é o mesmo app, só muda o caminho até o seu celular. Para
+            iPhone e iPad, ele chega em breve na Apple Store.
+          </p>
+        </div>
+        <Mascote variant="boas-vindas" class="coruja" />
+      </div>
+
+      <div class="barra">
+        <ul class="lojas" role="list" aria-label="Baixar o Meu Ritmo">
+          <li>
+            <a
+              class="loja loja-ativa"
+              href="https://github.com/ruanvalente/meu-ritmo/releases/latest/download/meu-ritmo.apk"
+              aria-label="Baixar o Meu Ritmo para Android (arquivo APK, download direto pelo GitHub)">
+              <svg class="icone-android" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  d="M7.2 4.4 8.7 6.7M16.8 4.4 15.3 6.7"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"></path>
+                <path d="M5 11a7 7 0 0 1 14 0v.8H5Z" fill="currentColor"></path>
+                <circle cx="9.4" cy="9.3" r="1" fill="#fff"></circle>
+                <circle cx="14.6" cy="9.3" r="1" fill="#fff"></circle>
+                <rect x="5" y="12.8" width="14" height="6" rx="1.4" fill="currentColor"
+                ></rect>
+                <rect x="8" y="19.4" width="2.2" height="2.4" rx="1.1" fill="currentColor"
+                ></rect>
+                <rect x="13.8" y="19.4" width="2.2" height="2.4" rx="1.1" fill="currentColor"
+                ></rect>
+              </svg>
+              <span class="loja-texto">
+                <span class="loja-pequena">Baixar para</span>{' '}
+                <strong>Android</strong>
+              </span>
+            </a>
+          </li>
+          <li>
+            <span class="loja" role="button" aria-disabled="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path
+                  d="M12.3 6.3c.1-2 1.5-3.6 3.6-3.7.1 2.1-1.3 3.7-3.4 3.9Z"
+                  fill="currentColor"></path>
+                <path
+                  d="M12 8.5C11.2 7.4 9.7 6.8 8.3 7.1 5.9 7.6 4.7 9.9 5.1 12.9 5.5 16.1 7.7 20 9.8 20c.9 0 1.4-.5 2.2-.5s1.3.5 2.2.5c2.1 0 4.3-3.9 4.7-7.1-1.3-.4-2.1-1.6-2-3 .1-1.6-1-2.7-2.3-2.8-1.1-.1-1.9.5-2.6 1.4Z"
+                  fill="currentColor"></path>
+              </svg>
+              <span class="loja-texto">
+                <span class="loja-pequena">Em breve na</span>{' '}
+                <strong>App Store</strong>
+              </span>
+            </span>
+          </li>
+        </ul>
+        <p class="versao">
+          Versão atual: 0.1.0 · arquivo APK para Android
+          <a href="https://github.com/ruanvalente/meu-ritmo/releases/latest">
+            Ver o que mudou nesta versão
+          </a>
+        </p>
+        <div class="instalacao">
+          <h3>Ao instalar, o Android pode perguntar</h3>
+          <ol class="passos">
+            <li>
+              Toque em <strong>Baixar para Android</strong> e aguarde o arquivo
+              terminar de baixar.
+            </li>
+            <li>
+              Abra o arquivo baixado. Se o Android pedir permissão para
+              instalar apps do navegador, permita só para esta instalação.
+            </li>
+            <li>
+              Confirme em <strong>Instalar</strong>. Depois, é só abrir o Meu
+              Ritmo — sem conta, e a leitura funciona sem internet.
+            </li>
+          </ol>
+          <p class="confianca">
+            Baixe o Meu Ritmo só desta página ou da página oficial no GitHub.
+            Se outro site oferecer o arquivo, não é a gente.
+          </p>
+        </div>
+        <p class="nota">
+          Grátis · Sem assinatura · Sem conta obrigatória
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .baixar {
+    background: var(--bege);
+    padding-block: clamp(1rem, 3vw, 2rem);
+  }
+
+  .card {
+    background: var(--degrade);
+    border-radius: 1.75rem;
+    padding: clamp(1.5rem, 4vw, 3rem);
+    box-shadow: 0 1.5rem 3rem rgb(92 82 70 / 0.18);
+  }
+
+  .conteudo {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    align-items: center;
+    gap: 2rem;
+    padding-block: clamp(2rem, 5vw, 3.5rem);
+  }
+
+  h2 {
+    font-size: clamp(2.5rem, 6vw, 4rem);
+    max-width: 14ch;
+  }
+
+  .sub {
+    color: var(--secundario);
+    font-size: 1.1875rem;
+    max-width: 34rem;
+    margin-top: 1.5rem;
+  }
+
+  .coruja {
+    width: min(100%, 22rem);
+    justify-self: center;
+  }
+
+  .barra {
+    background: var(--branco);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    box-shadow: 0 0.75rem 2rem rgb(92 82 70 / 0.14);
+  }
+
+  .lojas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.125rem;
+  }
+
+  .loja {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    min-height: 3.5rem;
+    padding: 0.875rem 1.25rem;
+    background: var(--creme-escuro);
+    border: 2px solid var(--linha);
+    border-radius: 0.875rem;
+    color: var(--texto);
+    font-size: 1.0625rem;
+    text-align: center;
+    cursor: not-allowed;
+  }
+
+  .loja svg {
+    width: 1.75rem;
+    height: 1.75rem;
+    flex-shrink: 0;
+    color: var(--secundario);
+  }
+
+  .icone-android {
+    color: var(--verde-android);
+  }
+
+  .loja-texto {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.25;
+    text-align: left;
+  }
+
+  .loja-pequena {
+    color: var(--secundario);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .loja strong {
+    font-size: 1.1875rem;
+  }
+
+  .loja-ativa {
+    background: var(--branco);
+    border-color: var(--secundario);
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .loja-ativa:hover {
+    border-color: var(--terracota);
+  }
+
+  .versao {
+    color: var(--secundario);
+    margin-bottom: 1.25rem;
+  }
+
+  .versao a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3.5rem;
+    margin-left: 0.5rem;
+    font-weight: 600;
+  }
+
+  .instalacao {
+    border-top: 1px solid var(--linha);
+    padding-top: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .instalacao h3 {
+    font-size: 1.25rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .passos {
+    list-style: decimal;
+    padding-left: 1.5rem;
+    color: var(--secundario);
+    display: grid;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .confianca {
+    color: var(--secundario);
+  }
+
+  .nota {
+    color: var(--secundario);
+    font-weight: 600;
+  }
+
+  @media (max-width: 44rem) {
+    .conteudo {
+      grid-template-columns: 1fr;
+    }
+
+    .coruja {
+      width: min(100%, 16rem);
+    }
+
+    .lojas {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

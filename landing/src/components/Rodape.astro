@@ -1,0 +1,180 @@
+---
+import Mascote from './Mascote.astro';
+import { navLinks } from '../data/content';
+---
+
+<footer aria-labelledby="rodape-titulo">
+  <div class="wrap">
+    <span class="ghost" aria-hidden="true">Meu Ritmo</span>
+    <div class="cartao">
+      <div class="texto">
+        <p class="frase">Terminar um texto, no seu ritmo.</p>
+        <p class="percurso">Importar · Ajustar · Ler · Confirmar e pausar</p>
+      </div>
+      <Mascote variant="sobre-escuro" class="coruja" />
+    </div>
+
+    <div class="marca">
+      <Mascote variant="principal" class="marca-coruja" />
+      <h2 id="rodape-titulo">Meu Ritmo</h2>
+    </div>
+    <p class="resumo">
+      Terminar um texto, no seu ritmo. Importar · Ajustar · Ler · Confirmar e
+      pausar
+    </p>
+    <nav aria-label="Navegação do rodapé">
+      <ul>
+        {
+          navLinks.map((link) => (
+            <li>
+              <a href={link.href}>{link.label}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <p class="desenvolvedor">
+      Desenvolvido por{' '}
+      <a href="https://ruanvalente-portfolio.vercel.app">Ruan Valente</a>.
+    </p>
+    <p class="direitos">© 2026 Meu Ritmo. Todos os direitos reservados.</p>
+  </div>
+</footer>
+
+<style>
+  footer {
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(4.5rem, 10vw, 7rem) 3.5rem;
+  }
+
+  .cartao {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    max-width: 44rem;
+    margin: 3rem auto clamp(3.5rem, 8vw, 5.5rem);
+    background: var(--tinta);
+    border-radius: var(--raio);
+    padding: clamp(2rem, 5vw, 3rem);
+    box-shadow:
+      2rem -1.5rem 0 -0.5rem #efe0c2,
+      4rem -3rem 0 -1rem #e6d5b8;
+  }
+
+  .frase {
+    font-family: var(--fonte-titulo);
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+    line-height: 1.2;
+    color: var(--branco);
+    max-width: 16ch;
+  }
+
+  .percurso {
+    color: var(--destaque-claro);
+    font-weight: 600;
+    margin-top: 1.25rem;
+  }
+
+  .coruja {
+    width: min(38%, 10rem);
+    flex-shrink: 0;
+  }
+
+  .marca {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .marca :global(.marca-coruja) {
+    width: 3.5rem;
+    flex-shrink: 0;
+  }
+
+  h2 {
+    font-size: clamp(2rem, 5vw, 3rem);
+  }
+
+  .resumo {
+    position: relative;
+    color: var(--secundario);
+    margin-top: 0.75rem;
+  }
+
+  .desenvolvedor {
+    position: relative;
+    margin-top: 2rem;
+  }
+
+  .desenvolvedor a {
+    font-weight: 700;
+    text-underline-offset: 0.25rem;
+  }
+
+  .direitos {
+    position: relative;
+    color: var(--secundario);
+    margin-top: 0.5rem;
+  }
+
+  nav {
+    position: relative;
+    margin-top: 1.5rem;
+  }
+
+  nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3.5rem;
+    padding: 0.5rem 1.25rem;
+    border: 1.5px solid var(--linha);
+    background: var(--cartao);
+    border-radius: 999px;
+    color: var(--texto);
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  nav a:hover,
+  nav a:focus-visible {
+    background: var(--tinta);
+    border-color: var(--tinta);
+    color: var(--branco);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    nav a:hover,
+    nav a:focus-visible {
+      transform: translateY(-2px);
+    }
+  }
+
+  nav a:focus-visible {
+    outline-color: var(--terracota);
+  }
+
+  @media (max-width: 32rem) {
+    .cartao {
+      flex-direction: column;
+      text-align: center;
+      box-shadow:
+        1rem -1rem 0 -0.5rem #efe0c2,
+        2rem -2rem 0 -1rem #e6d5b8;
+    }
+
+    .frase {
+      margin-inline: auto;
+    }
+  }
+</style>

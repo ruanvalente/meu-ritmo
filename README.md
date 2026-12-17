@@ -9,11 +9,12 @@ Meu Ritmo é um aplicativo Flutter para terminar um texto, no seu ritmo: leitor 
 - Release: nenhuma ainda — sem tag; o scaffold começa em `0.1.0+1` (ver "Releases e versionamento").
 - Branches: `develop` integra features via PR; `main` recebe releases.
 - Stack: Flutter/Dart (`sdk: ^3.14.0`, a confirmar no setup — ver `pubspec.yaml`), Material 3 via `material_ui` com os tokens de [`DESIGN.md`](DESIGN.md).
-- Persistência: local no MVP, atrás de repositórios — sem login obrigatório, sem conta, sem sincronização em nuvem no MVP.
+- Persistência: local no MVP, atrás de repositórios — `sqflite` para textos e blocos, `shared_preferences` para preferências; sem login obrigatório, sem conta, sem sincronização em nuvem no MVP ([ADR-0007](docs/adr/0007-banco-local-sqflite.md)).
 - **Firebase ausente no MVP:** nem `firebase_core` é inicializado no build do MVP (D-05/C-06 — só depois do MVP, só plano gratuito Spark, só conta opcional/backup/sincronização). Não há `firebase_options.dart`, `google-services.json` nem `GoogleService-Info.plist` neste repositório.
-- Versões mínimas de iOS e Android: **a definir no primeiro setup do projeto (MR-01)** — não inventadas aqui.
-- Identificador do app (`--org` / `applicationId` / bundle id): **a definir no gate/setup** — nunca `com.example.*` em release.
-- Biblioteca de estado: **a decidir no gate de MR-01** — nenhuma dependência além do SDK entra no scaffold sem confirmação explícita do Ruan.
+- Versões mínimas de iOS e Android: **definidas no setup (MR-01)** — iOS 15.0 e Android API 24, conforme `AGENTS.md` §3; confirmação no gate humano.
+- Identificador do app (`--org` / `applicationId` / bundle id): `com.ruanvalente.meuRitmo` no setup (MR-01), conforme `AGENTS.md` §3; confirmação no gate humano — nunca `com.example.*` em release.
+- Estado: `ChangeNotifier` + `ListenableBuilder` do SDK, um ViewModel por tela — sem biblioteca externa de estado (MR-01).
+- Dependências de app: `material_ui`, `shared_preferences`, `sqflite`; de teste: `flutter_test`, `flutter_lints`, `sqflite_common_ffi`. Nenhuma dependência Firebase, de analytics ou de rede.
 
 ## Quick start
 
@@ -29,7 +30,7 @@ flutter pub get
 flutter run
 ```
 
-Nenhuma credencial, chave, token ou segredo deve entrar no repositório; veja [`docs/ai/security.md`](docs/ai/security.md). As pastas `android/` e `ios/` são geradas por `flutter create` no setup (MR-01) e ainda não existem neste scaffold.
+Nenhuma credencial, chave, token ou segredo deve entrar no repositório; veja [`docs/ai/security.md`](docs/ai/security.md). As pastas `android/` e `ios/` existem desde o setup (MR-01).
 
 ## Comandos
 
@@ -61,7 +62,7 @@ O código segue MVVM com agrupamento **feature-first** ([ADR-0005](docs/adr/0005
 | Diretório | Papel |
 | --- | --- |
 | `lib/src/app/` | bootstrap, tema, rotas e wiring de dependências. |
-| `lib/src/core/` | primitivos reutilizados, sem regra de negócio (`design/`, `storage/`, `tts/`, `platform/`). |
+| `lib/src/core/` | primitivos reutilizados, sem regra de negócio (`design/`, `storage/`, `text/`, `tts/`, `platform/`). |
 | `lib/src/features/<feature>/` | uma pasta por funcionalidade, com `presentation/`, `viewmodels/`, `domain/` e `data/` dentro dela. |
 
 A apresentação não conhece armazenamento nem TTS diretamente; um ViewModel por tela coordena o caso de uso. Os tokens de [`DESIGN.md`](DESIGN.md) são a única fonte de valores no código, em `lib/src/core/design/`.
@@ -70,11 +71,11 @@ As pastas `src/core/firebase/` e `src/features/sync/` são **futuras** e não ex
 
 ## Funcionalidades
 
-Nenhuma F-01..F-09 está implementada no scaffold — a lista abaixo é o escopo do MVP ([`PRODUCT.md`](PRODUCT.md) §5.1), com o estado de cada uma:
+A Home/Biblioteca (F-01) está implementada em MR-03; as demais funcionalidades do MVP seguem planejadas. A lista abaixo é o escopo do MVP ([`PRODUCT.md`](PRODUCT.md) §5.1), com o estado de cada uma:
 
 | ID | Funcionalidade | Estado |
 | --- | --- | --- |
-| F-01 | Biblioteca | a implementar — MR-03 |
+| F-01 | Biblioteca | implementada — MR-03 |
 | F-02 | Importação | a implementar — MR-04 |
 | F-03 | Leitor adaptativo | a implementar — MR-05 |
 | F-04 | Modo foco | a implementar — MR-06 |

@@ -1,3 +1,6 @@
+import '../../../core/text/word_count.dart';
+import 'sentence_split.dart';
+
 /// Divisão de parágrafo em blocos (D-11, PRODUCT.md §5.2, DESIGN.md §2.1).
 ///
 /// 1 bloco = 1 parágrafo, limitado a [maxWords] palavras (padrão ~120).
@@ -12,8 +15,10 @@ List<String> splitParagraphIntoBlocks(String paragraph, {int maxWords = 120}) {
     return const [];
   }
 
-  final sentences = _splitIntoSentences(trimmed);
-  if (_wordCount(trimmed) <= maxWords) {
+  final sentences = [
+    for (final segment in splitSentences(trimmed)) segment.text,
+  ];
+  if (countWords(trimmed) <= maxWords) {
     return [trimmed];
   }
 
@@ -22,7 +27,7 @@ List<String> splitParagraphIntoBlocks(String paragraph, {int maxWords = 120}) {
   var currentWords = 0;
 
   for (final sentence in sentences) {
-    final sentenceWords = _wordCount(sentence);
+    final sentenceWords = countWords(sentence);
     if (current.isEmpty) {
       current.add(sentence);
       currentWords = sentenceWords;
@@ -45,52 +50,4 @@ List<String> splitParagraphIntoBlocks(String paragraph, {int maxWords = 120}) {
     blocks.add(current.join(' '));
   }
   return blocks;
-}
-
-List<String> _splitIntoSentences(String paragraph) {
-  final sentences = <String>[];
-  var start = 0;
-  var i = 0;
-  while (i < paragraph.length) {
-    if (!_isSentenceTerminator(paragraph[i])) {
-      i++;
-      continue;
-    }
-    var end = i;
-    while (end < paragraph.length &&
-        _isSentenceTerminator(paragraph[end])) {
-      end++;
-    }
-    // Um único ponto entre dígitos é separador decimal/milhar
-    // (3.14, 1.000,50), não fim de frase: não divide aqui.
-    if (end - i == 1 &&
-        paragraph[i] == '.' &&
-        _isDigit(paragraph, i - 1) &&
-        _isDigit(paragraph, end)) {
-      i = end;
-      continue;
-    }
-    sentences.add(paragraph.substring(start, end).trim());
-    start = end;
-    i = end;
-  }
-  final tail = paragraph.substring(start).trim();
-  if (tail.isNotEmpty) {
-    sentences.add(tail);
-  }
-  return sentences;
-}
-
-bool _isSentenceTerminator(String char) => '.!?…'.contains(char);
-
-bool _isDigit(String text, int index) {
-  if (index < 0 || index >= text.length) {
-    return false;
-  }
-  final char = text[index];
-  return char.compareTo('0') >= 0 && char.compareTo('9') <= 0;
-}
-
-int _wordCount(String text) {
-  return text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
 }

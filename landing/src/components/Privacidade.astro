@@ -1,0 +1,88 @@
+---
+import Mascote from './Mascote.astro';
+import SectionHead from './SectionHead.astro';
+import { privacidadeItems } from '../data/content';
+---
+
+<section id="privacidade" aria-labelledby="privacidade-titulo">
+  <div class="wrap">
+    <SectionHead
+      eyebrow="Privacidade"
+      title={['Seus textos ficam no seu aparelho.']}
+      intro="Ler é pessoal. Por isso, o Meu Ritmo guarda o necessário no seu celular ou tablet — e só nele."
+      ghost="Privacidade"
+      id="privacidade-titulo"
+    />
+    <div class="banner" aria-hidden="true">
+      <Mascote variant="boas-vindas" class="coruja" />
+      <Mascote variant="principal" class="coruja" />
+      <Mascote variant="curiosa" class="coruja" />
+    </div>
+    <ul class="items">
+      {privacidadeItems.map((item) => <li>{item}</li>)}
+    </ul>
+    <p class="fecho">Criança lê sempre com um adulto por perto.</p>
+  </div>
+</section>
+
+<style>
+  .banner {
+    position: relative;
+    background: var(--degrade-2);
+    border-radius: var(--raio);
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-end;
+    gap: 1rem;
+    padding: 2rem clamp(1rem, 5vw, 4rem) 1.25rem;
+    margin-bottom: clamp(2.5rem, 6vw, 4rem);
+  }
+
+  .coruja {
+    width: min(28%, 9.5rem);
+  }
+
+  .items {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.75rem 3.5rem;
+  }
+
+  .items li {
+    position: relative;
+    padding-left: 1.75rem;
+    font-size: 1.0625rem;
+  }
+
+  .items li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--terracota);
+  }
+
+  .fecho {
+    position: relative;
+    font-family: var(--fonte-titulo);
+    font-size: clamp(1.5rem, 3.5vw, 2rem);
+    line-height: 1.3;
+    margin-top: clamp(3rem, 7vw, 4.5rem);
+  }
+
+  @media (max-width: 48rem) {
+    .items {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 32rem) {
+    .banner .coruja:last-child {
+      display: none;
+    }
+  }
+</style>

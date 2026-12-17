@@ -1,0 +1,108 @@
+---
+import Mascote from './Mascote.astro';
+import SectionHead from './SectionHead.astro';
+import { paraQuem } from '../data/content';
+---
+
+<section id="para-quem" aria-labelledby="para-quem-titulo">
+  <div class="wrap">
+    <SectionHead
+      eyebrow="Para quem é"
+      title={['Para quem lê devagar, se distrai ou larga o texto no meio.']}
+      intro="Se terminar um texto costuma cansar, não é falta de vontade. É o texto longo, sem guia e sem fim visível. O Meu Ritmo organiza a leitura em sessões curtas, com começo, meio e fim."
+      ghost="Para quem"
+      id="para-quem-titulo"
+    />
+    <div class="split">
+      <div class="arte">
+        <Mascote variant="curiosa" class="coruja" />
+      </div>
+      <div>
+        <ul class="rows">
+          {
+            paraQuem.map((item) => (
+              <li>
+                <h3>{item.title}</h3>
+                <p>{item.body}</p>
+              </li>
+            ))
+          }
+        </ul>
+        <ul class="tags" role="list" aria-label="Características">
+          <li>Sem nota</li>
+          <li>Sem culpa</li>
+          <li>Com adulto por perto</li>
+        </ul>
+      </div>
+    </div>
+    <p class="fecho">
+      O Meu Ritmo não diagnostica, não trata e não promete melhora. Ele existe
+      para uma coisa: ajudar você a terminar um texto, no seu ritmo.
+    </p>
+  </div>
+</section>
+
+<style>
+  .split {
+    position: relative;
+    display: grid;
+    grid-template-columns: 0.8fr 1.2fr;
+    gap: clamp(2rem, 6vw, 4.5rem);
+    align-items: center;
+  }
+
+  .arte {
+    background: var(--degrade);
+    border-radius: var(--raio);
+    padding: 2.5rem;
+    display: grid;
+    place-items: center;
+  }
+
+  .coruja {
+    width: min(100%, 15rem);
+  }
+
+  .rows li {
+    padding-block: 1.25rem;
+    border-bottom: 1px solid var(--linha);
+  }
+
+  .rows li:first-child {
+    padding-top: 0;
+  }
+
+  h3 {
+    font-size: 1.5rem;
+    margin-bottom: 0.375rem;
+  }
+
+  .rows p {
+    color: var(--secundario);
+    max-width: 34rem;
+  }
+
+  .tags {
+    margin-top: 1.5rem;
+  }
+
+  .fecho {
+    position: relative;
+    font-family: var(--fonte-titulo);
+    font-size: clamp(1.5rem, 3.5vw, 2rem);
+    line-height: 1.3;
+    color: var(--texto);
+    max-width: 40rem;
+    margin-top: clamp(3rem, 7vw, 4.5rem);
+  }
+
+  @media (max-width: 48rem) {
+    .split {
+      grid-template-columns: 1fr;
+    }
+
+    .coruja {
+      width: min(100%, 12rem);
+    }
+  }
+</style>

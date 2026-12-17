@@ -1,0 +1,135 @@
+---
+import Mascote from './Mascote.astro';
+import SectionHead from './SectionHead.astro';
+import { comoFunciona } from '../data/content';
+
+---
+
+<section id="como-funciona" aria-labelledby="como-funciona-titulo">
+  <div class="wrap">
+    <SectionHead
+      eyebrow="Como funciona"
+      title={['Do abrir ao entender, em 4 passos.']}
+      intro="Você traz o texto. O Meu Ritmo organiza a sessão."
+      ghost="Percurso"
+      id="como-funciona-titulo"
+    />
+    <div class="banner" aria-hidden="true">
+      <Mascote variant="principal" class="coruja" />
+      <Mascote variant="curiosa" class="coruja" />
+      <Mascote variant="pausa" class="coruja" />
+    </div>
+    <ol class="passos">
+      {
+        comoFunciona.map((step) => (
+          <li>
+            <p class="eyebrow fase">{step.phase}</p>
+            <h3>{step.title}</h3>
+            <p class="corpo">{step.body}</p>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="nota">
+      Quer saber qual formato funciona melhor? Veja as{' '}
+      <a href="#bom-saber">dicas de leitura</a> mais abaixo.
+    </p>
+  </div>
+</section>
+
+<style>
+  .banner {
+    position: relative;
+    background: var(--degrade);
+    border-radius: var(--raio);
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-end;
+    gap: 1rem;
+    padding: 2rem clamp(1rem, 5vw, 4rem) 1.25rem;
+    margin-bottom: clamp(2.5rem, 6vw, 4rem);
+  }
+
+  .coruja {
+    width: min(28%, 10rem);
+  }
+
+  .passos {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2rem;
+  }
+
+  .passos li + li {
+    border-left: 1px solid var(--linha);
+    padding-left: 1.5rem;
+  }
+
+  .fase {
+    margin-bottom: 0.75rem;
+  }
+
+  h3 {
+    font-size: 1.375rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .corpo {
+    color: var(--secundario);
+    font-size: 1rem;
+  }
+
+  .nota {
+    position: relative;
+    color: var(--secundario);
+    margin-top: 3rem;
+  }
+
+  .nota a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3.5rem;
+    font-weight: 700;
+    text-underline-offset: 0.25rem;
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .nota a:hover,
+  .nota a:focus-visible {
+    color: var(--texto);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .nota a:hover,
+    .nota a:focus-visible {
+      transform: translateY(-2px);
+    }
+  }
+
+  @media (max-width: 56rem) {
+    .passos {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .passos li:nth-child(3) {
+      border-left: none;
+      padding-left: 0;
+    }
+  }
+
+  @media (max-width: 32rem) {
+    .passos {
+      grid-template-columns: 1fr;
+    }
+
+    .passos li + li {
+      border-left: none;
+      padding-left: 0;
+    }
+
+    .banner .coruja:last-child {
+      display: none;
+    }
+  }
+</style>

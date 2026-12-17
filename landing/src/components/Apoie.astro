@@ -1,0 +1,93 @@
+---
+import Mascote from './Mascote.astro';
+---
+
+<section aria-labelledby="apoie-titulo">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">Apoie o projeto</p>
+      <h2 id="apoie-titulo">Se o Meu Ritmo ajuda você, considere apoiar.</h2>
+      <p class="intro">
+        Uma contribuição única, no valor que você escolher, feita fora do app
+        por Pix ou Apoia.se. Seu apoio ajuda a manter a leitura gratuita para
+        outras pessoas. Quem apoia não recebe função extra, selo ou troféu — e
+        quem não apoia usa tudo, do mesmo jeito.
+      </p>
+      <ul class="botoes" role="list" aria-label="Formas de apoiar, ainda indisponíveis">
+        <li>
+          <span class="pill pill-outline" role="button" aria-disabled="true">
+            Apoiar com Pix
+          </span>
+        </li>
+        <li>
+          <span class="pill pill-outline" role="button" aria-disabled="true">
+            Apoiar no Apoia.se
+          </span>
+        </li>
+      </ul>
+      <p class="nota">
+        Você escolhe se apoia e quanto. Nada fica bloqueado para quem não
+        apoia.
+      </p>
+    </div>
+    <div class="arte">
+      <Mascote variant="pausa" class="coruja" />
+    </div>
+  </div>
+</section>
+
+<style>
+  .split {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: clamp(2rem, 6vw, 4.5rem);
+    align-items: center;
+  }
+
+  h2 {
+    font-size: clamp(2.125rem, 5.5vw, 3.5rem);
+    max-width: 18ch;
+  }
+
+  .botoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+
+  .botoes .pill {
+    background: var(--creme-escuro);
+    color: var(--secundario);
+    border-color: var(--linha);
+    cursor: not-allowed;
+  }
+
+  .nota {
+    color: var(--secundario);
+    margin-top: 1.25rem;
+  }
+
+  .arte {
+    background: var(--degrade-2);
+    border-radius: var(--raio);
+    padding: 2.5rem;
+    display: grid;
+    place-items: center;
+  }
+
+  .coruja {
+    width: min(100%, 14rem);
+  }
+
+  @media (max-width: 48rem) {
+    .split {
+      grid-template-columns: 1fr;
+    }
+
+    .coruja {
+      width: min(100%, 11rem);
+    }
+  }
+</style>

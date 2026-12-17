@@ -1,50 +1,78 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Tokens de cor de DESIGN.md §3.1 (modo claro) e §3.2 (modo escuro suave).
-///
-/// Única fonte de valores de cor no código (AGENTS.md §5). Nenhum outro
-/// arquivo repete um valor hex.
+/// Tokens de cor do novo padrão visual (DESIGN.md §3.1/§3.2, issue #27).
+/// Única fonte de valores no código.
 class AppColors {
   const AppColors._();
 
-  static const Color bg = Color(0xFFF7F1E3);
-  static const Color surface = Color(0xFFFFFDF6);
-  static const Color surface2 = Color(0xFFEFE7D3);
-  static const Color text = Color(0xFF26241F);
-  static const Color textMuted = Color(0xFF5C564A);
-  static const Color primary = Color(0xFF33665A);
+  static const Color bg = Color(0xFFFAF6EE);
+  static const Color surface = Color(0xFFFFFCF5);
+  static const Color surface2 = Color(0xFFE9DFD0);
+  static const Color presentation = surface2;
+  static const Color text = Color(0xFF2B2620);
+  static const Color textMuted = Color(0xFF5C5246);
+  static const Color primary = Color(0xFF1A1815);
   static const Color primaryText = Color(0xFFFFFFFF);
+  static const Color accent = Color(0xFF92421C);
+  static const Color marigold = Color(0xFFE89B1C);
   static const Color highlight = Color(0xFFFFE9A8);
-  static const Color focusRing = Color(0xFF1F4D44);
+  static const Color focusRing = accent;
+  static const Color floatingBar = Color(0xFFFFFFFF);
+  static const Color gradientStart = Color(0xFFF3E9D7);
+  static const Color gradientEnd = Color(0xFFE6D5B8);
   static const Color successBg = Color(0xFFE6F0E8);
   static const Color successText = Color(0xFF2F6B4A);
   static const Color errorBg = Color(0xFFF7E6E1);
   static const Color errorText = Color(0xFF8A3D2E);
   static const Color warningBg = Color(0xFFFBF0D3);
   static const Color warningText = Color(0xFF6B5518);
-  static const Color border = Color(0xFFE3DAC2);
+  static const Color border = Color(0xFFDED2C0);
 
   static const BoxShadow shadow = BoxShadow(
-    color: Color(0x1426241F),
+    color: Color(0x142B2620),
     offset: Offset(0, 1),
     blurRadius: 2,
   );
+
+  static const BoxShadow floatingBarShadow = BoxShadow(
+    color: Color(0x1F2B2620),
+    offset: Offset(0, 4),
+    blurRadius: 16,
+  );
 }
 
-/// Tokens de cor do modo escuro suave (DESIGN.md §3.2).
 class AppColorsDark {
   const AppColorsDark._();
 
-  static const Color bg = Color(0xFF1E1E1A);
-  static const Color surface = Color(0xFF2A2A25);
+  static const Color bg = Color(0xFF201B16);
+  static const Color surface = Color(0xFF2A241E);
+  static const Color surface2 = Color(0xFF372E25);
+  static const Color presentation = surface2;
+  static const Color border = surface2;
   static const Color text = Color(0xFFF2EEE3);
-  static const Color textMuted = Color(0xFFC9C2B0);
-  static const Color primary = Color(0xFF7FB5A6);
-  // Texto escuro sobre o primário claro: o texto claro sobre este verde
-  // fica em ~2:1, abaixo do mínimo de 4,5:1 (DESIGN.md §7, item 12);
-  // o texto escuro chega a ~6,7:1 sem mudar o primário do modo escuro.
-  static const Color primaryText = AppColors.text;
-  static const Color highlight = Color(0xFF5A4D1F);
+  static const Color textMuted = Color(0xFFD8CBB6);
+  static const Color primary = Color(0xFFF2EEE3);
+  static const Color primaryText = Color(0xFF1A1815);
+  static const Color accent = Color(0xFFE0A37E);
+  static const Color marigold = AppColors.marigold;
+  static const Color focusRing = primary;
+  static const Color floatingBar = surface;
+  static const Color gradientStart = Color(0xFF2A241E);
+  static const Color gradientEnd = Color(0xFF372E25);
+  static const Color highlight = Color(0xFF4A4420);
   static const Color errorText = Color(0xFFE8AFA3);
   static const Color errorBg = Color(0xFF3A2320);
+}
+
+/// Degradê calmo bege/creme (G-RD-03): fundo de apresentação, nunca atrás
+/// do texto da Sessão e sem folha/floral.
+LinearGradient calmGradient(Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  return LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: dark
+        ? const [AppColorsDark.gradientStart, AppColorsDark.gradientEnd]
+        : const [AppColors.gradientStart, AppColors.gradientEnd],
+  );
 }
