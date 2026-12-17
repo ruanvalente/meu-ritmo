@@ -4,7 +4,7 @@ Todas as mudanças relevantes do Meu Ritmo são registradas aqui, versão a vers
 
 ## [Não lançado]
 
-## [0.1.0] — AAAA-MM-DD (data do dia da publicação)
+## [0.1.0] — 2026-12-17
 
 Primeira versão pública do Meu Ritmo: terminar um texto, no seu ritmo. Leitor adaptativo em pt-BR com sessão de foco curta e compreensão leve, grátis no uso central, sem conta e funcionando sem internet depois de importar o texto.
 
