@@ -1,21 +1,32 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../core/design/button_styles.dart';
-import '../core/design/palette.dart';
-import '../core/design/radius.dart';
-import '../core/design/spacing.dart';
-import '../core/design/typography.dart';
-import '../core/text/greeting.dart';
+import '../design/button_styles.dart';
+import '../design/palette.dart';
+import '../design/radius.dart';
+import '../design/spacing.dart';
+import '../design/typography.dart';
+import '../text/greeting.dart';
 
 /// Campo do nome/apelido opcional (DESIGN.md §4.1): rótulo real acima,
 /// linha de privacidade abaixo e frase calma do limite em espaço
 /// reservado. Sem autocorreção, sugestões, capitalização automática ou
 /// autofill — o app não importa o nome da conta do aparelho.
 class GreetingNameField extends StatefulWidget {
-  const GreetingNameField({required this.controller, super.key});
+  const GreetingNameField({
+    required this.controller,
+    this.hintText = 'Ex.: Maria',
+    this.showVisibleLabel = true,
+    super.key,
+  });
 
   final TextEditingController controller;
+  final String hintText;
+
+  /// Falso só onde o placeholder já é o texto do rótulo (Progresso,
+  /// UX-MR-09 §3) e a seção dá o contexto: evita o mesmo texto duas
+  /// vezes seguidas. O rótulo acessível não muda.
+  final bool showVisibleLabel;
 
   @override
   State<GreetingNameField> createState() => _GreetingNameFieldState();
@@ -51,10 +62,12 @@ class _GreetingNameFieldState extends State<GreetingNameField> {
       children: [
         // Rótulo visível fora da semântica: o nome acessível é o do
         // campo abaixo, anunciado uma vez só.
-        ExcludeSemantics(
-          child: Text('Nome ou apelido (opcional)', style: secondaryStyle),
-        ),
-        const SizedBox(height: AppSpacing.grid),
+        if (widget.showVisibleLabel) ...[
+          ExcludeSemantics(
+            child: Text('Nome ou apelido (opcional)', style: secondaryStyle),
+          ),
+          const SizedBox(height: AppSpacing.grid),
+        ],
         Semantics(
           label: 'Nome ou apelido (opcional)',
           textField: true,
@@ -80,7 +93,22 @@ class _GreetingNameFieldState extends State<GreetingNameField> {
             style: theme.textTheme.bodyMedium?.copyWith(color: palette.text),
             cursorColor: palette.primary,
             decoration: InputDecoration(
-              hintText: 'Ex.: Maria',
+              // Sem rótulo visível, o placeholder é o próprio texto
+              // do rótulo: fora da semântica, para o leitor de tela
+              // ouvir "Nome ou apelido (opcional)" uma vez só, como
+              // nome do campo. Com rótulo visível (Onboarding), o
+              // placeholder de exemplo segue o caminho normal.
+              hintText: widget.showVisibleLabel ? widget.hintText : null,
+              hint: widget.showVisibleLabel
+                  ? null
+                  : ExcludeSemantics(
+                      child: Text(
+                        widget.hintText,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: palette.textMuted,
+                        ),
+                      ),
+                    ),
               hintStyle: theme.textTheme.bodyMedium?.copyWith(
                 color: palette.textMuted,
               ),

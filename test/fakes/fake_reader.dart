@@ -59,11 +59,17 @@ class FakeReadingTextRepository implements ReadingTextRepository {
 }
 
 class FakeReadingPreferencesStore implements ReadingPreferencesStore {
-  FakeReadingPreferencesStore({this.saved, this.failSave = false});
+  FakeReadingPreferencesStore({
+    this.saved,
+    this.failSave = false,
+    this.failClear = false,
+  });
 
   ReadingPreferences? saved;
   bool failSave;
+  bool failClear;
   int saves = 0;
+  int clears = 0;
 
   @override
   Future<ReadingPreferences?> read() async => saved;
@@ -73,6 +79,13 @@ class FakeReadingPreferencesStore implements ReadingPreferencesStore {
     saves++;
     if (failSave) throw Exception('falha simulada ao salvar');
     saved = preferences;
+  }
+
+  @override
+  Future<void> clear() async {
+    clears++;
+    if (failClear) throw Exception('falha simulada ao apagar');
+    saved = null;
   }
 }
 

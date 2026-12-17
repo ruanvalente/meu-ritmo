@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:meu_ritmo/src/app/greeting_name_view_model.dart';
 import 'package:meu_ritmo/src/app/onboarding_screen.dart';
 import 'package:meu_ritmo/src/app/onboarding_view_model.dart';
 import 'package:meu_ritmo/src/app/theme/app_theme.dart';
 import 'package:meu_ritmo/src/core/design/spacing.dart';
+import 'package:meu_ritmo/src/core/greeting/greeting_name_view_model.dart';
 
 import '../fakes/fake_first_run_store.dart';
 import '../fakes/fake_greeting_name_store.dart';

@@ -42,5 +42,12 @@ LibraryText libraryTextFromRow(Map<String, Object?> row) {
     progress: progress,
     minutosRestantes: minutosRestantes,
     minutosTotais: totalMinutesFrom(totalWords: totalWords),
+    lastReadAt: switch (row['ultima_leitura_em']) {
+      final int millis => DateTime.fromMillisecondsSinceEpoch(
+        millis,
+        isUtc: true,
+      ),
+      _ => null,
+    },
   );
 }

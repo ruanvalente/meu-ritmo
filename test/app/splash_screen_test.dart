@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:meu_ritmo/src/app/greeting_name_view_model.dart';
 import 'package:meu_ritmo/src/app/onboarding_screen.dart';
 import 'package:meu_ritmo/src/app/onboarding_view_model.dart';
 import 'package:meu_ritmo/src/app/splash_screen.dart';
@@ -10,6 +9,7 @@ import 'package:meu_ritmo/src/core/design/mascot.dart';
 import 'package:meu_ritmo/src/core/design/motion.dart';
 import 'package:meu_ritmo/src/core/design/splash_layout.dart';
 import 'package:meu_ritmo/src/core/design/typography.dart';
+import 'package:meu_ritmo/src/core/greeting/greeting_name_view_model.dart';
 
 import '../fakes/fake_first_run_store.dart';
 import '../fakes/fake_greeting_name_store.dart';

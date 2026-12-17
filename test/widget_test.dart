@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:meu_ritmo/src/app/app.dart';
-import 'package:meu_ritmo/src/app/greeting_name_view_model.dart';
 import 'package:meu_ritmo/src/app/onboarding_view_model.dart';
+import 'package:meu_ritmo/src/core/greeting/greeting_name_view_model.dart';
 import 'package:meu_ritmo/src/core/storage/first_run_store.dart';
 import 'package:meu_ritmo/src/features/import/viewmodels/import_view_model.dart';
 import 'package:meu_ritmo/src/features/library/viewmodels/library_view_model.dart';
@@ -13,6 +13,7 @@ import 'fakes/fake_comprehension_repository.dart';
 import 'fakes/fake_first_run_store.dart';
 import 'fakes/fake_greeting_name_store.dart';
 import 'fakes/fake_import.dart';
+import 'fakes/fake_progress.dart';
 import 'fakes/fake_reader.dart';
 import 'fakes/fake_session_repository.dart';
 import 'fakes/fake_text_repository.dart';
@@ -45,6 +46,7 @@ MeuRitmoApp _app({required bool seen, FirstRunStore? store}) {
       comprehensionRepository: FakeComprehensionRepository(),
       speechEngine: FakeSpeechEngine(),
     ),
+    createProgressViewModel: fakeProgressViewModel,
   );
 }
 

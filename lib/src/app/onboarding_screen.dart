@@ -10,8 +10,8 @@ import '../core/design/palette.dart';
 import '../core/design/radius.dart';
 import '../core/design/spacing.dart';
 import '../core/design/typography.dart';
-import 'greeting_name_field.dart';
-import 'greeting_name_view_model.dart';
+import '../core/greeting/greeting_name_field.dart';
+import '../core/greeting/greeting_name_view_model.dart';
 import 'onboarding_view_model.dart';
 
 class _OnboardingStep {
