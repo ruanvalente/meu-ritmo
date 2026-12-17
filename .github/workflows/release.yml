@@ -1,0 +1,209 @@
+name: Release
+
+# Publishes a GitHub Release from a version tag (issue #46).
+# Signing uses the owner's keystore from GitHub Actions secrets
+# (G-REL-01 option A). If any secret is missing this workflow fails
+# before building: a tagged release is never debug-signed.
+# Asset names are a stable contract for the landing page:
+# https://github.com/ruanvalente/meu-ritmo/releases/latest/download/meu-ritmo.apk
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to publish (e.g. v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve and validate tag format
+        id: tag
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG="${INPUT_TAG}"
+          else
+            TAG="${REF_NAME}"
+          fi
+          if [[ ! "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag '${TAG}' is not in vX.Y.Z format"
+            exit 1
+          fi
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.tag.outputs.tag }}
+          persist-credentials: false
+
+      - name: Validate tag matches pubspec version
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          PUBSPEC_VERSION="$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)"
+          if [ "v${PUBSPEC_VERSION}" != "${TAG}" ]; then
+            echo "::error::Tag ${TAG} does not match pubspec version ${PUBSPEC_VERSION}"
+            exit 1
+          fi
+
+      - name: Validate release notes exist
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          NOTES="docs/releases/${TAG}.md"
+          if [ ! -f "${NOTES}" ]; then
+            echo "::error::Missing release notes at ${NOTES}"
+            exit 1
+          fi
+
+      - name: Validate CHANGELOG entry for this version
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          VERSION="${TAG#v}"
+          if [ ! -f CHANGELOG.md ]; then
+            echo "::error::Missing CHANGELOG.md"
+            exit 1
+          fi
+          if grep -Fq "AAAA-MM-DD" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md still contains the AAAA-MM-DD placeholder date; set the publication date before tagging"
+            exit 1
+          fi
+          if ! grep -Fq "## [${VERSION}]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## [${VERSION}]' heading for tag ${TAG}"
+            exit 1
+          fi
+
+      - name: Refuse to overwrite an existing Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          if OUTPUT="$(gh release view "${TAG}" 2>&1)"; then
+            echo "::error::Release ${TAG} already exists; refusing to overwrite published assets"
+            exit 1
+          fi
+          if ! printf '%s\n' "${OUTPUT}" | grep -qi "release not found"; then
+            echo "::error::Could not check whether Release ${TAG} exists:"
+            printf '%s\n' "${OUTPUT}"
+            exit 1
+          fi
+
+      # Presence check only, via env: no signing material is written to
+      # disk here. Decoding happens immediately before the builds, after
+      # analyze/test, so the keystore is not on disk while code runs.
+      - name: Validate release signing secrets are present
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required secret ${name}"
+              exit 1
+            fi
+          done
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      # Backslashes are escaped because java.util.Properties treats them
+      # as escape characters; without this a password containing one
+      # would be silently transformed when Gradle reads key.properties.
+      - name: Prepare release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 -d > android/app/meu-ritmo-release.jks
+          # Properties.load discards unescaped leading whitespace in a
+          # value, so a password starting with a space or tab is escaped
+          # to survive the round trip exactly as configured.
+          prop_escape() {
+            local value="${1//\\/\\\\}"
+            value="${value/# /\\ }"
+            value="${value/#$'\t'/\\t}"
+            printf '%s' "${value}"
+          }
+          {
+            printf 'storeFile=%s\n' "meu-ritmo-release.jks"
+            printf 'storePassword=%s\n' "$(prop_escape "${ANDROID_KEYSTORE_PASSWORD}")"
+            printf 'keyAlias=%s\n' "$(prop_escape "${ANDROID_KEY_ALIAS}")"
+            printf 'keyPassword=%s\n' "$(prop_escape "${ANDROID_KEY_PASSWORD}")"
+          } > android/key.properties
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Build release App Bundle
+        run: flutter build appbundle --release
+
+      - name: Remove release signing material
+        if: always()
+        run: rm -f android/key.properties android/app/meu-ritmo-release.jks
+
+      - name: Prepare release assets
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk meu-ritmo.apk
+          cp build/app/outputs/bundle/release/app-release.aab meu-ritmo.aab
+          sha256sum meu-ritmo.apk > meu-ritmo.apk.sha256
+
+      - name: Verify APK signature
+        run: |
+          APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          CERTS="$("${APKSIGNER}" verify --print-certs meu-ritmo.apk)"
+          echo "${CERTS}"
+          if echo "${CERTS}" | grep -qi "CN=Android Debug"; then
+            echo "::error::APK is debug-signed; refusing to publish"
+            exit 1
+          fi
+
+      # Draft first, upload assets, then publish: a failure mid-upload
+      # never leaves a public Release with missing assets, and the final
+      # Release is never a pre-release.
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          gh release create "${TAG}" \
+            --draft \
+            --verify-tag \
+            --title "Meu Ritmo ${TAG}" \
+            --notes-file "docs/releases/${TAG}.md"
+          gh release upload "${TAG}" \
+            meu-ritmo.apk meu-ritmo.aab meu-ritmo.apk.sha256
+          gh release edit "${TAG}" --draft=false --prerelease=false
