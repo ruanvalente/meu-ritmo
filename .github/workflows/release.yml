@@ -1,6 +1,9 @@
 name: Release
 
 # Publishes a GitHub Release from a version tag (issue #46).
+# On manual dispatch, a missing tag is created on the main HEAD
+# resolved at the start of the run, only after validation and build;
+# an existing tag is used as-is and never moved.
 # Signing uses the owner's keystore from GitHub Actions secrets
 # (G-REL-01 option A). If any secret is missing this workflow fails
 # before building: a tagged release is never debug-signed.
@@ -14,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to publish (e.g. v0.1.0)"
+        description: "Tag to publish; created on main HEAD if missing (e.g. v0.1.0)"
         required: true
         type: string
 
@@ -48,10 +51,54 @@ jobs:
           fi
           echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
 
-      - name: Checkout tag
+      # Manual dispatch only: resolve the main HEAD through the API so
+      # the target never depends on the ref the dispatch started from.
+      # A missing tag is only recorded here; it is created after
+      # validation and build, so a failed run never burns the version.
+      # Only an HTTP 404 means "tag does not exist": any other API
+      # failure aborts the run instead of guessing.
+      - name: Resolve main HEAD and existing tag
+        id: target
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          if ! MAIN_JSON="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" 2>&1)"; then
+            echo "::error::Could not resolve the main HEAD:"
+            printf '%s\n' "${MAIN_JSON}"
+            exit 1
+          fi
+          MAIN_SHA="$(printf '%s' "${MAIN_JSON}" | jq -r '.object.sha // empty')"
+          MAIN_TYPE="$(printf '%s' "${MAIN_JSON}" | jq -r '.object.type // empty')"
+          if [ "${MAIN_TYPE}" != "commit" ] || ! printf '%s' "${MAIN_SHA}" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::Unexpected main ref payload (type=${MAIN_TYPE}, sha=${MAIN_SHA})"
+            exit 1
+          fi
+          echo "Resolved main HEAD: ${MAIN_SHA}"
+          if TAG_JSON="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" 2>&1)"; then
+            echo "Tag ${TAG} already exists; it will be used as-is and never moved"
+            TAG_EXISTS="true"
+            CHECKOUT_REF="${TAG}"
+          elif printf '%s\n' "${TAG_JSON}" | grep -Fq "(HTTP 404)"; then
+            echo "Tag ${TAG} does not exist yet; it will be created on ${MAIN_SHA} after validation and build"
+            TAG_EXISTS="false"
+            CHECKOUT_REF="${MAIN_SHA}"
+          else
+            echo "::error::Could not check whether tag ${TAG} exists:"
+            printf '%s\n' "${TAG_JSON}"
+            exit 1
+          fi
+          {
+            echo "tag_exists=${TAG_EXISTS}"
+            echo "main_sha=${MAIN_SHA}"
+            echo "checkout_ref=${CHECKOUT_REF}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Checkout release target
         uses: actions/checkout@v4
         with:
-          ref: ${{ steps.tag.outputs.tag }}
+          ref: ${{ steps.target.outputs.checkout_ref || steps.tag.outputs.tag }}
           persist-credentials: false
 
       - name: Validate tag matches pubspec version
@@ -188,6 +235,102 @@ jobs:
           echo "${CERTS}"
           if echo "${CERTS}" | grep -qi "CN=Android Debug"; then
             echo "::error::APK is debug-signed; refusing to publish"
+            exit 1
+          fi
+
+      # Manual dispatch only, after every validation and build passed:
+      # guarantee the tag points at the exact commit that was built.
+      # An existing tag pointing elsewhere, a tag deleted mid-run, or
+      # any API error other than HTTP 404 aborts before publishing.
+      # The tag is only ever created, never moved or deleted.
+      - name: Ensure tag points to built commit
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          TAG_EXISTS: ${{ steps.target.outputs.tag_exists }}
+          MAIN_SHA: ${{ steps.target.outputs.main_sha }}
+        run: |
+          BUILT_SHA="$(git rev-parse HEAD)"
+          if [ "${TAG_EXISTS}" = "false" ] && [ "${BUILT_SHA}" != "${MAIN_SHA}" ]; then
+            echo "::error::Built commit ${BUILT_SHA} does not match resolved main HEAD ${MAIN_SHA}"
+            exit 1
+          fi
+
+          # Returns 0 with TAG_COMMIT set, 1 when the tag does not
+          # exist (HTTP 404 only), 2 on any other failure.
+          resolve_tag_commit() {
+            local json sha type attempt
+            if ! json="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" 2>&1)"; then
+              if printf '%s\n' "${json}" | grep -Fq "(HTTP 404)"; then
+                return 1
+              fi
+              printf '%s\n' "${json}" >&2
+              return 2
+            fi
+            sha="$(printf '%s' "${json}" | jq -r '.object.sha // empty')"
+            type="$(printf '%s' "${json}" | jq -r '.object.type // empty')"
+            for attempt in 1 2 3 4 5; do
+              case "${type}" in
+                commit)
+                  TAG_COMMIT="${sha}"
+                  return 0
+                  ;;
+                tag)
+                  if ! json="$(gh api "repos/${GITHUB_REPOSITORY}/git/tags/${sha}" 2>&1)"; then
+                    printf '%s\n' "${json}" >&2
+                    return 2
+                  fi
+                  sha="$(printf '%s' "${json}" | jq -r '.object.sha // empty')"
+                  type="$(printf '%s' "${json}" | jq -r '.object.type // empty')"
+                  ;;
+                *)
+                  echo "Unexpected tag object type: ${type}" >&2
+                  return 2
+                  ;;
+              esac
+            done
+            echo "Tag ${TAG} did not resolve to a commit after 5 hops" >&2
+            return 2
+          }
+
+          confirm_built_tag() {
+            if resolve_tag_commit; then
+              [ "${TAG_COMMIT}" = "${BUILT_SHA}" ]
+            else
+              return 1
+            fi
+          }
+
+          if resolve_tag_commit; then
+            if [ "${TAG_COMMIT}" != "${BUILT_SHA}" ]; then
+              echo "::error::Tag ${TAG} points to ${TAG_COMMIT}, not to the built commit ${BUILT_SHA}; refusing to move it or publish"
+              exit 1
+            fi
+            echo "Tag ${TAG} already points to the built commit ${BUILT_SHA}"
+            exit 0
+          else
+            STATUS=$?
+          fi
+          if [ "${STATUS}" != "1" ]; then
+            echo "::error::Could not resolve tag ${TAG}; refusing to publish"
+            exit 1
+          fi
+          if [ "${TAG_EXISTS}" = "true" ]; then
+            echo "::error::Tag ${TAG} existed at the start of the run but is gone now; refusing to recreate it"
+            exit 1
+          fi
+
+          if CREATE_OUTPUT="$(gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/tags/${TAG}" -f sha="${MAIN_SHA}" 2>&1)"; then
+            echo "Created tag ${TAG} on ${MAIN_SHA}"
+          else
+            echo "Tag creation did not succeed cleanly; rechecking before deciding:"
+            printf '%s\n' "${CREATE_OUTPUT}"
+          fi
+          if confirm_built_tag; then
+            echo "Tag ${TAG} confirmed on the built commit ${BUILT_SHA}"
+          else
+            echo "::error::Tag ${TAG} could not be confirmed on the built commit ${BUILT_SHA}; refusing to publish"
             exit 1
           fi
 
