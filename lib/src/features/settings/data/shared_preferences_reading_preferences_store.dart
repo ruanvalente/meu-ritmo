@@ -56,11 +56,18 @@ class SharedPreferencesReadingPreferencesStore
   @override
   Future<void> clear() async {
     final store = await SharedPreferences.getInstance();
-    final removed = await store.remove(_key);
-    if (!removed && store.containsKey(_key)) {
+    // `remove` muta o cache antes de a plataforma confirmar, então o
+    // cache não prova a remoção: só o retorno da plataforma conta. Se
+    // ela não confirmar, sobrescreve com vazio para o conteúdo sumir
+    // mesmo que a chave fique; sem confirmação nenhuma, falha honesta
+    // em vez de sucesso fingido no apagar (AGENTS.md §6.6).
+    if (await store.remove(_key)) return;
+    final emptied = await store.setString(_key, '');
+    if (!emptied) {
       throw const ReadingPreferencesStorageException(
         'A plataforma recusou apagar os ajustes deste aparelho.',
       );
     }
+    await store.remove(_key);
   }
 }

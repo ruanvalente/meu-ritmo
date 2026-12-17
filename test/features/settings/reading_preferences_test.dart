@@ -106,6 +106,18 @@ void main() {
       expect(await store.read(), isNull);
     });
 
+    test('clear apaga os ajustes e é idempotente', () async {
+      SharedPreferences.setMockInitialValues({});
+      const store = SharedPreferencesReadingPreferencesStore(
+        excludeFromBackup: _noBackupExclusion,
+      );
+      await store.save(const ReadingPreferences(fontSize: 20));
+      await store.clear();
+      expect(await store.read(), isNull);
+      await store.clear();
+      expect(await store.read(), isNull);
+    });
+
     test('tipo errado conta como sem preferência', () async {
       SharedPreferences.setMockInitialValues({'reading_preferences_v1': 42});
       const store = SharedPreferencesReadingPreferencesStore(
