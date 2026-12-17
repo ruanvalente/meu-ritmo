@@ -149,11 +149,20 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 -d > android/app/meu-ritmo-release.jks
+          # Properties.load discards unescaped leading whitespace in a
+          # value, so a password starting with a space or tab is escaped
+          # to survive the round trip exactly as configured.
+          prop_escape() {
+            local value="${1//\\/\\\\}"
+            value="${value/# /\\ }"
+            value="${value/#$'\t'/\\t}"
+            printf '%s' "${value}"
+          }
           {
             printf 'storeFile=%s\n' "meu-ritmo-release.jks"
-            printf 'storePassword=%s\n' "${ANDROID_KEYSTORE_PASSWORD//\\/\\\\}"
-            printf 'keyAlias=%s\n' "${ANDROID_KEY_ALIAS//\\/\\\\}"
-            printf 'keyPassword=%s\n' "${ANDROID_KEY_PASSWORD//\\/\\\\}"
+            printf 'storePassword=%s\n' "$(prop_escape "${ANDROID_KEYSTORE_PASSWORD}")"
+            printf 'keyAlias=%s\n' "$(prop_escape "${ANDROID_KEY_ALIAS}")"
+            printf 'keyPassword=%s\n' "$(prop_escape "${ANDROID_KEY_PASSWORD}")"
           } > android/key.properties
 
       - name: Build release APK
