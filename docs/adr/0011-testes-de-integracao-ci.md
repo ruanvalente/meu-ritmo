@@ -48,3 +48,12 @@ A suíte atual (`flutter test`, testes unitários e de widget com fakes) prova r
 - A CI fica mais longa (dois jobs de aparelho depois de `analyze-test`); a duração registrada no resumo de cada job é a evidência para decidir, com dados, se algum dia vale paralelizar ou reduzir. Tornar os jobs novos *required checks* na proteção de branch é decisão posterior do Ruan, fora desta issue.
 - Sem retry, um flake de infraestrutura (emulador que não sobe, simulador ocupado) reprova o PR igual a um bug — é o preço de não esconder falha; a correção é na causa (timeout, espera, perfil), nunca mascarando o resultado.
 - A suíte roda localmente com um emulador ou simulador ligado (`flutter test integration_test -d <aparelho>`); sem aparelho, só a CI a prova.
+
+## Emenda de 2026-12-18 — estabilidade do job Android (PR #64)
+
+O job `integration-android` falhou repetidamente no PR #64 com o device offline no meio da suíte, Dart Development Service que não sobe e timeout de ~30 min, sem relação com o diff do PR. Correção estrutural, sem retry e sem `continue-on-error` (a regra acima continua valendo):
+
+- `disable-linux-hw-accel: false`: o padrão da action (`true`) lança o emulador com `-accel off` (emulação por software) mesmo com o passo Enable KVM liberando `/dev/kvm`; o passo agora também confere `/dev/kvm` legível/gravável e falha em segundos se não estiver.
+- Dimensionamento para o runner de repositório privado (2 vCPU / 8 GB): `cores: 2`, `ram-size: 3072M`, heap do daemon do Gradle limitado a `-Xmx2G` só neste job (o template pede `-Xmx8G`; o `gradle.properties` versionado não muda) e APK de debug pré-compilado antes de o emulador existir, para o build não disputar CPU/RAM com a suíte.
+- Gate de prontidão `.github/scripts/wait_android_ready.py` (com testes, mesmo padrão do gate iOS): device `device`, boot completo e serviços `package`/`activity` no ar em 3 sondas seguidas antes de qualquer teste; estourado o prazo, o job falha com diagnóstico e nenhum teste roda.
+- Timeouts por etapa (`emulator-boot-timeout: 420`, pré-build 12 min, passo do emulador 20 min, `flutter test` limitado a 12 min com status 124) e diagnóstico do `adb` no log em caso de falha, para uma instabilidade falhar rápido e com causa legível em vez de consumir o timeout de 30 min do job.
