@@ -1,8 +1,38 @@
+<p align="center">
+  <img src="assets/mascote/mascote-coruja-principal.svg" alt="Coruja do Meu Ritmo lendo um livro" width="160" />
+</p>
+
 # Meu Ritmo
 
 **Termine um texto no seu próprio ritmo, um trecho de cada vez.**
 
-O Meu Ritmo é um aplicativo em português brasileiro para quem quer ler até o fim sem pressa, sem cobrança e sem excesso de estímulos. Ele divide a leitura em sessões curtas, lê em voz alta com a voz do próprio aparelho e acompanha o texto palavra a palavra, para que retomar de onde parou seja simples.
+Para muita gente, o difícil não é começar a ler: é continuar. O Meu Ritmo existe para esse momento — quando o texto é longo, a atenção escapa no meio do caminho e voltar ao ponto onde parou parece esforço demais.
+
+É um aplicativo em português brasileiro que divide a leitura em sessões curtas, lê em voz alta com a voz do próprio aparelho e acompanha o texto palavra a palavra, para que retomar de onde parou seja simples — sem pressa, sem cobrança e sem excesso de estímulos.
+
+## O problema que resolvemos
+
+Quem tem dificuldade para sustentar a leitura costuma encontrar, nos aplicativos comuns, justamente o que mais atrapalha:
+
+- textos longos apresentados de uma vez, sem pausas previstas e sem um ponto claro para parar e voltar;
+- cadastro obrigatório e conexão constante só para começar a ler;
+- notificações, anúncios e metas competindo pela atenção durante a leitura;
+- telas cheias de elementos, cores e movimentos que cansam antes mesmo do texto começar;
+- progresso medido em capítulos ou porcentagens abstratas, que não mostram o avanço real de quem lê aos poucos;
+- cobrança disfarçada de incentivo — sequências de dias, notas e comparações que transformam ler em prova;
+- textos e dados pessoais saindo do aparelho sem necessidade.
+
+O Meu Ritmo nasce para fazer o contrário: sessões curtas com hora para pausar, poucos elementos na tela, nenhum cadastro e nenhuma cobrança. Ler no ritmo de cada pessoa, sem transformar o ato de ler em uma prova.
+
+## Para quem é
+
+- **Crianças em alfabetização, com mediação de um adulto.** Um apoio para praticar a leitura em casa, ao lado de um responsável, professor ou psicopedagogo.
+- **Quem perde o fio no meio do texto.** Para quem se distrai com facilidade, cansa diante de textos longos ou tem dificuldade de leitura, e quer concluir textos do dia a dia — um documento, um material de estudo, um texto recebido — em sessões curtas e retomáveis, sem depender de outra pessoa para ler junto.
+- **Acompanhantes.** Responsáveis, professores e psicopedagogos que querem oferecer um ambiente de leitura calmo, previsível e sem distrações para quem estão acompanhando.
+
+O Meu Ritmo é uma ferramenta de apoio à leitura. Ele não diagnostica, não trata e não promete melhora de nenhuma condição, e não substitui a escola nem o acompanhamento de profissionais.
+
+## Como funciona
 
 <p align="center">
   <img src="docs/images/home-biblioteca.png" alt="Home/Biblioteca do Meu Ritmo com saudação, busca e progresso em trechos" height="500">
@@ -10,53 +40,45 @@ O Meu Ritmo é um aplicativo em português brasileiro para quem quer ler até o 
   <img src="docs/images/pausa.png" alt="Tela de pausa guiada com a coruja do Meu Ritmo" height="500">
 </p>
 
-## O problema
+### Entre sem cadastro
 
-Para muita gente, o difícil não é começar a ler: é continuar. Um texto longo cansa, a atenção escapa no meio do caminho, voltar ao ponto onde parou vira um esforço a mais — e o texto fica pela metade. Aplicativos de leitura costumam pedir cadastro, conexão constante e atenção a notificações, anúncios e metas, justamente o contrário do que quem tem dificuldade de leitura precisa.
+A apresentação inicial tem três passos e pode ser pulada. Informar o nome é opcional — se informar, ele fica apenas no aparelho e aparece na saudação da tela inicial.
 
-O Meu Ritmo parte do caminho inverso: sessões curtas com hora para pausar, poucos elementos na tela, nenhum cadastro e nenhuma cobrança. A ideia é apoiar a leitura no ritmo de cada pessoa, sem transformar o ato de ler em uma prova.
+### Escolha um texto
 
-## Para quem é
+Use um dos textos prontos da biblioteca, com busca para encontrar o que procura, ou importe o seu: colando o conteúdo, a partir de um PDF ou de uma foto da página, com reconhecimento do texto feito no próprio aparelho. Antes de salvar, você confere uma prévia e pode corrigir o que for necessário.
 
-- **Crianças em alfabetização, com mediação de um adulto.** Um apoio para praticar a leitura em casa, ao lado de um responsável, professor ou psicopedagogo. O aplicativo apoia esse processo; ele não substitui a escola nem o acompanhamento de profissionais.
-- **Adultos com dificuldade de leitura ou TDAH.** Para quem quer concluir textos do dia a dia — um documento, um material de estudo, um texto recebido — em sessões curtas e retomáveis, sem depender de outra pessoa para ler junto.
-- **Acompanhantes.** Responsáveis, professores e psicopedagogos que querem oferecer um ambiente de leitura calmo, previsível e sem distrações para quem estão acompanhando.
+### Configure a sessão do seu jeito
 
-O Meu Ritmo não diagnostica, não trata e não promete melhora de nenhuma condição. Ele é uma ferramenta de apoio à leitura.
-
-## Como funciona
-
-1. **Entre sem cadastro.** A apresentação inicial tem três passos e pode ser pulada. Informar o nome é opcional, e ele fica apenas no aparelho.
-2. **Escolha um texto.** Use um dos textos prontos da biblioteca ou importe o seu: colando o conteúdo, a partir de um PDF ou de uma foto, com reconhecimento do texto feito no próprio aparelho. Antes de salvar, você confere uma prévia e pode corrigir o que for necessário.
-3. **Configure a sessão do seu jeito.** Escolha a duração (5, 10 ou 15 minutos), a fonte, o tamanho da letra, o espaçamento, a voz e, se quiser, o modo foco.
-4. **Leia um trecho de cada vez.** O aplicativo lê em voz alta em português brasileiro e destaca cada palavra conforme avança, quando o motor de voz do aparelho informa essa posição. Se interromper, a leitura retoma exatamente do ponto onde parou.
-5. **Feche com calma.** Ao fim do trecho, uma compreensão leve ajuda a retomar a ideia principal, e uma pausa sugerida de um minuto marca o descanso antes de continuar ou encerrar.
+Escolha a duração (5, 10 ou 15 minutos), a fonte — Padrão, Atkinson Hyperlegible ou OpenDyslexic —, o tamanho da letra, o espaçamento, a voz e, se quiser, o modo foco para reduzir distrações.
 
 <p align="center">
   <img src="docs/images/importar.png" alt="Tela Importar com opções de colar texto, abrir PDF e foto da página" height="500">
   <img src="docs/images/configurar-leitura.png" alt="Tela Configurar Leitura com duração, fonte, tamanho e voz" height="500">
 </p>
 
-## O que o aplicativo faz
+### Leia um trecho de cada vez
 
-- **Biblioteca e progresso em trechos.** Textos prontos para começar sem importar nada, busca na biblioteca e acompanhamento do avanço em trechos concluídos — por exemplo, "1 de 200 trechos" — em vez de capítulos.
-- **Importação flexível.** Texto colado, PDF ou foto com reconhecimento no aparelho, sempre com prévia para conferência antes de salvar.
-- **Leitura ajustável.** Sessões de 5, 10 ou 15 minutos; fontes Padrão, Atkinson Hyperlegible e OpenDyslexic; tamanho de letra e espaçamento configuráveis; escolha de voz; e modo foco para reduzir distrações.
-- **Voz e destaque palavra a palavra.** Leitura em voz alta com a voz em português brasileiro do aparelho e destaque sincronizado quando o motor de voz expõe as fronteiras das palavras. A retomada acontece no ponto exato da interrupção.
-- **Compreensão leve, sem nota.** Um resumo montado a partir das primeiras frases do próprio texto e uma pergunta de reflexão sempre pulável. Não há pontuação, acerto ou erro.
-- **Pausa guiada.** Um minuto de pausa sugerida entre trechos, sem obrigatoriedade, para descansar antes de seguir.
-- **Progresso e controle dos dados.** Relatório de progresso que só é compartilhado quando você toca em compartilhar, e opção de apagar os dados do aplicativo quando quiser.
-- **Baixa estimulação.** Telas calmas, poucos elementos e nenhuma notificação competindo pela atenção durante a leitura.
+O aplicativo lê em voz alta em português brasileiro e destaca cada palavra conforme avança, quando o motor de voz do aparelho informa essa posição. Se interromper, a leitura retoma exatamente do ponto onde parou. O avanço é acompanhado em trechos concluídos — por exemplo, "1 de 200 trechos" — e não em capítulos.
 
-## Privacidade e gratuidade
+### Feche com calma
 
-O núcleo do Meu Ritmo é gratuito: sem assinatura, sem paywall, sem anúncios e sem venda de dados.
+Ao fim do trecho, uma compreensão leve ajuda a retomar a ideia principal: um resumo montado a partir das primeiras frases do próprio texto e uma pergunta de reflexão sempre pulável, sem pontuação, acerto ou erro. Uma pausa guiada de um minuto, sem obrigatoriedade, marca o descanso antes de continuar ou encerrar.
 
-Não há conta para criar nem login para fazer. Depois de importar um texto, a leitura funciona sem conexão, e os textos, o progresso e as preferências ficam apenas no seu aparelho. Nada é compartilhado sem o seu toque explícito.
+## Princípios que não abrimos mão
 
-Existe uma área de apoio voluntário para quem quiser contribuir com o projeto, feita fora do aplicativo. Os canais de contribuição ainda estão inativos nesta versão; quando forem ativados, o apoio continuará sendo voluntário e não desbloqueará nenhuma função — o aplicativo permanece completo para todos.
+- **Offline de verdade** — depois de importar um texto, a leitura funciona sem conexão, onde você estiver;
+- **Sem conta** — não há cadastro nem login para ler; textos, progresso e preferências ficam apenas no seu aparelho, e nada é compartilhado sem o seu toque explícito;
+- **Gratuito no núcleo, com apoio voluntário** — sem assinatura, sem paywall, sem anúncios e sem venda de dados. Existe uma área de apoio voluntário para quem quiser contribuir com o projeto, feita fora do aplicativo; os canais de contribuição ainda estão inativos nesta versão e, quando forem ativados, o apoio não desbloqueará nenhuma função — o aplicativo permanece completo para todos;
+- **Progresso sem culpa** — sem nota, sem sequência de dias, sem cobrança: parar e voltar depois faz parte do caminho;
+- **Baixa estimulação** — telas calmas, poucos elementos e nenhuma notificação competindo pela atenção durante a leitura;
+- **Você no controle dos seus dados** — o relatório de progresso só é compartilhado quando você toca em compartilhar, e você pode apagar os dados do aplicativo quando quiser.
+
+Seja um trecho por dia ou uma sessão inteira de uma vez, o Meu Ritmo está aqui para acompanhar a sua leitura — no seu ritmo, do seu jeito.
 
 ## Download
+
+A versão atual é a **v0.1.0**.
 
 - **Android:** [download direto do APK](https://github.com/ruanvalente/meu-ritmo/releases/latest/download/meu-ritmo.apk) pela GitHub Release do projeto.
 - **Página do projeto:** [meu-ritmo-eight.vercel.app](https://meu-ritmo-eight.vercel.app)
@@ -72,40 +94,104 @@ Para usar o Meu Ritmo com expectativas claras, vale conhecer os limites atuais:
 - **A voz e o destaque palavra a palavra** dependem do motor de voz instalado no aparelho; em alguns aparelhos, o destaque pode não estar disponível.
 - **Não há sincronização** entre aparelhos: como os dados ficam apenas no dispositivo, trocar de celular significa começar a biblioteca novamente.
 
----
+## Decisões de projeto
 
-## Visão técnica
+- **Plataforma:** aplicativo Flutter para Android e iOS, a partir de uma
+  única base de código, com identificador `com.ruanvalente.meuRitmo` nas
+  duas plataformas. Piso de suporte: iOS 15.0.
+- **Offline-first e sem conta:** o núcleo do aplicativo funciona sem
+  conexão, sem cadastro e sem login. Não há Firebase, analytics, anúncios
+  nem chamadas de rede no núcleo do MVP — textos, progresso e preferências
+  ficam apenas no aparelho.
+- **Arquitetura:** feature-first com MVVM interno. Cada funcionalidade
+  concentra suas telas, seu estado e suas regras; o código compartilhado
+  fica em camadas centrais bem delimitadas (detalhes em
+  [Arquitetura](#arquitetura)).
+- **Estado:** somente recursos do SDK do Flutter — `ChangeNotifier` e
+  `ListenableBuilder`, com um ViewModel por tela. Nenhuma biblioteca
+  externa de estado no MVP: menos dependências e comportamento previsível,
+  próximo do ciclo de vida das telas.
+- **Armazenamento local:** `sqflite` para os dados estruturados (textos,
+  blocos de leitura, sessões e respostas) e `shared_preferences` para
+  preferências e o nome opcional. Cada mecanismo no papel para o qual é
+  mais adequado: nada de chave-valor para dados relacionais, nem banco
+  para ajustes simples.
+- **Voz:** a leitura em voz alta usa o TTS (texto para fala) do próprio
+  aparelho em pt-BR, acessado atrás de um adaptador próprio — a
+  funcionalidade de leitura não depende dos detalhes da plataforma, e a
+  retomada acontece no ponto exato da interrupção.
+- **Importação e processamento local:** texto colado, PDF (`pdfrx`) ou foto
+  (`image_picker`) com reconhecimento de texto feito no próprio aparelho,
+  sempre com prévia para conferência antes de salvar. O resumo é produzido
+  por extração de trechos do próprio texto, sem serviço externo.
+- **Progresso em trechos:** o avanço é contado em trechos concluídos
+  (por exemplo, "1 de 200 trechos"), não em capítulos — a unidade que a
+  pessoa realmente lê em cada sessão.
+- **Tipografia:** Atkinson Hyperlegible e OpenDyslexic para a leitura,
+  Noto Serif Display apenas em títulos e marca — todas sob a SIL Open Font
+  License 1.1, empacotadas sem modificação, com a licença acompanhando o
+  aplicativo.
+- **Landing page separada:** a página pública vive em `landing/`, com Astro
+  e TypeScript, publicada na Vercel em
+  [meu-ritmo-eight.vercel.app](https://meu-ritmo-eight.vercel.app). Evoluir
+  a página não se acopla ao ciclo de build do aplicativo.
+- **Monetização:** núcleo gratuito e completo, sem assinatura, paywall,
+  anúncios ou venda de dados. O apoio financeiro é voluntário, feito fora
+  do aplicativo, e não desbloqueia nenhuma função.
+- **Anti-padrões que o Meu Ritmo nunca deve adotar:**
+  - cadastro ou login obrigatório para ler;
+  - assinatura, paywall ou cobrança escondida sobre o núcleo de leitura;
+  - anúncios, notificações ou qualquer estímulo competindo pela atenção
+    durante a leitura;
+  - nota, pontuação, ranking ou mecânicas de culpa por não ler;
+  - linguagem clínica ou promessa de diagnóstico, tratamento ou melhora
+    de qualquer condição;
+  - enviar textos, sessões ou respostas para serviços externos sem o toque
+    explícito da pessoa;
+  - esconder fonte, autoria ou licença do conteúdo utilizado.
 
-### Stack
+## Tecnologias utilizadas
 
-| Área | Escolha |
-| --- | --- |
-| Plataformas | Android e iOS a partir de uma única base de código Flutter |
-| Linguagem e SDK | Dart, com SDK `^3.14.0` |
-| Versão do app | `0.1.0+1` |
-| Identificador do aplicativo | `com.ruanvalente.meuRitmo` |
-| Versões mínimas | iOS 15.0 e Android API 24 |
-| Interface | Material UI (`material_ui`) e `flutter_svg` para vetores |
-| Leitura em voz alta | `flutter_tts`, usando o mecanismo de síntese de voz do sistema em pt-BR |
-| Importação | `image_picker` para seleção de imagens e `pdfrx` para leitura de PDF |
-| Compartilhamento | `share_plus` |
-| Persistência local | `sqflite` para dados estruturados e `shared_preferences` para preferências |
-| Testes e qualidade | `flutter_test`, `flutter_lints` e `sqflite_common_ffi` nas dependências de desenvolvimento |
-| Landing page | Astro e TypeScript, na pasta `landing/`, publicada na Vercel em [meu-ritmo-eight.vercel.app](https://meu-ritmo-eight.vercel.app) |
-| Integração contínua e release | GitHub Actions e GitHub Releases |
+| Tecnologia | Uso no Meu Ritmo | Observações |
+| --- | --- | --- |
+| Flutter | Interface e aplicativo Android/iOS | Base única para as duas plataformas |
+| Dart | Linguagem do aplicativo | SDK `^3.14.0`, declarado no `pubspec.yaml` |
+| `material_ui` | Componentes de interface | Base visual do aplicativo |
+| `flutter_svg` | Vetores na interface | Ícones e ilustrações em SVG |
+| `flutter_tts` | Leitura em voz alta | Voz pt-BR do próprio aparelho, atrás de adaptador |
+| `image_picker` | Importação por foto | Seleção de imagem para reconhecimento de texto no aparelho |
+| `pdfrx` | Importação de PDF | Leitura de PDF no aparelho |
+| `share_plus` | Compartilhamento | Relatório de progresso, só ao toque da pessoa |
+| `sqflite` | Dados estruturados locais | Textos, blocos, sessões e respostas |
+| `shared_preferences` | Preferências locais | Ajustes de leitura e nome opcional |
+| Atkinson Hyperlegible | Fonte de leitura | Licença SIL OFL 1.1 |
+| OpenDyslexic | Fonte de leitura | Licença SIL OFL 1.1 |
+| Noto Serif Display | Títulos e marca | Licença SIL OFL 1.1 |
+| Astro + TypeScript | Landing page em `landing/` | Publicada na Vercel |
+| GitHub Actions | Integração contínua e release | CI em `develop`/`main`; release por tag `v*.*.*` |
+| GitHub Releases | Distribuição do Android | APK/AAB assinados, com `.sha256` de integridade |
 
-A base é híbrida de propósito: Android e iOS compartilham interface, regras de leitura, persistência e testes, enquanto os recursos do sistema operacional — como a síntese de voz — são acessados por adaptadores próprios.
+## Arquitetura
 
-### Arquitetura
+A organização é **feature-first com MVVM interno**: primeiro por
+funcionalidade, e dentro de cada uma a separação entre `presentation`
+(telas e widgets), `viewmodels` (estado e coordenação da tela), `domain`
+(regras e modelos) e `data` (acesso a dados locais e adaptadores). O
+código compartilhado fica em `core/`, sem dependência inversa das
+funcionalidades.
 
-A organização é **feature-first com MVVM interno**. Cada funcionalidade concentra suas telas, seu estado e suas regras; o código compartilhado fica em camadas centrais bem delimitadas, sem dependência inversa das funcionalidades.
+O gerenciamento de estado usa apenas o SDK do Flutter: cada tela tem um
+ViewModel próprio, baseado em `ChangeNotifier`, e a apresentação reage às
+mudanças com `ListenableBuilder`. O escopo por tela evita um estado global
+acoplado entre funcionalidades.
 
 ```text
 lib/
 └── src/
     ├── app/        bootstrap, tema e rotas
     ├── core/       design, armazenamento, texto, TTS, plataforma e saudação
-    └── features/
+    └── features/   biblioteca, leitura, importação, foco, compreensão,
+                    progresso, ajustes e apoio
         └── <feature>/
             ├── presentation/   telas e widgets da funcionalidade
             ├── viewmodels/     estado e coordenação da tela
@@ -126,170 +212,165 @@ flowchart TD
     Core --> System["TTS do sistema · OCR on-device"]
 ```
 
-### Estado e apresentação
+No restante do repositório: `landing/` (Astro + TypeScript, publicada na
+Vercel), `docs/` (arquitetura, registros de decisões e notas de versão),
+`PRODUCT.md` (definição do produto), `DESIGN.md` (diretrizes de design) e
+`CHANGELOG.md` (histórico de mudanças).
 
-O gerenciamento de estado usa apenas recursos do SDK do Flutter: `ChangeNotifier` e `ListenableBuilder`. Cada tela tem um ViewModel próprio, responsável por expor o estado observável e coordenar as ações daquela tela. Não há biblioteca externa de estado no MVP.
+## Como contribuir
 
-Essa escolha mantém o fluxo previsível: a apresentação renderiza a partir do ViewModel, o ViewModel consulta regras de domínio e fontes de dados, e a interface reage às notificações de mudança. O escopo por tela também evita um estado global acoplado entre funcionalidades.
+Obrigado por querer ajudar o Meu Ritmo a crescer. Este guia mostra como
+preparar o ambiente, propor mudanças e enviar sua contribuição.
 
-### Persistência e funcionamento offline
+### Pré-requisitos
 
-O núcleo do aplicativo funciona localmente, sem conta e sem dependência de rede:
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) no canal
+  **stable**, com Dart compatível com o SDK `^3.14.0` declarado no projeto
+  (o Dart vem junto com o Flutter);
+- [Git](https://git-scm.com/downloads);
+- Android Studio (para Android) e/ou Xcode (para iOS, apenas em macOS),
+  conforme a plataforma em que você for testar;
+- Node.js 22 ou mais recente, apenas para quem for mexer na landing page
+  em `landing/`.
 
-- **sqflite** armazena textos, blocos de leitura, sessões e respostas.
-- **shared_preferences** armazena preferências e o nome opcional informado no dispositivo.
-- Não há login no MVP.
-- Não há Firebase no MVP.
-- Não há analytics, anúncios ou chamadas de rede no núcleo do aplicativo.
+Confira se está tudo certo com `flutter doctor` e resolva os itens
+apontados antes de continuar. Não é preciso nenhuma conta ou chave de
+serviço externo para rodar o aplicativo: o núcleo é local e offline.
 
-Os dados de leitura e progresso permanecem no aparelho. Preferências simples ficam separadas dos dados estruturados, o que mantém cada mecanismo de persistência no papel para o qual ele é mais adequado.
+### Clone do projeto
 
-### Recursos do dispositivo e processamento local
-
-- **Síntese de voz:** a leitura em voz alta usa o TTS do sistema em pt-BR, acessado atrás de um adaptador. A funcionalidade de leitura depende da interface do adaptador, não diretamente dos detalhes da plataforma.
-- **OCR:** o reconhecimento de texto é feito on-device.
-- **Resumo:** o resumo é produzido por extração de trechos do próprio texto, sem serviço externo.
-- **Importação e compartilhamento:** imagens, PDFs e compartilhamento usam os pacotes `image_picker`, `pdfrx` e `share_plus`, integrados às funcionalidades correspondentes.
-
-### Decisões técnicas e porquês
-
-#### Flutter híbrido para Android e iOS
-
-Uma única base reduz duplicação de interface, regras e testes entre as plataformas. Os pontos específicos de cada sistema ficam isolados em `core/platform` e em adaptadores, como o de TTS.
-
-#### Feature-first com MVVM interno
-
-Organizar primeiro por funcionalidade facilita localizar tudo o que pertence a uma experiência do produto. Dentro de cada feature, a separação entre `presentation`, `viewmodels`, `domain` e `data` deixa claro onde ficam interface, estado, regras e acesso a dados, sem criar camadas globais genéricas para cada tipo de arquivo.
-
-#### Estado somente com o SDK
-
-`ChangeNotifier` e `ListenableBuilder` atendem ao escopo do MVP com um ViewModel por tela. Evitar uma biblioteca externa de estado reduz dependências, diminui a superfície de atualização e mantém o comportamento do estado próximo do ciclo de vida das telas.
-
-#### Persistência local separada por natureza do dado
-
-Textos, blocos, sessões e respostas têm estrutura e relações próprias, por isso ficam em banco local `sqflite`. Preferências e nome opcional são valores simples de configuração, adequados ao `shared_preferences`. A separação evita tanto o uso de chave-valor para dados relacionais quanto o uso de banco para ajustes simples.
-
-#### Sem login, Firebase, analytics, anúncios ou rede no núcleo
-
-O MVP não exige conta para ler, importar ou acompanhar o progresso. Sem backend no núcleo, o aplicativo funciona offline e não envia textos, sessões ou respostas para serviços externos. Essa fronteira também simplifica instalação, testes e release da primeira versão.
-
-#### TTS do sistema atrás de adaptador
-
-Usar a síntese de voz do próprio sistema evita embutir um mecanismo de voz no aplicativo e aproveita as vozes disponíveis no aparelho. O adaptador isola a integração, permitindo testar a leitura sem depender diretamente da plataforma e trocar detalhes de implementação sem reescrever a funcionalidade.
-
-#### OCR on-device e resumo por extração
-
-O reconhecimento de texto acontece no dispositivo, e o resumo seleciona trechos do texto original por extração. As duas decisões mantêm o processamento local, previsível e sem dependência de serviços externos.
-
-#### Landing page separada do aplicativo
-
-A página pública vive em `landing/`, com Astro e TypeScript, e é publicada na Vercel. Separar a landing do código Flutter permite evoluir conteúdo e apresentação web sem acoplar esse ciclo ao build mobile.
-
-#### Versões mínimas explícitas
-
-O suporte começa em iOS 15.0 e Android API 24. Declarar esse piso no projeto torna compatibilidade, testes e builds verificáveis desde a configuração, em vez de depender de comportamento implícito das ferramentas.
-
-### Estrutura do repositório
-
-```text
-.
-├── lib/
-│   └── src/
-│       ├── app/                 bootstrap, tema e rotas
-│       ├── core/
-│       │   ├── design/          fundamentos visuais compartilhados
-│       │   ├── storage/         persistência local
-│       │   ├── text/            tratamento de texto
-│       │   ├── tts/             adaptador de síntese de voz
-│       │   ├── platform/        integração com a plataforma
-│       │   └── greeting/        saudação
-│       └── features/
-│           └── <feature>/
-│               ├── presentation/
-│               ├── viewmodels/
-│               ├── domain/
-│               └── data/
-├── landing/                     Astro + TypeScript, publicada na Vercel
-├── docs/
-│   ├── architecture/            documentação de arquitetura
-│   ├── adr/                     registros de decisões arquiteturais
-│   └── releases/
-│       └── v0.1.0.md            notas da versão 0.1.0
-├── PRODUCT.md                   definição do produto
-├── DESIGN.md                    diretrizes de design
-└── CHANGELOG.md                 histórico de mudanças
+```bash
+git clone https://github.com/ruanvalente/meu-ritmo.git
+cd meu-ritmo
+git checkout develop
 ```
 
-### Como rodar e testar
+A branch `develop` é a de integração, onde o trabalho em andamento se
+reúne. A `main` guarda a versão estável. Nunca envie commits diretamente
+para nenhuma das duas.
 
-Pré-requisitos: Flutter instalado e configurado para a plataforma de destino, com Dart compatível com o SDK `^3.14.0` declarado no projeto.
-
-Instalar as dependências:
+### Instalação e execução
 
 ```bash
 flutter pub get
-```
-
-Executar a análise estática:
-
-```bash
 flutter analyze
-```
-
-Executar a suíte de testes — são mais de 700 testes:
-
-```bash
 flutter test
-```
-
-Executar o aplicativo em um dispositivo ou emulador conectado:
-
-```bash
 flutter run
 ```
 
-Gerar o build Android em APK:
+Para gerar os builds:
 
 ```bash
-flutter build apk
+flutter build apk   # Android
+flutter build ios   # iOS
 ```
 
-Gerar o build iOS:
+A landing page é um projeto Astro com TypeScript em `landing/`,
+independente do aplicativo:
 
 ```bash
-flutter build ios
+cd landing
+npm install
+npm run dev
 ```
 
-A landing page é um projeto Astro com TypeScript em `landing/`, independente do build do aplicativo Flutter, e está publicada em [meu-ritmo-eight.vercel.app](https://meu-ritmo-eight.vercel.app).
+Regra simples: **nunca commite credenciais, chaves privadas ou arquivos de
+configuração com segredos**. As credenciais de assinatura dos releases
+ficam em secrets do GitHub e não fazem parte do repositório. Se algo assim
+entrar em um commit por engano, avise o mantenedor imediatamente.
 
-### CI e release
+### Fluxo de contribuição
 
-A integração contínua roda no GitHub Actions e cobre:
+1. **Abra uma issue antes de codar**, para alinhar a ideia e evitar
+   retrabalho. Use este modelo:
+   - **Contexto/problema:** o que acontece hoje e por que isso importa;
+   - **Proposta:** o que você sugere fazer;
+   - **Critérios de aceite:** checklist do que precisa estar pronto para a
+     issue ser considerada concluída;
+   - **Screenshots ou referências**, quando a mudança for visual.
+2. Aplique as **labels** adequadas (área, tipo e prioridade), seguindo o
+   padrão das issues existentes.
+3. Crie sua branch a partir da `develop`, nomeada pelo tipo da mudança e
+   pelo número da issue:
+   - `feat/<issue>-descricao` — funcionalidade nova (ex.: `feat/12-modo-foco`);
+   - `fix/<issue>-descricao` — correção de bug (ex.: `fix/9-retomada-leitura`);
+   - `docs/<descricao>` — apenas documentação;
+   - `chore/<descricao>` — manutenção, dependências e tarefas internas.
+4. Implemente, teste localmente e abra o pull request (modelo abaixo).
 
-- análise estática e testes (`flutter analyze` e `flutter test`);
-- build de APK debug;
-- build de APK e AAB release;
-- build release de iOS sem assinatura de código (`no codesign`).
+Mudanças que tocam produto ou design devem respeitar o `PRODUCT.md` e o
+`DESIGN.md`; decisões arquiteturais novas são registradas em `docs/adr/`.
 
-O release é disparado por tag no padrão `v*.*.*`. Ao publicar uma tag nesse formato, o fluxo gera e publica um GitHub Release com os artefatos:
+### Modelo de commit
 
-- `meu-ritmo.apk`
-- `meu-ritmo.aab`
-- arquivo `.sha256` para verificação de integridade
+Usamos [Conventional Commits](https://www.conventionalcommits.org/pt-br/),
+com mensagens curtas, no imperativo e referenciando a issue:
 
-Os artefatos Android de release são assinados com keystore próprio, cujas credenciais ficam em secrets do GitHub e não fazem parte do repositório.
+```text
+feat(leitor): destacar palavra durante a leitura (#12)
+fix(importar): corrigir ordem de frases do PDF (#9)
+docs: guia de contribuição no README
+refactor(biblioteca): extrair busca de textos (#15)
+test(progresso): cobrir contagem de trechos (#18)
+chore: atualizar dependências do Flutter
+```
 
-### Documentação
+Tipos aceitos: `feat`, `fix`, `docs`, `refactor`, `test` e `chore`, com
+escopo opcional entre parênteses. Prefira commits pequenos e focados: um
+assunto por commit facilita a revisão e o histórico.
 
-| Documento | Conteúdo |
-| --- | --- |
-| `PRODUCT.md` | Definição e escopo do produto |
-| `DESIGN.md` | Diretrizes de design |
-| `docs/architecture/` | Documentação de arquitetura |
-| `docs/adr/` | Registros de decisões arquiteturais (ADRs) |
-| `CHANGELOG.md` | Histórico de mudanças por versão |
-| `docs/releases/v0.1.0.md` | Notas da versão 0.1.0 |
+### Pull request
+
+- **Título em inglês**, no padrão Conventional Commits (ex.:
+  `feat(reader): highlight word during playback`).
+- **Corpo** contando:
+  - o que mudou e por quê;
+  - como testar (comandos e passos manuais);
+  - screenshots de antes/depois, quando a mudança for visual;
+  - `Closes #<issue>` para fechar a issue relacionada no merge.
+- Abra o PR como **draft** e só marque como pronto quando o CI estiver
+  verde e a revisão concluída.
+- O merge acontece somente após a **aprovação do mantenedor**. Sem push
+  direto em `main` ou `develop`.
+
+### Qualidade
+
+Antes de pedir revisão, confira:
+
+- `flutter analyze` sem warnings e `flutter test` passando — o CI no
+  GitHub Actions roda análise, testes e os builds de Android e iOS a cada
+  push e pull request para `develop` e `main`;
+- **acessibilidade e baixa estimulação:** contraste AA, alvos de toque de
+  pelo menos 48dp, fonte dinâmica respeitada, suporte a leitor de tela e
+  nenhum elemento novo competindo pela atenção durante a leitura;
+- **visual** conferido contra o `DESIGN.md` e o protótipo aprovado — sem
+  desviar de layout, cores ou ícone sem alinhar antes na issue;
+- **princípios do produto** respeitados: nada de cadastro obrigatório,
+  assinatura, anúncio, nota ou linguagem clínica (veja os anti-padrões em
+  [Decisões de projeto](#decisões-de-projeto)).
+
+Os releases são publicados a partir de tags no padrão `v*.*.*`: o fluxo
+gera um GitHub Release com `meu-ritmo.apk`, `meu-ritmo.aab` e o arquivo
+`.sha256` para verificação de integridade.
+
+## Créditos e licenças
+
+- **Produto e desenvolvimento:** Ruan Valente.
+- **Fontes:** Atkinson Hyperlegible, OpenDyslexic e Noto Serif Display,
+  sob a SIL Open Font License 1.1, empacotadas sem modificação. Os textos
+  das licenças acompanham o aplicativo em `assets/licenses/fonts/`.
+- **PDFium** (leitura de PDF via `pdfrx`): licenças do PDFium e de suas
+  dependências em `assets/licenses/pdfium/`.
+- **Flutter e Dart:** licença BSD-3.
+- **Pacotes utilizados** (`material_ui`, `flutter_svg`, `flutter_tts`,
+  `image_picker`, `pdfrx`, `share_plus`, `sqflite`,
+  `shared_preferences`): cada um sob a licença declarada pelo respectivo
+  projeto, consultável na página do pacote em pub.dev.
+- **Astro e TypeScript** (landing page): licenças MIT e Apache-2.0,
+  respectivamente.
 
 ---
 
 Desenvolvido por [Ruan Valente](https://ruanvalente-portfolio.vercel.app)
+
+© 2026 Meu Ritmo. Todos os direitos reservados.
