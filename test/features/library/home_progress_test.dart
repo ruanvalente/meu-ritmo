@@ -13,6 +13,7 @@ import 'package:meu_ritmo/src/features/library/presentation/widgets/library_shel
 import 'package:meu_ritmo/src/features/library/presentation/widgets/text_card.dart';
 import 'package:meu_ritmo/src/features/library/viewmodels/library_view_model.dart';
 
+import '../../fakes/app_fonts.dart';
 import '../../fakes/fake_text_repository.dart';
 import '../../fakes/library_fixtures.dart';
 
@@ -114,6 +115,7 @@ void _useSize(WidgetTester tester, double width, [double height = 900]) {
 }
 
 void main() {
+  setUpAll(loadAppFonts);
   group('Home — progresso absoluto nos cartões verticais', () {
     testWidgets('estados lado a lado, mesma altura e barras na base', (
       tester,

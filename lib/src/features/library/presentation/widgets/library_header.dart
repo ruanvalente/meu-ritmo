@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/button_styles.dart';
+import '../../../../core/design/library_layout.dart';
 import '../../../../core/design/palette.dart';
 import '../../../../core/design/spacing.dart';
 import '../../../../core/design/typography.dart';
@@ -86,41 +89,74 @@ class _LibraryHeaderState extends State<LibraryHeader>
     final firstLine = name == null ? 'Olá.' : 'Olá, $name.';
     final period = dayPeriodGreeting(dayPeriodForHour(widget.clock().hour));
     final secondLine = '$period. O que você quer ler hoje?';
-    final brand = Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.betweenCards),
-      child: Text(
-        'Meu Ritmo',
-        style: AppTextStyles.displayBrand.copyWith(color: palette.text),
+    final ambientStyle = DefaultTextStyle.of(context).style;
+    final brandStyle = ambientStyle.merge(
+      AppTextStyles.displayBrand.copyWith(color: palette.text),
+    );
+    final labelStyle = ambientStyle.merge(
+      theme.textTheme.bodySmall?.copyWith(
+        color: palette.text,
+        fontWeight: AppTypography.emphasisWeight,
       ),
     );
-    final actions = Wrap(
-      spacing: AppSpacing.minGapBetweenTargets,
+    final brand = Padding(
+      key: const ValueKey('library-header-brand'),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.betweenCards),
+      child: Text('Meu Ritmo', style: brandStyle),
+    );
+    final actions = Row(
+      key: const ValueKey('library-header-actions'),
+      mainAxisSize: MainAxisSize.min,
       children: [
         _HeaderAction(
           icon: Icons.bar_chart,
           label: 'Progresso',
+          labelStyle: labelStyle,
           onPressed: widget.onOpenProgress,
         ),
+        const SizedBox(width: AppSpacing.minGapBetweenTargets),
         _HeaderAction(
           icon: Icons.volunteer_activism,
           label: 'Apoie',
+          labelStyle: labelStyle,
           onPressed: widget.onOpenSupport,
         ),
       ],
     );
-    // Marca e atalhos dividem a linha em qualquer escala: os dois
-    // lados quebram por dentro, sem cortar rótulo.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Flexible(child: brand),
-            const SizedBox(width: AppSpacing.minGapBetweenTargets),
-            Flexible(
-              child: Align(alignment: Alignment.centerRight, child: actions),
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final measure = _HeaderMeasure.of(
+              context,
+              brandStyle: brandStyle,
+              labelStyle: labelStyle,
+            );
+            final gap = AppSpacing.minGapBetweenTargets;
+            if (measure.brandWidth + gap + measure.actionsWidth <=
+                constraints.maxWidth) {
+              return Row(children: [brand, const Spacer(), actions]);
+            }
+            if (measure.brandWordWidth + gap + measure.actionsWidth <=
+                constraints.maxWidth) {
+              return Row(
+                children: [
+                  Expanded(child: brand),
+                  const SizedBox(width: AppSpacing.minGapBetweenTargets),
+                  actions,
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                brand,
+                const SizedBox(height: AppSpacing.minGapBetweenTargets),
+                Align(alignment: Alignment.centerRight, child: actions),
+              ],
+            );
+          },
         ),
         const SizedBox(height: AppSpacing.grid),
         Semantics(
@@ -158,11 +194,13 @@ class _HeaderAction extends StatelessWidget {
   const _HeaderAction({
     required this.icon,
     required this.label,
+    required this.labelStyle,
     required this.onPressed,
   });
 
   final IconData icon;
   final String label;
+  final TextStyle labelStyle;
   final VoidCallback onPressed;
 
   @override
@@ -174,7 +212,14 @@ class _HeaderAction extends StatelessWidget {
       onTap: onPressed,
       child: ExcludeSemantics(
         child: TextButton(
-          style: libraryTextButtonStyle(),
+          style: libraryTextButtonStyle().copyWith(
+            padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(
+                horizontal: LibraryLayout.headerActionHorizontalPadding,
+                vertical: AppSpacing.betweenCards / 2,
+              ),
+            ),
+          ),
           clipBehavior: Clip.none,
           onPressed: onPressed,
           child: Column(
@@ -182,17 +227,76 @@ class _HeaderAction extends StatelessWidget {
             children: [
               Icon(icon, color: palette.text),
               const SizedBox(height: AppSpacing.grid / 4),
-              Text(
-                label,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: palette.text,
-                  fontWeight: AppTypography.emphasisWeight,
-                ),
-              ),
+              Text(label, style: labelStyle, softWrap: false, maxLines: 1),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+/// Larguras reais da marca e do grupo de atalhos no estilo, escala e
+/// direção atuais (DESIGN.md §4.2). O grupo é indivisível: quem cede
+/// é a marca, quebrando no espaço, e depois o grupo desce inteiro.
+class _HeaderMeasure {
+  const _HeaderMeasure({
+    required this.brandWidth,
+    required this.brandWordWidth,
+    required this.actionsWidth,
+  });
+
+  factory _HeaderMeasure.of(
+    BuildContext context, {
+    required TextStyle brandStyle,
+    required TextStyle labelStyle,
+  }) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    final locale = Localizations.maybeLocaleOf(context);
+    final bold = MediaQuery.boldTextOf(context);
+
+    double textWidth(String text, TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: bold ? style.copyWith(fontWeight: FontWeight.bold) : style,
+        ),
+        textDirection: direction,
+        textScaler: scaler,
+        locale: locale,
+        maxLines: 1,
+      )..layout();
+      final width = painter.width.ceilToDouble();
+      painter.dispose();
+      return width;
+    }
+
+    double actionWidth(String label) {
+      final content = math.max(
+        textWidth(label, labelStyle),
+        IconTheme.of(context).size ?? 24,
+      );
+      return math.max(
+        AppSpacing.minTouchTarget,
+        content + LibraryLayout.headerActionHorizontalPadding * 2,
+      );
+    }
+
+    return _HeaderMeasure(
+      brandWidth: textWidth('Meu Ritmo', brandStyle),
+      brandWordWidth: math.max(
+        textWidth('Meu', brandStyle),
+        textWidth('Ritmo', brandStyle),
+      ),
+      actionsWidth:
+          actionWidth('Progresso') +
+          AppSpacing.minGapBetweenTargets +
+          actionWidth('Apoie'),
+    );
+  }
+
+  final double brandWidth;
+  final double brandWordWidth;
+  final double actionsWidth;
 }
