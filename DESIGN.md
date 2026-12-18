@@ -134,6 +134,10 @@ Escala em sp no Flutter (respeita a fonte do sistema):
 
 A coruja do Meu Ritmo (SVG original, lendo um livro) aparece na Splash, no Onboarding, na Pausa e na Apoie, e como coruja preta pequena nos cards da Home; nunca na Sessão e nunca atrás de texto (G-RD-03/G-RD-07). É decorativa para leitor de tela, ou "coruja lendo um livro" onde for a marca da tela; nunca é o único sinal de uma ação. **Gate da issue #27 aprovado pelo Ruan em 2026-12-16 conforme recomendação:** os 7 SVGs são renderizados com `flutter_svg ^2.6.0` (assets em `assets/mascote/`, widget `Mascot` em `src/core/design/mascot.dart`); as telas adotam o mascote nas issues #28–#31. Motion (G-RD-11): respiro de escala até 2% ou inclinação até 3°, ciclo de ~3 s, só Splash/Onboarding/Pausa; reduced motion para tudo; transições só de opacidade até 200 ms, nenhuma com reduced motion ligado; nenhuma animação na Sessão. Botões das lojas só na landing, nunca no app (G-RD-12). Progresso em trechos, sem zero à esquerda.
 
+### 3.7 Ícone do app (issue #56)
+
+O ícone de instalação é a coruja principal (`assets/mascote/mascote-coruja-principal.svg`) sobre fundo sólido `#E9DFD0`, gerado por `tool/generate_app_icons.py` (Android adaptive + legacy, iOS AppIcon sem alfa, sem camada monochrome). No adaptive, a caixa do desenho mede 58dp no canvas de 108dp (inset 25dp); iOS e legacy usam 86% do canvas. **Decisão do Ruan em 2026-12-18, no gate da #56:** manter os 58dp mesmo sabendo que as pontas do galho escapam do círculo seguro de 66dp e são cortadas pela máscara circular do Android — o sangramento do galho é aceito como decisão de design, em troca da coruja maior; squircle/quadrada e os tamanhos pequenos ficam íntegros. Não reduzir para ~51dp sem novo gate.
+
 ## 4. Telas do MVP
 
 ### Splash (abertura transitória, issue #28)
