@@ -132,6 +132,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Antes do boot (e do Flutter): se a regra do gate de
+      # prontidão quebrar, o job falha em segundos, sem subir
+      # emulador nenhum. Mesmo padrão do job integration-ios.
+      - name: Test emulator scripts
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -140,13 +146,37 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # O template do Flutter pede -Xmx8G para o daemon do Gradle,
+      # mas o runner de repositório privado tem 2 vCPU / 8 GB no
+      # total, divididos com o emulador: heap sem teto aqui é
+      # pressão de memória sobre o emulador durante a suíte (device
+      # offline no meio, DDS que não sobe). O teto vale só neste
+      # job — o gradle.properties versionado não muda.
+      - name: Limit Gradle heap for the emulator job
+        run: |
+          sed -i 's|^org.gradle.jvmargs=.*|org.gradle.jvmargs=-Xmx2G -XX:MaxMetaspaceSize=512m|' android/gradle.properties
+          grep '^org.gradle.jvmargs=' android/gradle.properties
+
+      # Compila o APK de debug ANTES de o emulador existir: o
+      # build pesado do Gradle não disputa CPU/RAM com o emulador,
+      # e o flutter test depois só confirma o assemble atualizado.
+      - name: Pre-build debug APK
+        timeout-minutes: 12
+        run: flutter build apk --debug
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+          # Sem /dev/kvm acessível o emulador cai para emulação por
+          # software e a suíte morre por timeout sem causa legível:
+          # melhor falhar aqui, em segundos, dizendo o quê.
+          ls -l /dev/kvm
+          test -r /dev/kvm -a -w /dev/kvm
 
       - name: Run integration tests
+        timeout-minutes: 20
         # Pinada por SHA (tag v2.38.0): tag flutuante mudaria o
         # emulador da CI sem revisão do diff.
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
@@ -155,13 +185,54 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          # Dimensionado para o runner privado (2 vCPU / 8 GB): o
+          # perfil pixel_6 sem teto pede RAM de aparelho real e
+          # sufoca o Gradle/Flutter ao lado. 2 cores é o runner
+          # inteiro; 3072M deixa fôlego para o resto do job.
+          cores: 2
+          ram-size: 3072M
           disable-animations: true
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-spellchecker: true
+          # O passo Enable KVM acima só faz sentido com isto: o
+          # padrão da action é disable-linux-hw-accel: true, que
+          # lança o emulador com -accel off (emulação por software,
+          # ordens de magnitude mais lenta) mesmo com o KVM
+          # liberado. Sem KVM acessível, false faz o emulador
+          # falhar na largada com erro claro, em vez de arrastar a
+          # suíte até o timeout do job.
+          disable-linux-hw-accel: false
+          # Boot que não completa em 7 min é emulador quebrado, não
+          # suíte lenta: falha aqui com o log do boot, sem gastar o
+          # timeout inteiro do job.
+          emulator-boot-timeout: 420
+          # -no-snapshot (não só -no-snapshot-save): boot frio
+          # completo, sem carregar snapshot de execução anterior.
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
           # POSIX de propósito: a emulator-runner executa o script via
           # `sh -c` (dash, sem $SECONDS do bash) — a duração é medida
           # com `date +%s`, senão o resumo mostraria sempre 0s.
-          # Aspas simples no YAML: o ": " do echo quebraria o escalar simples.
-          script: 'start=$(date +%s); flutter test integration_test -d emulator-5554; status=$?; echo "Integration tests (Android emulator): $(( $(date +%s) - start ))s" >> "$GITHUB_STEP_SUMMARY"; exit $status'
+          # O gate espera device online e estável antes de qualquer
+          # teste (sem retry de teste); o timeout interno limita um
+          # flutter test pendurado (ex.: DDS que não sobe) a 12 min
+          # com status 124, em vez do timeout de 30 min do job; em
+          # falha, o diagnóstico do adb sai no log com timeout
+          # próprio para não pendurar num device offline.
+          script: |
+            start=$(date +%s)
+            python3 .github/scripts/wait_android_ready.py emulator-5554 --timeout-seconds 180 --poll-seconds 5 --stable-probes 3
+            status=$?
+            if [ "$status" -eq 0 ]; then
+              timeout --signal=TERM --kill-after=30s 12m flutter test integration_test -d emulator-5554
+              status=$?
+            fi
+            if [ "$status" -ne 0 ]; then
+              echo "--- diagnóstico do emulador após a falha (status $status) ---"
+              timeout 10s adb devices -l || true
+              timeout 10s adb -s emulator-5554 get-state || true
+              timeout 10s adb -s emulator-5554 shell getprop sys.boot_completed || true
+            fi
+            echo "Integration tests (Android emulator): $(( $(date +%s) - start ))s" >> "$GITHUB_STEP_SUMMARY"
+            exit $status
 
   integration-ios:
     name: Integration tests (iOS simulator)
