@@ -78,7 +78,7 @@ Seja um trecho por dia ou uma sessão inteira de uma vez, o Meu Ritmo está aqui
 
 ## Download
 
-A versão atual é a **v0.1.0**.
+A versão atual é a **v0.1.1**.
 
 - **Android:** [download direto do APK](https://github.com/ruanvalente/meu-ritmo/releases/latest/download/meu-ritmo.apk) pela GitHub Release do projeto.
 - **Página do projeto:** [meu-ritmo-eight.vercel.app](https://meu-ritmo-eight.vercel.app)

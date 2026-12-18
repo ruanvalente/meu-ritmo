@@ -4,6 +4,22 @@ Todas as mudanças relevantes do Meu Ritmo são registradas aqui, versão a vers
 
 ## [Não lançado]
 
+## [0.1.1] — 2026-12-18
+
+Correções logo após a primeira versão: a tela inicial ficou alinhada, o aplicativo ganhou o ícone da coruja e a leitura passou por testes automáticos de ponta a ponta no Android e no iOS antes desta versão.
+
+### Corrigido
+
+- **Cabeçalho da tela inicial**: os atalhos **Progresso** e **Apoie** não ficam mais empilhados nem desalinhados em telas de celular; eles permanecem lado a lado, inclusive com a fonte do aparelho maior.
+
+### Alterado
+
+- **Ícone do aplicativo**: a coruja do Meu Ritmo, lendo um livro, agora é o ícone na tela inicial do aparelho, no lugar do ícone padrão.
+
+### Qualidade
+
+- Testes automáticos de integração passaram a rodar a cada mudança, no emulador Android e no simulador iOS, percorrendo o caminho principal de leitura antes de cada versão.
+
 ## [0.1.0] — 2026-12-17
 
 Primeira versão pública do Meu Ritmo: terminar um texto, no seu ritmo. Leitor adaptativo em pt-BR com sessão de foco curta e compreensão leve, grátis no uso central, sem conta e funcionando sem internet depois de importar o texto.
