@@ -64,6 +64,11 @@ ADAPTIVE_XML = """<?xml version="1.0" encoding="utf-8"?>
 </adaptive-icon>
 """
 
+ROUND_FALLBACK_XML = """<?xml version="1.0" encoding="utf-8"?>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@mipmap/ic_launcher" />
+"""
+
 BACKGROUND_COLOR_XML = f"""<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">{BG_HEX}</color>
@@ -127,10 +132,14 @@ def generate() -> None:
     anydpi.mkdir(parents=True, exist_ok=True)
     (anydpi / "ic_launcher.xml").write_text(ADAPTIVE_XML)
     (anydpi / "ic_launcher_round.xml").write_text(ADAPTIVE_XML)
+    fallback = RES / "mipmap-anydpi"
+    fallback.mkdir(parents=True, exist_ok=True)
+    (fallback / "ic_launcher_round.xml").write_text(ROUND_FALLBACK_XML)
     values = RES / "values"
     values.mkdir(parents=True, exist_ok=True)
     (values / "ic_launcher_background.xml").write_text(BACKGROUND_COLOR_XML)
     print("  mipmap-anydpi-v26/ic_launcher.xml + ic_launcher_round.xml (idênticos)")
+    print("  mipmap-anydpi/ic_launcher_round.xml (fallback pré-26 p/ legacy)")
     print("  values/ic_launcher_background.xml")
 
 
@@ -182,6 +191,11 @@ def check() -> int:
         RES / "mipmap-anydpi-v26/ic_launcher_round.xml"
     ).read_bytes():
         errors.append("ic_launcher.xml e ic_launcher_round.xml diferem")
+    fallback_xml = RES / "mipmap-anydpi/ic_launcher_round.xml"
+    if not fallback_xml.exists():
+        errors.append("mipmap-anydpi/ic_launcher_round.xml: ausente (fallback pré-26)")
+    elif fallback_xml.read_text() != ROUND_FALLBACK_XML:
+        errors.append("mipmap-anydpi/ic_launcher_round.xml difere do alias legacy")
     background_xml = RES / "values/ic_launcher_background.xml"
     if not background_xml.exists():
         errors.append("values/ic_launcher_background.xml: ausente")
