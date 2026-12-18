@@ -1,0 +1,352 @@
+name: Release
+
+# Publishes a GitHub Release from a version tag (issue #46).
+# On manual dispatch, a missing tag is created on the main HEAD
+# resolved at the start of the run, only after validation and build;
+# an existing tag is used as-is and never moved.
+# Signing uses the owner's keystore from GitHub Actions secrets
+# (G-REL-01 option A). If any secret is missing this workflow fails
+# before building: a tagged release is never debug-signed.
+# Asset names are a stable contract for the landing page:
+# https://github.com/ruanvalente/meu-ritmo/releases/latest/download/meu-ritmo.apk
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to publish; created on main HEAD if missing (e.g. v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve and validate tag format
+        id: tag
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG="${INPUT_TAG}"
+          else
+            TAG="${REF_NAME}"
+          fi
+          if [[ ! "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag '${TAG}' is not in vX.Y.Z format"
+            exit 1
+          fi
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+
+      # Manual dispatch only: resolve the main HEAD through the API so
+      # the target never depends on the ref the dispatch started from.
+      # A missing tag is only recorded here; it is created after
+      # validation and build, so a failed run never burns the version.
+      # Only an HTTP 404 means "tag does not exist": any other API
+      # failure aborts the run instead of guessing.
+      - name: Resolve main HEAD and existing tag
+        id: target
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          if ! MAIN_JSON="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" 2>&1)"; then
+            echo "::error::Could not resolve the main HEAD:"
+            printf '%s\n' "${MAIN_JSON}"
+            exit 1
+          fi
+          MAIN_SHA="$(printf '%s' "${MAIN_JSON}" | jq -r '.object.sha // empty')"
+          MAIN_TYPE="$(printf '%s' "${MAIN_JSON}" | jq -r '.object.type // empty')"
+          if [ "${MAIN_TYPE}" != "commit" ] || ! printf '%s' "${MAIN_SHA}" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::Unexpected main ref payload (type=${MAIN_TYPE}, sha=${MAIN_SHA})"
+            exit 1
+          fi
+          echo "Resolved main HEAD: ${MAIN_SHA}"
+          if TAG_JSON="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" 2>&1)"; then
+            echo "Tag ${TAG} already exists; it will be used as-is and never moved"
+            TAG_EXISTS="true"
+            CHECKOUT_REF="${TAG}"
+          elif printf '%s\n' "${TAG_JSON}" | grep -Fq "(HTTP 404)"; then
+            echo "Tag ${TAG} does not exist yet; it will be created on ${MAIN_SHA} after validation and build"
+            TAG_EXISTS="false"
+            CHECKOUT_REF="${MAIN_SHA}"
+          else
+            echo "::error::Could not check whether tag ${TAG} exists:"
+            printf '%s\n' "${TAG_JSON}"
+            exit 1
+          fi
+          {
+            echo "tag_exists=${TAG_EXISTS}"
+            echo "main_sha=${MAIN_SHA}"
+            echo "checkout_ref=${CHECKOUT_REF}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Checkout release target
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.target.outputs.checkout_ref || steps.tag.outputs.tag }}
+          persist-credentials: false
+
+      - name: Validate tag matches pubspec version
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          PUBSPEC_VERSION="$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)"
+          if [ "v${PUBSPEC_VERSION}" != "${TAG}" ]; then
+            echo "::error::Tag ${TAG} does not match pubspec version ${PUBSPEC_VERSION}"
+            exit 1
+          fi
+
+      - name: Validate release notes exist
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          NOTES="docs/releases/${TAG}.md"
+          if [ ! -f "${NOTES}" ]; then
+            echo "::error::Missing release notes at ${NOTES}"
+            exit 1
+          fi
+
+      - name: Validate CHANGELOG entry for this version
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          VERSION="${TAG#v}"
+          if [ ! -f CHANGELOG.md ]; then
+            echo "::error::Missing CHANGELOG.md"
+            exit 1
+          fi
+          if grep -Fq "AAAA-MM-DD" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md still contains the AAAA-MM-DD placeholder date; set the publication date before tagging"
+            exit 1
+          fi
+          if ! grep -Fq "## [${VERSION}]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## [${VERSION}]' heading for tag ${TAG}"
+            exit 1
+          fi
+
+      - name: Refuse to overwrite an existing Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          if OUTPUT="$(gh release view "${TAG}" 2>&1)"; then
+            echo "::error::Release ${TAG} already exists; refusing to overwrite published assets"
+            exit 1
+          fi
+          if ! printf '%s\n' "${OUTPUT}" | grep -qi "release not found"; then
+            echo "::error::Could not check whether Release ${TAG} exists:"
+            printf '%s\n' "${OUTPUT}"
+            exit 1
+          fi
+
+      # Presence check only, via env: no signing material is written to
+      # disk here. Decoding happens immediately before the builds, after
+      # analyze/test, so the keystore is not on disk while code runs.
+      - name: Validate release signing secrets are present
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required secret ${name}"
+              exit 1
+            fi
+          done
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      # Backslashes are escaped because java.util.Properties treats them
+      # as escape characters; without this a password containing one
+      # would be silently transformed when Gradle reads key.properties.
+      - name: Prepare release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 -d > android/app/meu-ritmo-release.jks
+          # Properties.load discards unescaped leading whitespace in a
+          # value, so a password starting with a space or tab is escaped
+          # to survive the round trip exactly as configured.
+          prop_escape() {
+            local value="${1//\\/\\\\}"
+            value="${value/# /\\ }"
+            value="${value/#$'\t'/\\t}"
+            printf '%s' "${value}"
+          }
+          {
+            printf 'storeFile=%s\n' "meu-ritmo-release.jks"
+            printf 'storePassword=%s\n' "$(prop_escape "${ANDROID_KEYSTORE_PASSWORD}")"
+            printf 'keyAlias=%s\n' "$(prop_escape "${ANDROID_KEY_ALIAS}")"
+            printf 'keyPassword=%s\n' "$(prop_escape "${ANDROID_KEY_PASSWORD}")"
+          } > android/key.properties
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Build release App Bundle
+        run: flutter build appbundle --release
+
+      - name: Remove release signing material
+        if: always()
+        run: rm -f android/key.properties android/app/meu-ritmo-release.jks
+
+      - name: Prepare release assets
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk meu-ritmo.apk
+          cp build/app/outputs/bundle/release/app-release.aab meu-ritmo.aab
+          sha256sum meu-ritmo.apk > meu-ritmo.apk.sha256
+
+      - name: Verify APK signature
+        run: |
+          APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          CERTS="$("${APKSIGNER}" verify --print-certs meu-ritmo.apk)"
+          echo "${CERTS}"
+          if echo "${CERTS}" | grep -qi "CN=Android Debug"; then
+            echo "::error::APK is debug-signed; refusing to publish"
+            exit 1
+          fi
+
+      # Manual dispatch only, after every validation and build passed:
+      # guarantee the tag points at the exact commit that was built.
+      # An existing tag pointing elsewhere, a tag deleted mid-run, or
+      # any API error other than HTTP 404 aborts before publishing.
+      # The tag is only ever created, never moved or deleted.
+      - name: Ensure tag points to built commit
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          TAG_EXISTS: ${{ steps.target.outputs.tag_exists }}
+          MAIN_SHA: ${{ steps.target.outputs.main_sha }}
+        run: |
+          BUILT_SHA="$(git rev-parse HEAD)"
+          if [ "${TAG_EXISTS}" = "false" ] && [ "${BUILT_SHA}" != "${MAIN_SHA}" ]; then
+            echo "::error::Built commit ${BUILT_SHA} does not match resolved main HEAD ${MAIN_SHA}"
+            exit 1
+          fi
+
+          # Returns 0 with TAG_COMMIT set, 1 when the tag does not
+          # exist (HTTP 404 only), 2 on any other failure.
+          resolve_tag_commit() {
+            local json sha type attempt
+            if ! json="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" 2>&1)"; then
+              if printf '%s\n' "${json}" | grep -Fq "(HTTP 404)"; then
+                return 1
+              fi
+              printf '%s\n' "${json}" >&2
+              return 2
+            fi
+            sha="$(printf '%s' "${json}" | jq -r '.object.sha // empty')"
+            type="$(printf '%s' "${json}" | jq -r '.object.type // empty')"
+            for attempt in 1 2 3 4 5; do
+              case "${type}" in
+                commit)
+                  TAG_COMMIT="${sha}"
+                  return 0
+                  ;;
+                tag)
+                  if ! json="$(gh api "repos/${GITHUB_REPOSITORY}/git/tags/${sha}" 2>&1)"; then
+                    printf '%s\n' "${json}" >&2
+                    return 2
+                  fi
+                  sha="$(printf '%s' "${json}" | jq -r '.object.sha // empty')"
+                  type="$(printf '%s' "${json}" | jq -r '.object.type // empty')"
+                  ;;
+                *)
+                  echo "Unexpected tag object type: ${type}" >&2
+                  return 2
+                  ;;
+              esac
+            done
+            echo "Tag ${TAG} did not resolve to a commit after 5 hops" >&2
+            return 2
+          }
+
+          confirm_built_tag() {
+            if resolve_tag_commit; then
+              [ "${TAG_COMMIT}" = "${BUILT_SHA}" ]
+            else
+              return 1
+            fi
+          }
+
+          if resolve_tag_commit; then
+            if [ "${TAG_COMMIT}" != "${BUILT_SHA}" ]; then
+              echo "::error::Tag ${TAG} points to ${TAG_COMMIT}, not to the built commit ${BUILT_SHA}; refusing to move it or publish"
+              exit 1
+            fi
+            echo "Tag ${TAG} already points to the built commit ${BUILT_SHA}"
+            exit 0
+          else
+            STATUS=$?
+          fi
+          if [ "${STATUS}" != "1" ]; then
+            echo "::error::Could not resolve tag ${TAG}; refusing to publish"
+            exit 1
+          fi
+          if [ "${TAG_EXISTS}" = "true" ]; then
+            echo "::error::Tag ${TAG} existed at the start of the run but is gone now; refusing to recreate it"
+            exit 1
+          fi
+
+          if CREATE_OUTPUT="$(gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/tags/${TAG}" -f sha="${MAIN_SHA}" 2>&1)"; then
+            echo "Created tag ${TAG} on ${MAIN_SHA}"
+          else
+            echo "Tag creation did not succeed cleanly; rechecking before deciding:"
+            printf '%s\n' "${CREATE_OUTPUT}"
+          fi
+          if confirm_built_tag; then
+            echo "Tag ${TAG} confirmed on the built commit ${BUILT_SHA}"
+          else
+            echo "::error::Tag ${TAG} could not be confirmed on the built commit ${BUILT_SHA}; refusing to publish"
+            exit 1
+          fi
+
+      # Draft first, upload assets, then publish: a failure mid-upload
+      # never leaves a public Release with missing assets, and the final
+      # Release is never a pre-release.
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          gh release create "${TAG}" \
+            --draft \
+            --verify-tag \
+            --title "Meu Ritmo ${TAG}" \
+            --notes-file "docs/releases/${TAG}.md"
+          gh release upload "${TAG}" \
+            meu-ritmo.apk meu-ritmo.aab meu-ritmo.apk.sha256
+          gh release edit "${TAG}" --draft=false --prerelease=false
