@@ -6,10 +6,12 @@ import 'package:meu_ritmo/src/core/design/spacing.dart';
 import 'package:meu_ritmo/src/features/library/presentation/screens/library_screen.dart';
 import 'package:meu_ritmo/src/features/library/viewmodels/library_view_model.dart';
 
+import '../../fakes/app_fonts.dart';
 import '../../fakes/fake_text_repository.dart';
 import '../../fakes/library_fixtures.dart';
 
 void main() {
+  setUpAll(loadAppFonts);
   testWidgets('headers, botões e cartões expõem semântica', (tester) async {
     final handle = tester.ensureSemantics();
 

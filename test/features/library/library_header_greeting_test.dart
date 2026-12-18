@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meu_ritmo/src/app/theme/app_theme.dart';
 import 'package:meu_ritmo/src/features/library/presentation/widgets/library_header.dart';
 
+import '../../fakes/app_fonts.dart';
+
 Widget _app({
   String? name,
   required DateTime now,
@@ -33,6 +35,7 @@ Widget _app({
 }
 
 void main() {
+  setUpAll(loadAppFonts);
   group('saudação da Home (DESIGN.md §4.2)', () {
     final periods = <(int, int, String)>[
       (4, 59, 'Boa noite'),
