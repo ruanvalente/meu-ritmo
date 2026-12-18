@@ -6,6 +6,7 @@ class LibraryLayout {
   const LibraryLayout._();
 
   static const double cardMinHeight = 72;
+  static const double headerActionHorizontalPadding = AppSpacing.grid;
   static const double skeletonHeaderWidth = 160;
   static const double skeletonHeaderShortWidthFraction = 0.6;
   static const double chipScaledHeight = 40;
