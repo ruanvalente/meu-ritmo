@@ -174,9 +174,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Antes do boot (e do Flutter): se a regra de seleção quebrar,
-      # o job falha em segundos, sem subir simulador nenhum.
-      - name: Test simulator selection script
+      # Antes do boot (e do Flutter): se a regra de seleção ou a do
+      # gate de prontidão quebrar, o job falha em segundos, sem
+      # subir simulador nenhum.
+      - name: Test simulator scripts
         run: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
 
       - name: Set up Flutter
@@ -191,11 +192,21 @@ jobs:
       # de preferência, fallback alfabético): ver o script e o
       # ADR-0011. O nome escolhido sai no log do job.
       - name: Boot iPhone simulator
+        timeout-minutes: 5
         run: |
           udid=$(xcrun simctl list devices available -j | python3 .github/scripts/select_ios_simulator.py)
           echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
           xcrun simctl boot "$udid" || true
           xcrun simctl bootstatus "$udid" -b
+
+      # Bootado no simctl não basta: o simulador precisa estar
+      # registrado como destino disponível do Xcode, senão o
+      # primeiro launch do flutter test falha no loading. O gate
+      # espera o registro (poll de 5s, prazo de 180s) e, se ele não
+      # vier, falha aqui com diagnóstico — sem retry de teste.
+      - name: Wait for simulator Xcode destination
+        timeout-minutes: 5
+        run: python3 .github/scripts/wait_ios_destination.py "$SIMULATOR_UDID" --timeout-seconds 180 --poll-seconds 5
 
       - name: Run integration tests
         run: |
