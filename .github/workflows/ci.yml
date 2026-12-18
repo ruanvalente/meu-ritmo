@@ -117,3 +117,101 @@ jobs:
           name: meu-ritmo-release-ios-app
           path: build/ios/iphoneos/Runner.app
           retention-days: 14
+
+  # Issue #47: testes de integração no app real (ADR-0011). Sem
+  # continue-on-error e sem retry: falha aqui é falha do PR. A
+  # duração sai no resumo do job para acompanhar o custo de CI.
+  integration-android:
+    name: Integration tests (Android emulator)
+    runs-on: ubuntu-latest
+    needs: analyze-test
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run integration tests
+        # Pinada por SHA (tag v2.38.0): tag flutuante mudaria o
+        # emulador da CI sem revisão do diff.
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # POSIX de propósito: a emulator-runner executa o script via
+          # `sh -c` (dash, sem $SECONDS do bash) — a duração é medida
+          # com `date +%s`, senão o resumo mostraria sempre 0s.
+          # Aspas simples no YAML: o ": " do echo quebraria o escalar simples.
+          script: 'start=$(date +%s); flutter test integration_test -d emulator-5554; status=$?; echo "Integration tests (Android emulator): $(( $(date +%s) - start ))s" >> "$GITHUB_STEP_SUMMARY"; exit $status'
+
+  integration-ios:
+    name: Integration tests (iOS simulator)
+    runs-on: macos-latest
+    needs: analyze-test
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Antes do boot (e do Flutter): se a regra de seleção ou a do
+      # gate de prontidão quebrar, o job falha em segundos, sem
+      # subir simulador nenhum.
+      - name: Test simulator scripts
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Seleção determinística (maior runtime iOS, modelo por lista
+      # de preferência, fallback alfabético): ver o script e o
+      # ADR-0011. O nome escolhido sai no log do job.
+      - name: Boot iPhone simulator
+        timeout-minutes: 5
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 .github/scripts/select_ios_simulator.py)
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+
+      # Bootado no simctl não basta: o simulador precisa estar
+      # registrado como destino disponível do Xcode, senão o
+      # primeiro launch do flutter test falha no loading. O gate
+      # espera o registro (poll de 5s, prazo de 180s) e, se ele não
+      # vier, falha aqui com diagnóstico — sem retry de teste.
+      - name: Wait for simulator Xcode destination
+        timeout-minutes: 5
+        run: python3 .github/scripts/wait_ios_destination.py "$SIMULATOR_UDID" --timeout-seconds 180 --poll-seconds 5
+
+      - name: Run integration tests
+        run: |
+          start=$SECONDS
+          status=0
+          flutter test integration_test -d "$SIMULATOR_UDID" || status=$?
+          echo "Integration tests (iOS simulator): $((SECONDS - start))s" >> "$GITHUB_STEP_SUMMARY"
+          exit $status

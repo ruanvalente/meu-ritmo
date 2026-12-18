@@ -167,6 +167,7 @@ Para usar o Meu Ritmo com expectativas claras, vale conhecer os limites atuais:
 | Atkinson Hyperlegible | Fonte de leitura | Licença SIL OFL 1.1 |
 | OpenDyslexic | Fonte de leitura | Licença SIL OFL 1.1 |
 | Noto Serif Display | Títulos e marca | Licença SIL OFL 1.1 |
+| Testes e qualidade | `flutter_test`, `integration_test` (SDK), `flutter_lints` e `sqflite_common_ffi` | Dependências de desenvolvimento |
 | Astro + TypeScript | Landing page em `landing/` | Publicada na Vercel |
 | GitHub Actions | Integração contínua e release | CI em `develop`/`main`; release por tag `v*.*.*` |
 | GitHub Releases | Distribuição do Android | APK/AAB assinados, com `.sha256` de integridade |
@@ -255,6 +256,24 @@ para nenhuma das duas.
 flutter pub get
 flutter analyze
 flutter test
+```
+
+#### Testes de integração
+
+Os testes em [`integration_test/`](integration_test/) executam o app real num emulador Android ou simulador iOS ([ADR-0011](docs/adr/0011-testes-de-integracao-ci.md)): um smoke com o `main()` real (Splash → Onboarding → Home → importar → configurar → sessão) e quatro fluxos pelo harness de `integration_test/support/` (fluxo completo com Compreensão/Pausa/Progresso, retomada, apagar dados e importação vazia), com banco sqflite e `shared_preferences` reais e só as bordas do aparelho falsas (voz, arquivos, partilha e relógio da sessão). Só dados fictícios.
+
+Pré-requisitos locais: um emulador Android ou simulador iOS ligado (`flutter devices` lista os alvos).
+
+```bash
+flutter test integration_test -d emulator-5554   # Android
+flutter test integration_test -d <udid>          # iOS (udid de `xcrun simctl list devices available`)
+```
+
+Limitações honestas: emulador e simulador não provam aparelho real — a voz TTS do sistema não é afirmada (o smoke não a verifica e os fluxos leem sem voz), câmera, seletor de PDF e folha de partilha reais ficam fora, e um único perfil por plataforma não cobre a variedade de telas e versões. Sem emulador/simulador local, quem prova a suíte é a CI.
+
+Executar o aplicativo em um dispositivo ou emulador conectado:
+
+```bash
 flutter run
 ```
 
@@ -348,6 +367,15 @@ Antes de pedir revisão, confira:
 - **princípios do produto** respeitados: nada de cadastro obrigatório,
   assinatura, anúncio, nota ou linguagem clínica (veja os anti-padrões em
   [Decisões de projeto](#decisões-de-projeto)).
+
+A integração contínua no GitHub Actions cobre:
+
+- análise estática e testes (`flutter analyze` e `flutter test`);
+- build de APK debug;
+- build de APK e AAB release;
+- build release de iOS sem assinatura de código (`no codesign`);
+- testes de integração em emulador Android API 35 (perfil Pixel 6, animações desligadas), sem retry nem `continue-on-error`, com a duração no resumo do job;
+- testes de integração em simulador iOS escolhido de forma determinística (`.github/scripts/select_ios_simulator.py`: maior runtime iOS disponível, modelo por lista de preferência iPhone 16, 15, 14…, fallback alfabético; os testes da regra de seleção rodam antes do boot do simulador), sem retry nem `continue-on-error`, com a duração no resumo do job.
 
 Os releases são publicados a partir de tags no padrão `v*.*.*`: o fluxo
 gera um GitHub Release com `meu-ritmo.apk`, `meu-ritmo.aab` e o arquivo
