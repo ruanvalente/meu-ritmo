@@ -59,6 +59,14 @@ void main() {
     expect(sw, contains('cache.addAll(PRECACHE_ESSENCIAL)'));
     expect(sw, contains('Promise.allSettled'));
     expect(sw, isNot(contains('addAll(PRECACHE_TOLERANTE)')));
+    // Toda variante do CanvasKit é essencial: a que o navegador
+    // usa não pode faltar no cache da release instalada, porque
+    // resposta de rede não completa o cache durante o uso.
+    final tolerante = RegExp(
+      r'const PRECACHE_TOLERANTE = \[(.*?)\];',
+      dotAll: true,
+    ).firstMatch(sw)!.group(1)!;
+    expect(tolerante, isNot(contains('canvaskit/')));
   });
 
   test('cache é versionado pela release do pubspec.yaml', () {

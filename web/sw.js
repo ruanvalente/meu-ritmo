@@ -29,6 +29,16 @@ const PRECACHE_ESSENCIAL = [
   'icons/Icon-maskable-512.png',
   'canvaskit/canvaskit.js',
   'canvaskit/canvaskit.wasm',
+  'canvaskit/chromium/canvaskit.js',
+  'canvaskit/chromium/canvaskit.wasm',
+  'canvaskit/skwasm.js',
+  'canvaskit/skwasm.wasm',
+  'canvaskit/skwasm_heavy.js',
+  'canvaskit/skwasm_heavy.wasm',
+  'canvaskit/webparagraph/canvaskit.js',
+  'canvaskit/webparagraph/canvaskit.wasm',
+  'canvaskit/wimp.js',
+  'canvaskit/wimp.wasm',
   'sqlite3.wasm',
   'sqflite_sw.js',
   'assets/AssetManifest.bin',
@@ -57,23 +67,13 @@ const PRECACHE_ESSENCIAL = [
   'assets/packages/pdfrx/assets/pdfium_worker.js',
 ];
 
-// Variantes do CanvasKit que outro navegador pode pedir e
-// arquivos de apoio: precache tolerante, um a um — se um falhar,
-// a instalação continua (a variante que este navegador usa já
-// entra no cache pelo uso na primeira visita).
-const PRECACHE_TOLERANTE = [
-  'version.json',
-  'canvaskit/chromium/canvaskit.js',
-  'canvaskit/chromium/canvaskit.wasm',
-  'canvaskit/skwasm.js',
-  'canvaskit/skwasm.wasm',
-  'canvaskit/skwasm_heavy.js',
-  'canvaskit/skwasm_heavy.wasm',
-  'canvaskit/webparagraph/canvaskit.js',
-  'canvaskit/webparagraph/canvaskit.wasm',
-  'canvaskit/wimp.js',
-  'canvaskit/wimp.wasm',
-];
+// Só arquivo de apoio no precache tolerante: se falhar, a
+// instalação continua. Todas as variantes do CanvasKit são
+// essenciais (acima): a que este navegador usa precisa estar
+// no cache da release instalada, senão o offline quebraria
+// sem chance de completar depois — resposta de rede não é
+// gravada no cache durante o uso.
+const PRECACHE_TOLERANTE = ['version.json'];
 
 // Casca e motores que decidem a versão: rede primeiro, todos
 // juntos — bootstrap, main, CanvasKit, banco e leitor de PDF
