@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/design/library_layout.dart';
+import '../../../../core/design/responsive_layout.dart';
 import '../../../../core/design/spacing.dart';
 import '../../domain/library_filter.dart';
 import '../../domain/library_text.dart';
@@ -22,6 +23,7 @@ class LibraryScreen extends StatefulWidget {
     required this.onOpenText,
     required this.onOpenProgress,
     required this.onOpenSupport,
+    this.onOpenAppearance,
     this.greetingName,
     this.isWeb = kIsWeb,
     this.clock = DateTime.now,
@@ -34,6 +36,9 @@ class LibraryScreen extends StatefulWidget {
   final ValueChanged<LibraryText> onOpenText;
   final VoidCallback onOpenProgress;
   final VoidCallback onOpenSupport;
+
+  /// Entrada "Aparência" da web (#69); `null` fora dela.
+  final VoidCallback? onOpenAppearance;
   final ValueListenable<String?>? greetingName;
 
   /// Aviso de biblioteca efêmera e altura da barra só na web (#65).
@@ -134,14 +139,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
           child: _header(),
         ),
-        if (widget.isWeb) ...[
-          const SizedBox(height: AppSpacing.grid * 2),
-          const LibraryCalmMessage(
-            message:
-                'Versão web em construção: nesta etapa, sua biblioteca '
-                'fica só enquanto esta página está aberta.',
-          ),
-        ],
         if (viewModel.status == LibraryStatus.ready) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -173,6 +170,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       onOpenSupport: widget.onOpenSupport,
       onNewText: widget.onNewText,
       onGoHome: _goHome,
+      onOpenAppearance: widget.onOpenAppearance,
       greetingName: greetingName,
       isWeb: widget.isWeb,
       clock: widget.clock,
@@ -243,6 +241,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
       ),
     );
   }
+
+  /// Grade de 3 colunas só no desktop web (#66, D-WEB-03); tablet,
+  /// celular e nativo mantêm a prateleira do app.
+  bool get _desktopWebGrid =>
+      widget.isWeb &&
+      ResponsiveLayout.forWidth(MediaQuery.sizeOf(context).width).band ==
+          ResponsiveBand.desktop;
 
   void _addSectionGap(List<Widget> children) {
     if (children.isNotEmpty) {
@@ -326,15 +331,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
       return;
     }
     _addSectionGap(children);
+    final grid = _desktopWebGrid;
     final canExpand =
+        !grid &&
         !viewModel.hasSearch &&
         !viewModel.showAllMyTexts &&
         viewModel.filteredMyTexts.length > LibraryLayout.maxCardsPerList;
     children.add(
       LibraryShelf(
         title: 'Meus textos',
-        texts: viewModel.visibleMyTexts,
-        asColumn: viewModel.hasSearch || viewModel.showAllMyTexts,
+        texts: grid ? viewModel.filteredMyTexts : viewModel.visibleMyTexts,
+        asColumn: !grid && (viewModel.hasSearch || viewModel.showAllMyTexts),
+        asGrid: grid,
         actionLabel: canExpand ? 'Ver todos' : null,
         onAction: canExpand ? viewModel.expandMyTexts : null,
         onOpenText: widget.onOpenText,
@@ -355,15 +363,20 @@ class _LibraryScreenState extends State<LibraryScreen> {
       return;
     }
     _addSectionGap(children);
+    final grid = _desktopWebGrid;
     final canExpand =
+        !grid &&
         !viewModel.hasSearch &&
         !viewModel.showAllReadyTexts &&
         viewModel.filteredReadyTexts.length > LibraryLayout.maxCardsPerList;
     children.add(
       LibraryShelf(
         title: 'Textos prontos',
-        texts: viewModel.visibleReadyTexts,
-        asColumn: viewModel.hasSearch || viewModel.showAllReadyTexts,
+        texts: grid
+            ? viewModel.filteredReadyTexts
+            : viewModel.visibleReadyTexts,
+        asColumn: !grid && (viewModel.hasSearch || viewModel.showAllReadyTexts),
+        asGrid: grid,
         actionLabel: canExpand
             ? 'Ver os ${snapshot.readyTexts.length} textos'
             : null,

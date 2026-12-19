@@ -60,7 +60,7 @@ void main() {
       'escuro vizinho esmaecido text-muted-dark/surface-dark': (
         AppColorsDark.textMuted,
         AppColorsDark.surface,
-        9.59,
+        8.33,
       ),
       'claro trecho atual text/surface': (
         AppColors.text,
@@ -70,7 +70,7 @@ void main() {
       'escuro trecho atual text-dark/surface-dark': (
         AppColorsDark.text,
         AppColorsDark.surface,
-        13.23,
+        12.76,
       ),
     };
 
@@ -170,25 +170,25 @@ void main() {
       'escuro text/bg (título e rótulo)': (
         AppColorsDark.text,
         AppColorsDark.bg,
-        14.73,
+        14.45,
       ),
       'claro text-muted/bg (Sair)': (AppColors.textMuted, AppColors.bg, 7.08),
       'escuro text-muted/bg (Sair)': (
         AppColorsDark.textMuted,
         AppColorsDark.bg,
-        10.68,
+        9.43,
       ),
       'claro text/surface (resumo)': (AppColors.text, AppColors.surface, 14.63),
       'escuro text/surface (resumo)': (
         AppColorsDark.text,
         AppColorsDark.surface,
-        13.23,
+        12.76,
       ),
       'claro primary/bg (pergunta)': (AppColors.primary, AppColors.bg, 16.43),
       'escuro primary/bg (pergunta)': (
         AppColorsDark.primary,
         AppColorsDark.bg,
-        14.73,
+        14.45,
       ),
       'claro text/surface-2 (botões)': (
         AppColors.text,
@@ -198,7 +198,7 @@ void main() {
       'escuro text/surface-2 (botões)': (
         AppColorsDark.text,
         AppColorsDark.surface2,
-        11.47,
+        11.18,
       ),
     };
 
@@ -214,7 +214,7 @@ void main() {
       expect(_contrast(AppColors.focusRing, AppColors.bg), closeTo(6.45, 0.05));
       expect(
         _contrast(AppColorsDark.focusRing, AppColorsDark.bg),
-        closeTo(14.73, 0.05),
+        closeTo(14.45, 0.05),
       );
     });
   });
@@ -249,17 +249,17 @@ void main() {
       'escuro text-dark/highlight-dark (palavra lida)': (
         AppColorsDark.text,
         AppColorsDark.highlight,
-        8.47,
+        7.20,
       ),
       'escuro text-muted-dark/floating-bar-dark': (
         AppColorsDark.textMuted,
         AppColorsDark.floatingBar,
-        9.59,
+        8.33,
       ),
       'escuro text-muted-dark/gradient-end-dark (sugestão)': (
         AppColorsDark.textMuted,
         AppColorsDark.gradientEnd,
-        8.32,
+        8.33,
       ),
     };
 
@@ -278,7 +278,7 @@ void main() {
       );
       expect(
         _contrast(AppColorsDark.marigold, AppColorsDark.surface2),
-        closeTo(5.78, 0.05),
+        closeTo(5.64, 0.05),
       );
     });
   });

@@ -28,6 +28,7 @@ class LibraryHeader extends StatefulWidget {
     required this.onOpenSupport,
     this.onNewText,
     this.onGoHome,
+    this.onOpenAppearance,
     this.greetingName,
     this.isWeb = kIsWeb,
     this.clock = DateTime.now,
@@ -44,6 +45,11 @@ class LibraryHeader extends StatefulWidget {
 
   /// Tocar na marca (e no Início do menu) volta para a Home (#68).
   final VoidCallback? onGoHome;
+
+  /// Entrada "Aparência" da web (#69); `null` fora dela. No celular
+  /// web ela vive no menu hambúrguer (#68); em tablet/desktop, na
+  /// barra superior.
+  final VoidCallback? onOpenAppearance;
   final String? greetingName;
 
   /// Na web, a linha marca/atalhos é a barra superior da faixa
@@ -78,6 +84,7 @@ class _LibraryHeaderState extends State<LibraryHeader>
         anchorRect: anchorRect,
         onAction: _closeMenu,
         onDismiss: () => _closeMenu(),
+        showAppearance: widget.onOpenAppearance != null,
       ),
     );
     _menuEntry = entry;
@@ -104,6 +111,8 @@ class _LibraryHeaderState extends State<LibraryHeader>
         widget.onOpenSupport();
       case LibraryMenuAction.newText:
         widget.onNewText?.call();
+      case LibraryMenuAction.appearance:
+        widget.onOpenAppearance?.call();
       case null:
         if (_menuFocusNode.context != null) _menuFocusNode.requestFocus();
     }
@@ -206,9 +215,14 @@ class _LibraryHeaderState extends State<LibraryHeader>
             ),
             child: Text('Meu Ritmo', style: brandStyle),
           );
-    final actions = Row(
+    // Wrap, não Row: com "Aparência" (#69) o grupo de três pode
+    // passar da largura com fonte a 200%; os atalhos quebram para
+    // a linha de baixo sem cortar rótulo nem alvo.
+    final actions = Wrap(
       key: const ValueKey('library-header-actions'),
-      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.minGapBetweenTargets,
+      runSpacing: AppSpacing.minGapBetweenTargets,
+      alignment: WrapAlignment.end,
       children: [
         _HeaderAction(
           icon: Icons.bar_chart,
@@ -216,13 +230,19 @@ class _LibraryHeaderState extends State<LibraryHeader>
           labelStyle: labelStyle,
           onPressed: widget.onOpenProgress,
         ),
-        const SizedBox(width: AppSpacing.minGapBetweenTargets),
         _HeaderAction(
           icon: Icons.volunteer_activism,
           label: 'Apoie',
           labelStyle: labelStyle,
           onPressed: widget.onOpenSupport,
         ),
+        if (widget.onOpenAppearance case final onOpenAppearance?)
+          _HeaderAction(
+            icon: Icons.contrast,
+            label: 'Aparência',
+            labelStyle: labelStyle,
+            onPressed: onOpenAppearance,
+          ),
       ],
     );
     final menuButton = KeyedSubtree(
@@ -261,6 +281,7 @@ class _LibraryHeaderState extends State<LibraryHeader>
             actions: actions,
             brandStyle: brandStyle,
             labelStyle: labelStyle,
+            hasAppearance: widget.onOpenAppearance != null,
           );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -346,6 +367,7 @@ Widget _topBar({
   required Widget actions,
   required TextStyle brandStyle,
   required TextStyle labelStyle,
+  required bool hasAppearance,
 }) {
   return LayoutBuilder(
     builder: (context, constraints) {
@@ -353,6 +375,7 @@ Widget _topBar({
         context,
         brandStyle: brandStyle,
         labelStyle: labelStyle,
+        hasAppearance: hasAppearance,
       );
       final gap = AppSpacing.minGapBetweenTargets;
       if (measure.brandWidth + gap + measure.actionsWidth <=
@@ -430,8 +453,9 @@ class _HeaderAction extends StatelessWidget {
 }
 
 /// Larguras reais da marca e do grupo de atalhos no estilo, escala e
-/// direção atuais (DESIGN.md §4.2). O grupo é indivisível: quem cede
-/// é a marca, quebrando no espaço, e depois o grupo desce inteiro.
+/// direção atuais (DESIGN.md §4.2). Quem cede primeiro é a marca,
+/// quebrando no espaço; depois o grupo desce inteiro e, se ainda
+/// não couber (três atalhos a 200%), os atalhos quebram em linhas.
 class _HeaderMeasure {
   const _HeaderMeasure({
     required this.brandWidth,
@@ -443,6 +467,7 @@ class _HeaderMeasure {
     BuildContext context, {
     required TextStyle brandStyle,
     required TextStyle labelStyle,
+    required bool hasAppearance,
   }) {
     final scaler = MediaQuery.textScalerOf(context);
     final direction = Directionality.of(context);
@@ -485,7 +510,10 @@ class _HeaderMeasure {
       actionsWidth:
           actionWidth('Progresso') +
           AppSpacing.minGapBetweenTargets +
-          actionWidth('Apoie'),
+          actionWidth('Apoie') +
+          (hasAppearance
+              ? AppSpacing.minGapBetweenTargets + actionWidth('Aparência')
+              : 0),
     );
   }
 

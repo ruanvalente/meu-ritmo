@@ -1,7 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'src/app/app.dart';
+import 'src/app/appearance_bootstrap.dart';
 import 'src/app/onboarding_view_model.dart';
 import 'src/core/greeting/greeting_name_view_model.dart';
 import 'src/core/platform/report_sharer.dart';
@@ -10,15 +10,13 @@ import 'src/core/storage/first_run_store.dart';
 import 'src/core/storage/greeting_name_store.dart';
 import 'src/core/storage/shared_preferences_first_run_store.dart';
 import 'src/core/storage/shared_preferences_greeting_name_store.dart';
-import 'src/core/tts/flutter_tts_speech_engine.dart';
-import 'src/core/tts/lazy_speech_engine.dart';
-import 'src/core/tts/speech_engine.dart';
-import 'src/core/tts/unavailable_speech_engine.dart';
+import 'src/core/tts/speech_engine_factory.dart';
 import 'src/features/import/data/import_files_factory.dart';
 import 'src/features/import/viewmodels/import_view_model.dart';
 import 'src/features/library/data/ready_texts_source.dart';
 import 'src/features/library/data/text_repository_factory.dart';
 import 'src/features/library/viewmodels/library_view_model.dart';
+import 'src/features/progress/data/file_picker_library_files.dart';
 import 'src/features/progress/viewmodels/progress_view_model.dart';
 import 'src/features/reader/viewmodels/configure_reading_view_model.dart';
 import 'src/features/reader/viewmodels/session_view_model.dart';
@@ -33,7 +31,7 @@ Future<void> main() async {
   const nameStore = SharedPreferencesGreetingNameStore();
   // Flag e nome lidos no mesmo bootstrap: a primeira tela já nasce com
   // a saudação certa, sem piscar de "Olá." para "Olá, Maria.".
-  final (seen, greetingName) = await (
+  final (seen, greetingName, appearanceViewModel) = await (
     _loadSeenFlag(store),
     // Fail-closed: sem exclusão de backup confirmada, o nome não é
     // exibido nesta sessão e tenta-se remover o conteúdo guardado.
@@ -41,6 +39,7 @@ Future<void> main() async {
       store: nameStore,
       excludeFromBackup: excludePreferencesFromBackup,
     ),
+    loadAppearanceViewModel(),
   ).wait;
   final repository = createTextRepository(
     readyTextsSource: AssetReadyTextsSource(),
@@ -48,18 +47,16 @@ Future<void> main() async {
   );
   const preferencesStore = SharedPreferencesReadingPreferencesStore();
   // Preguiçoso: o motor só nasce na primeira abertura de Configurar
-  // Leitura; abrir o app/Home não inicializa TTS. Na web a voz fica
-  // indisponível nesta fatia (#65): o navegador não garante voz
-  // local, e texto nenhum sai do aparelho por esse caminho.
-  final SpeechEngine speechEngine = kIsWeb
-      ? const UnavailableSpeechEngine()
-      : LazySpeechEngine(FlutterTtsSpeechEngine.new);
+  // Leitura; abrir o app/Home não inicializa TTS. Na web, voz do
+  // navegador só local pt-BR (#67): texto nenhum sai do aparelho.
+  final speechEngine = createSpeechEngine();
   final greetingNameViewModel = GreetingNameViewModel(
     nameStore,
     initialName: greetingName,
   );
   runApp(
     MeuRitmoApp(
+      appearanceViewModel: appearanceViewModel,
       onboardingViewModel: OnboardingViewModel(store, seen: seen),
       greetingNameViewModel: greetingNameViewModel,
       libraryViewModel: LibraryViewModel(repository),
@@ -86,6 +83,8 @@ Future<void> main() async {
         reportSharer: const SharePlusReportSharer(),
         greetingNameViewModel: greetingNameViewModel,
         preferencesStore: preferencesStore,
+        backupStore: repository,
+        libraryFiles: const FilePickerLibraryFiles(),
       ),
     ),
   );

@@ -11,7 +11,7 @@ import '../../../../core/design/typography.dart';
 
 /// Destinos do menu hambúrguer do celular web (issue #68, protótipo
 /// p. 9): Início é a tela atual; os demais fecham o menu e navegam.
-enum LibraryMenuAction { home, progress, support, newText }
+enum LibraryMenuAction { home, progress, support, appearance, newText }
 
 /// Botão "Menu"/"Fechar" do celular web: pílula clara com borda,
 /// ícone sempre com rótulo, alvo de 48 (protótipo p. 9, como na
@@ -85,12 +85,16 @@ class LibraryMenuOverlay extends StatelessWidget {
     required this.anchorRect,
     required this.onAction,
     required this.onDismiss,
+    this.showAppearance = false,
     super.key,
   });
 
   final Rect anchorRect;
   final ValueChanged<LibraryMenuAction> onAction;
   final VoidCallback onDismiss;
+
+  /// "Aparência" (#69) no menu do celular web; fora da web, some.
+  final bool showAppearance;
 
   @override
   Widget build(BuildContext context) {
@@ -139,6 +143,12 @@ class LibraryMenuOverlay extends StatelessWidget {
                   label: 'Apoie',
                   onPressed: () => onAction(LibraryMenuAction.support),
                 ),
+                if (showAppearance)
+                  _MenuItem(
+                    icon: Icons.contrast,
+                    label: 'Aparência',
+                    onPressed: () => onAction(LibraryMenuAction.appearance),
+                  ),
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.grid,

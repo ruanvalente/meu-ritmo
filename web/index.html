@@ -8,6 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Meu Ritmo — terminar um texto, no seu ritmo. Leitor adaptativo com sessão de foco e compreensão leve, em pt-BR e grátis no núcleo.">
   <meta name="theme-color" content="#FAF6EE">
+  <meta name="color-scheme" content="light dark">
 
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -27,6 +28,9 @@
       --mr-bg: #FAF6EE;
       --mr-primary: #1A1815;
       --mr-text-muted: #5C5246;
+      --mr-bg-dark: #211D18;
+      --mr-text-dark: #F2EEE3;
+      --mr-text-muted-dark: #C9C2B0;
       --espera-gap: 12px;
       --espera-padding: 24px;
       --marca-font-family: "Noto Serif Display", Georgia, serif;
@@ -38,6 +42,16 @@
       --frase-line-height: 1.5;
       --frase-font-weight: 400;
       /* tokens-web:fim */
+      color-scheme: light;
+    }
+    /* Escuro quente (#69): o script abaixo marca data-theme antes
+       da primeira pintura, a partir da escolha guardada e de
+       prefers-color-scheme — sem flash claro ao abrir à noite. */
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --mr-bg: var(--mr-bg-dark);
+      --mr-primary: var(--mr-text-dark);
+      --mr-text-muted: var(--mr-text-muted-dark);
     }
     html, body {
       margin: 0;
@@ -70,6 +84,43 @@
       color: var(--mr-text-muted);
     }
   </style>
+  <script>
+    // Aparência antes da primeira pintura (#69, D-WEB-08): lê a
+    // escolha guardada neste navegador — chave e valores do
+    // shared_preferences na web, amarrados por teste à chave Dart
+    // appearance_preference_v1 — e, em Sistema (o padrão), segue
+    // prefers-color-scheme. Qualquer dado inesperado conta como
+    // Sistema; nada aqui pode impedir a página de abrir.
+    (function () {
+      var preference = 'system';
+      try {
+        var stored = window.localStorage.getItem(
+          'flutter.appearance_preference_v1');
+        if (stored) {
+          try { preference = JSON.parse(stored); } catch (e) {
+            preference = stored;
+          }
+        }
+      } catch (e) { /* sem localStorage, vale Sistema */ }
+      if (preference !== 'light' && preference !== 'dark') {
+        preference = 'system';
+      }
+      var dark = preference === 'dark' ||
+        (preference === 'system' &&
+          window.matchMedia('(prefers-color-scheme: dark)').matches);
+      var root = document.documentElement;
+      root.dataset.theme = dark ? 'dark' : 'light';
+      root.style.colorScheme = dark ? 'dark' : 'light';
+      var background = window.getComputedStyle(root)
+        .getPropertyValue(dark ? '--mr-bg-dark' : '--mr-bg').trim();
+      if (background) {
+        root.style.backgroundColor = background;
+        var themeColor = document.querySelector(
+          'meta[name="theme-color"]');
+        if (themeColor) themeColor.setAttribute('content', background);
+      }
+    })();
+  </script>
 </head>
 <body>
   <div id="espera" role="status">
@@ -81,6 +132,13 @@
       var espera = document.getElementById('espera');
       if (espera) espera.remove();
     });
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js');
+      });
+    }
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
