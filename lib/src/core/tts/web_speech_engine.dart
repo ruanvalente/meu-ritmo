@@ -24,7 +24,10 @@ extension type _SpeechSynthesisVoice._(JSObject _) implements JSObject {
   external bool get isDefault;
 }
 
-@JS()
+// O nome JS precisa ser o do construtor do navegador: com `@JS()`
+// vazio, o construtor externo ligaria em `_SpeechSynthesisUtterance`,
+// que não existe no navegador, e a voz nunca começaria.
+@JS('SpeechSynthesisUtterance')
 extension type _SpeechSynthesisUtterance._(JSObject _) implements JSObject {
   external _SpeechSynthesisUtterance(String text);
   external set lang(String value);
