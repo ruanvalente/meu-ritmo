@@ -7,6 +7,8 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:meu_ritmo/src/features/comprehension/domain/comprehension_record.dart';
 import 'package:meu_ritmo/src/features/focus/domain/session_record.dart';
 import 'package:meu_ritmo/src/features/import/domain/import_draft.dart';
+import 'package:meu_ritmo/src/features/import/domain/import_repository.dart';
+import 'package:meu_ritmo/src/features/library/domain/text_repository.dart';
 import 'package:meu_ritmo/src/features/library/data/memory_text_repository.dart';
 import 'package:meu_ritmo/src/features/library/data/ready_text.dart';
 import 'package:meu_ritmo/src/features/library/data/ready_texts_source.dart';
@@ -123,7 +125,7 @@ void main() {
     );
     final backup = LibraryBackup.parse((await repo.exportLibrary()).encode());
 
-    final result = await repo.importLibrary(backup);
+    final result = await (repo as LibraryBackupStore).importLibrary(backup);
 
     expect(result.appliedTexts, 0);
     final library = await repo.loadLibrary();
@@ -232,5 +234,54 @@ void main() {
     expect(library.myTexts.single.titulo, 'Da memória');
     expect(library.myTexts.single.progress.completed, 1);
     await repo.close();
+  });
+
+  test('mescla nunca diminui a marca de conclusão', () async {
+    for (final make in <Object Function()>[
+      () => repository('marca'),
+      () => MemoryTextRepository(readyTextsSource: _ReadySource()),
+    ]) {
+      final repo = make();
+      final imported = await (repo as ImportRepository).saveImport(
+        ImportDraft(
+          origin: TextOrigin.pasted,
+          title: 'Terminado aqui',
+          body: 'Primeiro trecho.\nSegundo trecho.',
+        ),
+        'Terminado aqui',
+      );
+      await (repo as TextRepository).saveReadingPosition(
+        textId: imported.id,
+        blockPosition: 1,
+        wordPosition: 0,
+        completedBlocks: 2,
+      );
+      // Outro navegador leu depois, mas só concluiu 1 trecho.
+      final backup = LibraryBackup(
+        exportedAt: DateTime.utc(2026, 12, 19, 12),
+        texts: [
+          BackupText(
+            id: imported.id,
+            title: 'Terminado aqui',
+            origin: TextOrigin.pasted,
+            blocks: const ['Primeiro trecho.', 'Segundo trecho.'],
+            createdAtMs: 1000,
+            updatedAtMs: 4102444800000,
+            blockPosition: 1,
+            wordPosition: 0,
+            completedBlocks: 1,
+            lastReadAtMs: 4102444800000,
+          ),
+        ],
+        sessions: const [],
+        answers: const [],
+      );
+
+      await (repo as LibraryBackupStore).importLibrary(backup);
+
+      final library = await (repo as TextRepository).loadLibrary();
+      expect(library.myTexts.single.progress.completed, 2);
+      if (repo is SqfliteTextRepository) await repo.close();
+    }
   });
 }

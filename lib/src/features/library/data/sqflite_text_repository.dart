@@ -568,14 +568,18 @@ class SqfliteTextRepository
         );
         if (updated > 0) return;
       }
-      await txn.insert('respostas_compreensao', {
-        'sessao_id': record.sessionId,
-        'texto_id': record.textId,
-        'ordem_bloco': record.blockOrder,
-        'estado': _answerValue(record.answer),
-        'apresentada_em': record.presentedAt.toUtc().millisecondsSinceEpoch,
-        'atualizada_em': record.updatedAt.toUtc().millisecondsSinceEpoch,
-      }, conflictAlgorithm: sqflite.ConflictAlgorithm.ignore);
+      await txn.insert(
+        'respostas_compreensao',
+        {
+          'sessao_id': record.sessionId,
+          'texto_id': record.textId,
+          'ordem_bloco': record.blockOrder,
+          'estado': _answerValue(record.answer),
+          'apresentada_em': record.presentedAt.toUtc().millisecondsSinceEpoch,
+          'atualizada_em': record.updatedAt.toUtc().millisecondsSinceEpoch,
+        },
+        conflictAlgorithm: sqflite.ConflictAlgorithm.ignore,
+      );
     });
   }
 
@@ -830,7 +834,14 @@ class SqfliteTextRepository
             where: 'texto_id = ?',
             whereArgs: [text.id],
           );
-          await _writeBackupText(txn, text, insert: false);
+          // A marca de conclusão nunca diminui, mesmo quando a
+          // posição mais recente vem de quem leu menos trechos.
+          await _writeBackupText(
+            txn,
+            text,
+            insert: false,
+            watermarkFloor: current.completedBlocks,
+          );
           appliedTexts++;
           blockCounts[text.id] = text.blocks.length;
         } else {
@@ -838,7 +849,14 @@ class SqfliteTextRepository
             'SELECT COUNT(*) AS total FROM blocos WHERE texto_id = ?',
             [text.id],
           );
-          blockCounts[text.id] = count.first['total'] as int;
+          final total = count.first['total'] as int;
+          blockCounts[text.id] = total;
+          // Posição perde, mas a marca mescla monotonicamente.
+          await txn.rawUpdate(
+            'UPDATE textos SET maior_posicao_bloco = '
+            'MAX(maior_posicao_bloco, MIN(?, ?)) WHERE id = ?',
+            [text.completedBlocks, total, text.id],
+          );
         }
       }
 
@@ -927,6 +945,7 @@ class SqfliteTextRepository
     sqflite.Transaction txn,
     BackupText text, {
     required bool insert,
+    int watermarkFloor = 0,
   }) async {
     final words = text.blocks.fold(0, (sum, block) => sum + countWords(block));
     final row = {
@@ -935,7 +954,11 @@ class SqfliteTextRepository
       'palavras': words,
       'posicao_bloco': text.blockPosition,
       'posicao_palavra': text.wordPosition,
-      'maior_posicao_bloco': text.completedBlocks,
+      'maior_posicao_bloco': text.completedBlocks > watermarkFloor
+          ? text.completedBlocks
+          : (watermarkFloor > text.blocks.length
+                ? text.blocks.length
+                : watermarkFloor),
       'ultima_leitura_em': text.lastReadAtMs,
       'criado_em': text.createdAtMs,
     };

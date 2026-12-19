@@ -480,6 +480,11 @@ class MemoryTextRepository
     for (final text in backup.texts) {
       final existing = _texts[text.id];
       if (existing != null && !text.winsOver(_backupText(existing))) {
+        // Posição perde, mas a marca mescla monotonicamente.
+        final merged = text.completedBlocks > existing.blocks.length
+            ? existing.blocks.length
+            : text.completedBlocks;
+        if (merged > existing.watermark) existing.watermark = merged;
         blockCounts[text.id] = existing.blocks.length;
         continue;
       }
@@ -501,7 +506,13 @@ class MemoryTextRepository
             )
             ..blockPosition = text.blockPosition
             ..wordPosition = text.wordPosition
-            ..watermark = text.completedBlocks
+            ..watermark = existing == null
+                ? text.completedBlocks
+                : (text.completedBlocks > existing.watermark
+                      ? text.completedBlocks
+                      : (existing.watermark > text.blocks.length
+                            ? text.blocks.length
+                            : existing.watermark))
             ..lastReadAt = text.lastReadAtMs == null
                 ? null
                 : DateTime.fromMillisecondsSinceEpoch(
