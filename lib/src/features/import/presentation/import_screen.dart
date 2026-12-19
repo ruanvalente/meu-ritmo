@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,21 +6,32 @@ import '../../../core/design/button_styles.dart';
 import '../../../core/design/colors.dart';
 import '../../../core/design/palette.dart';
 import '../../../core/design/radius.dart';
+import '../../../core/design/responsive_layout.dart';
 import '../../../core/design/spacing.dart';
 import '../../../core/design/text_scale.dart';
 import '../../../core/design/typography.dart';
+import '../../../core/platform/web_library_notice.dart';
 import '../../library/domain/text_origin.dart';
 import '../domain/import_draft.dart';
 import '../domain/import_files.dart';
 import '../viewmodels/import_view_model.dart';
 import 'import_feedback.dart';
+import 'pdf_drop_zone.dart';
 
 enum _ImportSource { paste, pdf, photo, ready }
 
 class ImportScreen extends StatefulWidget {
-  const ImportScreen({required this.createViewModel, super.key});
+  const ImportScreen({
+    required this.createViewModel,
+    this.isWeb = kIsWeb,
+    super.key,
+  });
 
   final ImportViewModel Function() createViewModel;
+
+  /// Na web: PDF por seletor e arrastar e soltar, foto fora da v1
+  /// com frase honesta e aviso de onde a biblioteca fica (#70).
+  final bool isWeb;
 
   @override
   State<ImportScreen> createState() => _ImportScreenState();
@@ -95,6 +107,19 @@ class _ImportScreenState extends State<ImportScreen> {
 
   void _openPdf() => _readFile(_ImportSource.pdf, _model.openPdf);
 
+  void _droppedPdf(Uint8List bytes) =>
+      _readFile(_ImportSource.pdf, () => _model.importDroppedPdf(bytes));
+
+  void _droppedPdfTooLarge() {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _selected = _ImportSource.pdf;
+      _paste = false;
+      _catalog = false;
+    });
+    _model.reportDroppedPdfTooLarge();
+  }
+
   void _openCamera() => _readFile(_ImportSource.photo, _model.photographPage);
 
   void _loadCatalog() {
@@ -153,25 +178,30 @@ class _ImportScreenState extends State<ImportScreen> {
         canPop: !_model.saving,
         child: Scaffold(
           backgroundColor: palette.bg,
-          body: SafeArea(
-            child: Column(
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.marginPhone,
-                      0,
-                      AppSpacing.marginPhone,
-                      AppSpacing.betweenSections,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [_header(), ..._content()],
+          body: PdfDropZone(
+            enabled: widget.isWeb && !_model.busy,
+            onPdfBytes: _droppedPdf,
+            onPdfTooLarge: _droppedPdfTooLarge,
+            child: SafeArea(
+              child: Column(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.marginPhone,
+                        0,
+                        AppSpacing.marginPhone,
+                        AppSpacing.betweenSections,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [_header(), ..._content()],
+                      ),
                     ),
                   ),
-                ),
-                _bottomBar(),
-              ],
+                  _bottomBar(),
+                ],
+              ),
             ),
           ),
         ),
@@ -240,7 +270,9 @@ class _ImportScreenState extends State<ImportScreen> {
   List<Widget> _content() {
     final issue = _model.fileIssue;
     if (_loading) {
-      return [_ImportLoading(readingFile: _model.readingFile)];
+      return [
+        _ImportLoading(readingFile: _model.readingFile, isWeb: widget.isWeb),
+      ];
     }
     return [
       if (_catalog)
@@ -280,17 +312,26 @@ class _ImportScreenState extends State<ImportScreen> {
     ),
     _SourceCard(
       icon: Icons.description_outlined,
-      title: 'Abrir PDF',
-      subtitle: 'Um arquivo do aparelho',
+      title: widget.isWeb ? 'Escolher um PDF' : 'Abrir PDF',
+      subtitle: widget.isWeb
+          ? 'Um arquivo do computador'
+          : 'Um arquivo do aparelho',
       selected: _selected == _ImportSource.pdf,
       onPressed: () => setState(() => _selected = _ImportSource.pdf),
     ),
+    if (widget.isWeb &&
+        MediaQuery.sizeOf(context).width >= ResponsiveLayout.desktopBreakpoint)
+      const _DropHint(),
     _SourceCard(
       icon: Icons.photo_camera_outlined,
       title: 'Foto da página',
-      subtitle: 'Fotografar uma página',
+      subtitle: widget.isWeb
+          ? 'Foto da página por enquanto só no aplicativo do celular.'
+          : 'Fotografar uma página',
       selected: _selected == _ImportSource.photo,
-      onPressed: () => setState(() => _selected = _ImportSource.photo),
+      onPressed: widget.isWeb
+          ? null
+          : () => setState(() => _selected = _ImportSource.photo),
     ),
     _SourceCard(
       icon: Icons.menu_book_outlined,
@@ -302,13 +343,25 @@ class _ImportScreenState extends State<ImportScreen> {
     Padding(
       padding: const EdgeInsets.only(top: AppSpacing.grid),
       child: Text(
-        'PDF de 2 colunas: a ordem de leitura não é garantida. '
-        'Fotografar a página costuma funcionar melhor.',
+        widget.isWeb
+            ? 'PDF de 2 colunas: a ordem de leitura não é garantida.'
+            : 'PDF de 2 colunas: a ordem de leitura não é garantida. '
+                  'Fotografar a página costuma funcionar melhor.',
         style: AppTextStyles.secondary.copyWith(
           color: AppPalette.of(context).textMuted,
         ),
       ),
     ),
+    if (widget.isWeb)
+      Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.betweenCards),
+        child: Text(
+          browserLibraryNotice,
+          style: AppTextStyles.secondary.copyWith(
+            color: AppPalette.of(context).textMuted,
+          ),
+        ),
+      ),
   ];
 
   Iterable<Widget> _catalogContent() {
@@ -376,8 +429,13 @@ class _ImportScreenState extends State<ImportScreen> {
             color: AppPalette.of(context).textMuted,
           ),
         ),
-        const SizedBox(height: AppSpacing.betweenCards),
-        ImportAction('Fotografar a página', _model.saving ? null : _openCamera),
+        if (!widget.isWeb) ...[
+          const SizedBox(height: AppSpacing.betweenCards),
+          ImportAction(
+            'Fotografar a página',
+            _model.saving ? null : _openCamera,
+          ),
+        ],
       ],
     ];
   }
@@ -432,14 +490,14 @@ class _ImportScreenState extends State<ImportScreen> {
   }
 
   Widget _fileFeedback(ImportFileIssue issue) => ImportFeedback(
-    message: importErrorMessage(issue),
+    message: importErrorMessage(issue, isWeb: widget.isWeb),
     actions: switch (issue) {
       ImportFileIssue.photoUnreadable || ImportFileIssue.cameraUnavailable => [
         ImportAction('Tentar outra foto', _openCamera),
         ImportAction('Colar texto', _pasteText),
       ],
       ImportFileIssue.pdfWithoutText => [
-        ImportAction('Fotografar a página', _openCamera),
+        if (!widget.isWeb) ImportAction('Fotografar a página', _openCamera),
         ImportAction('Colar texto', _pasteText),
       ],
       _ => const [],
@@ -504,6 +562,41 @@ class _ImportScreenState extends State<ImportScreen> {
   }
 }
 
+class _DropHint extends StatelessWidget {
+  const _DropHint();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpacing.betweenCards),
+      padding: const EdgeInsets.all(AppSpacing.cardPadding),
+      decoration: BoxDecoration(
+        border: Border.all(color: palette.border),
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.file_upload_outlined,
+            size: AppSpacing.cardIconSize,
+            color: palette.textMuted,
+          ),
+          const SizedBox(width: AppSpacing.cardPadding),
+          Expanded(
+            child: Text(
+              'Arraste um PDF para cá',
+              style: AppTextStyles.interfaceBody.copyWith(
+                color: palette.textMuted,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _FieldLabel extends StatelessWidget {
   const _FieldLabel(this.text);
 
@@ -536,17 +629,22 @@ class _SourceCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool selected;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final foreground = selected ? palette.primaryText : palette.text;
+    final enabled = onPressed != null;
+    final foreground = selected
+        ? palette.primaryText
+        : enabled
+        ? palette.text
+        : palette.textMuted;
     final muted = selected ? palette.primaryText : palette.textMuted;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.betweenCards),
       child: Semantics(
-        button: true,
+        button: enabled,
         selected: selected,
         label: selected ? '$title. $subtitle. Escolhido' : '$title. $subtitle',
         onTap: onPressed,
@@ -744,9 +842,10 @@ class _ImportPreview extends StatelessWidget {
 }
 
 class _ImportLoading extends StatelessWidget {
-  const _ImportLoading({required this.readingFile});
+  const _ImportLoading({required this.readingFile, required this.isWeb});
 
   final bool readingFile;
+  final bool isWeb;
 
   @override
   Widget build(BuildContext context) {
@@ -757,7 +856,9 @@ class _ImportLoading extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            readingFile ? 'Lendo seu arquivo…' : 'Abrindo textos prontos…',
+            readingFile
+                ? (isWeb ? 'Preparando seu texto…' : 'Lendo seu arquivo…')
+                : 'Abrindo textos prontos…',
             style: AppTextStyles.interfaceBody.copyWith(color: palette.text),
           ),
           const SizedBox(height: AppSpacing.betweenCards),

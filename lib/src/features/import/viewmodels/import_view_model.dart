@@ -36,6 +36,19 @@ class ImportViewModel extends ChangeNotifier {
 
   Future<bool> openPdf() => _readFile(TextOrigin.pdf, _files.openPdf);
 
+  /// PDF arrastado para a janela na web: mesma prévia do seletor.
+  Future<bool> importDroppedPdf(Uint8List bytes) =>
+      _readFile(TextOrigin.pdf, () => _files.readPdfBytes(bytes));
+
+  /// PDF arrastado acima do limite, recusado pelo tamanho antes
+  /// de qualquer byte ser lido: mesma mensagem calma do seletor.
+  void reportDroppedPdfTooLarge() {
+    if (busy) return;
+    _clearDraft();
+    fileIssue = ImportFileIssue.fileTooLarge;
+    _notify();
+  }
+
   Future<bool> photographPage() =>
       _readFile(TextOrigin.photo, _files.photographPage);
 

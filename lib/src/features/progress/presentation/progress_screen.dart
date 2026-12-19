@@ -11,6 +11,7 @@ import '../../../core/design/spacing.dart';
 import '../../../core/design/text_scale.dart';
 import '../../../core/design/typography.dart';
 import '../../../core/greeting/greeting_name_field.dart';
+import '../../../core/platform/web_library_notice.dart';
 import '../../../core/text/greeting.dart';
 import '../domain/progress_summary.dart';
 import '../viewmodels/progress_view_model.dart';
@@ -30,7 +31,9 @@ class ProgressScreen extends StatefulWidget {
 
   final ProgressViewModel viewModel;
 
-  /// Coluna 720 e cartões lado a lado só no desktop web (#66).
+  /// Na web, Progresso também guarda a cópia da biblioteca:
+  /// aviso de limpeza, exportar e importar (issue #70). Coluna
+  /// 720 e cartões lado a lado só no desktop web (#66).
   final bool isWeb;
 
   @override
@@ -90,7 +93,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     return ListenableBuilder(
       listenable: _viewModel,
       builder: (context, _) => PopScope<void>(
-        canPop: !_viewModel.erasing,
+        canPop: !_viewModel.erasing && !_viewModel.backupBusy,
         child: Scaffold(
           backgroundColor: palette.bg,
           body: SafeArea(
@@ -133,6 +136,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
           ..._dataSections(context),
           const SizedBox(height: AppSpacing.betweenSections),
           ..._nameSection(context),
+          if (widget.isWeb) ...[
+            const SizedBox(height: AppSpacing.betweenSections),
+            ..._librarySection(context),
+          ],
           const SizedBox(height: AppSpacing.betweenSections),
           ..._finalActions(context),
         ],
@@ -351,6 +358,62 @@ class _ProgressScreenState extends State<ProgressScreen> {
     ];
   }
 
+  List<Widget> _librarySection(BuildContext context) {
+    final palette = AppPalette.of(context);
+    final busy = _viewModel.backupBusy || _viewModel.erasing;
+    return [
+      const ProgressSectionTitle('Sua biblioteca neste navegador'),
+      const SizedBox(height: AppSpacing.betweenCards),
+      Text(
+        browserLibraryNotice,
+        style: AppTextStyles.interfaceBody.copyWith(color: palette.text),
+      ),
+      const SizedBox(height: AppSpacing.betweenCards),
+      _PillButton(
+        label: 'Exportar minha biblioteca',
+        primary: false,
+        icon: Icons.download_outlined,
+        onPressed: busy ? null : _viewModel.exportLibrary,
+      ),
+      const SizedBox(height: AppSpacing.betweenCards),
+      _PillButton(
+        label: 'Importar biblioteca',
+        primary: false,
+        icon: Icons.upload_outlined,
+        onPressed: busy ? null : _importLibrary,
+      ),
+    ];
+  }
+
+  /// Escolher valida o arquivo inteiro; o resumo com a contagem
+  /// aparece antes de aplicar, e cancelar não muda nada.
+  Future<void> _importLibrary() async {
+    await _viewModel.pickImportLibrary();
+    final pending = _viewModel.pendingImport;
+    if (!mounted || pending == null) return;
+    final texts = pending.texts.length;
+    final inProgress = pending.inProgressCount;
+    final sessions = pending.sessions.length;
+    final confirmed = await _showConfirmDialog(
+      context,
+      title: 'Importar biblioteca?',
+      body:
+          'Esse arquivo tem ${texts == 1 ? '1 texto' : '$texts textos'}'
+          '${inProgress > 0 ? ', ${inProgress == 1 ? '1 em andamento' : '$inProgress em andamento'}' : ''}'
+          ' e ${sessions == 1 ? '1 sessão' : '$sessions sessões'}.\n'
+          'Os textos que já estão aqui ficam. Se o mesmo texto '
+          'estiver nos dois lados, fica o mais recente. Nada é '
+          'apagado.',
+      confirmLabel: 'Importar biblioteca',
+    );
+    if (!mounted) return;
+    if (!confirmed) {
+      _viewModel.cancelImportLibrary();
+      return;
+    }
+    await _viewModel.confirmImportLibrary();
+  }
+
   List<Widget> _finalActions(BuildContext context) {
     final summary = _viewModel.summary;
     final showShare =
@@ -385,7 +448,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
       child: _PillButton(
         label: _viewModel.erasing ? 'Apagando…' : 'Apagar meus dados',
         primary: false,
-        onPressed: _viewModel.erasing ? null : _confirmErase,
+        onPressed: _viewModel.erasing || _viewModel.backupBusy
+            ? null
+            : _confirmErase,
       ),
     );
     if (showShare && _sideBySide(context)) {

@@ -10,6 +10,38 @@ const _maxPdfPages = 100;
 const _paragraphGapRatio = 0.75;
 const _headingHeightRatio = 1.35;
 
+/// Validação comum do PDF em memória (seletor do celular, seletor
+/// do navegador e arrastar e soltar): tamanho, assinatura e
+/// extração local, com as mesmas mensagens honestas.
+Future<String> readPdfBytesValidated(
+  Uint8List bytes, {
+  Future<String> Function(Uint8List) read = extractPdfText,
+  ImportFileIssue signatureIssue = ImportFileIssue.unsupportedPdf,
+}) async {
+  if (bytes.length > maxPdfBytes) {
+    throw const ImportFileException(ImportFileIssue.fileTooLarge);
+  }
+  if (!_startsWithPdfSignature(bytes)) {
+    throw ImportFileException(signatureIssue);
+  }
+  try {
+    return await read(bytes);
+  } on ImportFileException {
+    rethrow;
+  } on Exception {
+    throw const ImportFileException(ImportFileIssue.pdfUnreadable);
+  }
+}
+
+bool _startsWithPdfSignature(Uint8List bytes) {
+  const signature = [0x25, 0x50, 0x44, 0x46, 0x2d];
+  if (bytes.length < signature.length) return false;
+  for (var index = 0; index < signature.length; index++) {
+    if (bytes[index] != signature[index]) return false;
+  }
+  return true;
+}
+
 Future<String> extractPdfText(Uint8List data) async {
   await pdfrxFlutterInitialize();
   final document = await PdfDocument.openData(

@@ -31,7 +31,9 @@ Widget _home({required bool isWeb}) => MaterialApp(
 );
 
 void main() {
-  testWidgets('aviso de biblioteca efêmera só aparece na web', (tester) async {
+  testWidgets('biblioteca web persiste: aviso de efêmera não aparece mais', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -39,7 +41,7 @@ void main() {
 
     await tester.pumpWidget(_home(isWeb: true));
     await tester.pumpAndSettle();
-    expect(find.text(_notice), findsOneWidget);
+    expect(find.text(_notice), findsNothing);
 
     await tester.pumpWidget(_home(isWeb: false));
     await tester.pumpAndSettle();
