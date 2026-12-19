@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/design/responsive_layout.dart';
 import '../core/greeting/greeting_name_view_model.dart';
 import '../features/focus/presentation/pause_screen.dart';
 import '../features/import/domain/import_draft.dart';
@@ -29,6 +31,7 @@ class MeuRitmoApp extends StatefulWidget {
     required this.createConfigureViewModel,
     required this.createSessionViewModel,
     required this.createProgressViewModel,
+    this.isWeb = kIsWeb,
     super.key,
   });
 
@@ -41,6 +44,10 @@ class MeuRitmoApp extends StatefulWidget {
   final SessionViewModel Function(SessionOpening opening)
   createSessionViewModel;
   final ProgressViewModel Function() createProgressViewModel;
+
+  /// Liga o shell responsivo e o aviso da Home só na web (#65);
+  /// injetável para teste, nativo intacto por padrão fora dela.
+  final bool isWeb;
 
   @override
   State<MeuRitmoApp> createState() => _MeuRitmoAppState();
@@ -64,6 +71,8 @@ class _MeuRitmoAppState extends State<MeuRitmoApp> {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       navigatorObservers: [_routeObserver],
+      builder: (context, child) =>
+          ResponsiveColumn(isWeb: widget.isWeb, child: child!),
       home: _splashDone
           ? _home()
           : SplashScreen(onDone: () => setState(() => _splashDone = true)),
@@ -78,6 +87,7 @@ class _MeuRitmoAppState extends State<MeuRitmoApp> {
           return LibraryScreen(
             viewModel: widget.libraryViewModel,
             greetingName: widget.greetingNameViewModel,
+            isWeb: widget.isWeb,
             routeObserver: _routeObserver,
             onNewText: () => _openImport(context),
             onOpenText: (text) => _openLibraryText(context, text),

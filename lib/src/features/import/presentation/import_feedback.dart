@@ -82,4 +82,5 @@ String importErrorMessage(ImportFileIssue issue) => switch (issue) {
     'Não consegui abrir a câmera. Verifique a permissão ou cole o texto.',
   ImportFileIssue.pdfUnavailable =>
     'Não consegui selecionar um PDF. Tente de novo ou cole o texto.',
+  ImportFileIssue.fileImportUnavailable => 'Isso ainda não funciona no navegador. Você pode colar o texto ou escolher um texto pronto.',
 };

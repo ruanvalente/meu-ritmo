@@ -23,6 +23,7 @@ class LibraryScreen extends StatefulWidget {
     required this.onOpenProgress,
     required this.onOpenSupport,
     this.greetingName,
+    this.isWeb = kIsWeb,
     this.clock = DateTime.now,
     this.routeObserver,
     super.key,
@@ -34,6 +35,9 @@ class LibraryScreen extends StatefulWidget {
   final VoidCallback onOpenProgress;
   final VoidCallback onOpenSupport;
   final ValueListenable<String?>? greetingName;
+
+  /// Aviso de biblioteca efêmera e altura da barra só na web (#65).
+  final bool isWeb;
   final DateTime Function() clock;
   final RouteObserver<PageRoute<dynamic>>? routeObserver;
 
@@ -127,6 +131,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
           child: _header(),
         ),
+        if (widget.isWeb) ...[
+          const SizedBox(height: AppSpacing.grid * 2),
+          const LibraryCalmMessage(
+            message:
+                'Versão web em construção: nesta etapa, sua biblioteca '
+                'fica só enquanto esta página está aberta.',
+          ),
+        ],
         if (viewModel.status == LibraryStatus.ready) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -157,6 +169,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       onOpenProgress: widget.onOpenProgress,
       onOpenSupport: widget.onOpenSupport,
       greetingName: greetingName,
+      isWeb: widget.isWeb,
       clock: widget.clock,
       routeObserver: widget.routeObserver,
     );

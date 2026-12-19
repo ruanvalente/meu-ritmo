@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Meu Ritmo — terminar um texto, no seu ritmo. Leitor adaptativo com sessão de foco e compreensão leve, em pt-BR e grátis no núcleo.">
+  <meta name="theme-color" content="#FAF6EE">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Meu Ritmo">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Meu Ritmo</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    /* Valores gerados por tool/generate_web_shell.py a partir dos
+       tokens em lib/src/core/design/ (AGENTS.md §5). Não editar à
+       mão: mude o token e rode o script. */
+    :root {
+      /* tokens-web:inicio */
+      --mr-bg: #FAF6EE;
+      --mr-primary: #1A1815;
+      --mr-text-muted: #5C5246;
+      --espera-gap: 12px;
+      --espera-padding: 24px;
+      --marca-font-family: "Noto Serif Display", Georgia, serif;
+      --marca-font-size: 28px;
+      --marca-line-height: 1.2143;
+      --marca-font-weight: 600;
+      --frase-font-family: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --frase-font-size: 17px;
+      --frase-line-height: 1.5;
+      --frase-font-weight: 400;
+      /* tokens-web:fim */
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--mr-bg);
+      color: var(--mr-primary);
+    }
+    #espera {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--espera-gap);
+      padding: var(--espera-padding);
+      box-sizing: border-box;
+      text-align: center;
+    }
+    #espera .marca {
+      font-family: var(--marca-font-family);
+      font-size: var(--marca-font-size);
+      font-weight: var(--marca-font-weight);
+      line-height: var(--marca-line-height);
+    }
+    #espera .frase {
+      font-family: var(--frase-font-family);
+      font-size: var(--frase-font-size);
+      font-weight: var(--frase-font-weight);
+      line-height: var(--frase-line-height);
+      color: var(--mr-text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div id="espera" role="status">
+    <div class="marca">Meu Ritmo</div>
+    <div class="frase">Abrindo o Meu Ritmo…</div>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var espera = document.getElementById('espera');
+      if (espera) espera.remove();
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

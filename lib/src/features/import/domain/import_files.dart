@@ -8,6 +8,7 @@ enum ImportFileIssue {
   photoUnreadable,
   cameraUnavailable,
   pdfUnavailable,
+  fileImportUnavailable,
 }
 
 class ImportFileException implements Exception {

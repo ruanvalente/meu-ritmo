@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/button_styles.dart';
 import '../../../../core/design/library_layout.dart';
 import '../../../../core/design/palette.dart';
+import '../../../../core/design/responsive_layout.dart';
 import '../../../../core/design/spacing.dart';
 import '../../../../core/design/typography.dart';
 import '../../../../core/text/greeting.dart';
@@ -19,6 +21,7 @@ class LibraryHeader extends StatefulWidget {
     required this.onOpenProgress,
     required this.onOpenSupport,
     this.greetingName,
+    this.isWeb = kIsWeb,
     this.clock = DateTime.now,
     this.routeObserver,
     super.key,
@@ -27,6 +30,10 @@ class LibraryHeader extends StatefulWidget {
   final VoidCallback onOpenProgress;
   final VoidCallback onOpenSupport;
   final String? greetingName;
+
+  /// Na web, a linha marca/atalhos é a barra superior da faixa
+  /// (72 desktop, 64 tablet/celular); no nativo, altura atual.
+  final bool isWeb;
 
   /// Relógio local injetável para testar as fronteiras do período.
   final DateTime Function() clock;
@@ -123,41 +130,26 @@ class _LibraryHeaderState extends State<LibraryHeader>
         ),
       ],
     );
+    final topBar = _topBar(
+      brand: brand,
+      actions: actions,
+      brandStyle: brandStyle,
+      labelStyle: labelStyle,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final measure = _HeaderMeasure.of(
-              context,
-              brandStyle: brandStyle,
-              labelStyle: labelStyle,
-            );
-            final gap = AppSpacing.minGapBetweenTargets;
-            if (measure.brandWidth + gap + measure.actionsWidth <=
-                constraints.maxWidth) {
-              return Row(children: [brand, const Spacer(), actions]);
-            }
-            if (measure.brandWordWidth + gap + measure.actionsWidth <=
-                constraints.maxWidth) {
-              return Row(
-                children: [
-                  Expanded(child: brand),
-                  const SizedBox(width: AppSpacing.minGapBetweenTargets),
-                  actions,
-                ],
-              );
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                brand,
-                const SizedBox(height: AppSpacing.minGapBetweenTargets),
-                Align(alignment: Alignment.centerRight, child: actions),
-              ],
-            );
-          },
-        ),
+        if (widget.isWeb)
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: ResponsiveLayout.forWidth(
+                MediaQuery.sizeOf(context).width,
+              ).topBarHeight,
+            ),
+            child: Align(alignment: Alignment.centerLeft, child: topBar),
+          )
+        else
+          topBar,
         const SizedBox(height: AppSpacing.grid),
         Semantics(
           header: true,
@@ -186,6 +178,46 @@ class _LibraryHeaderState extends State<LibraryHeader>
       ],
     );
   }
+}
+
+Widget _topBar({
+  required Widget brand,
+  required Widget actions,
+  required TextStyle brandStyle,
+  required TextStyle labelStyle,
+}) {
+  return LayoutBuilder(
+    builder: (context, constraints) {
+      final measure = _HeaderMeasure.of(
+        context,
+        brandStyle: brandStyle,
+        labelStyle: labelStyle,
+      );
+      final gap = AppSpacing.minGapBetweenTargets;
+      if (measure.brandWidth + gap + measure.actionsWidth <=
+          constraints.maxWidth) {
+        return Row(children: [brand, const Spacer(), actions]);
+      }
+      if (measure.brandWordWidth + gap + measure.actionsWidth <=
+          constraints.maxWidth) {
+        return Row(
+          children: [
+            Expanded(child: brand),
+            const SizedBox(width: AppSpacing.minGapBetweenTargets),
+            actions,
+          ],
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          brand,
+          const SizedBox(height: AppSpacing.minGapBetweenTargets),
+          Align(alignment: Alignment.centerRight, child: actions),
+        ],
+      );
+    },
+  );
 }
 
 /// Atalho do topo: ícone sobre o rótulo pt-BR, alvo ≥ 48 dp
