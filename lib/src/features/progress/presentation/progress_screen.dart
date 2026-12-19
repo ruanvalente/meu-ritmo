@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/button_styles.dart';
@@ -5,6 +6,7 @@ import '../../../core/design/palette.dart';
 import '../../../core/design/progress_layout.dart';
 import '../../../core/design/radius.dart';
 import '../../../core/design/reader_layout.dart';
+import '../../../core/design/responsive_layout.dart';
 import '../../../core/design/spacing.dart';
 import '../../../core/design/text_scale.dart';
 import '../../../core/design/typography.dart';
@@ -20,9 +22,16 @@ import 'progress_widgets.dart';
 /// → apagar. Sem hero de mascote, sem navegação inferior, sem
 /// barra da semana e sem Apoie novo nesta tela.
 class ProgressScreen extends StatefulWidget {
-  const ProgressScreen({required this.viewModel, super.key});
+  const ProgressScreen({
+    required this.viewModel,
+    this.isWeb = kIsWeb,
+    super.key,
+  });
 
   final ProgressViewModel viewModel;
+
+  /// Coluna 720 e cartões lado a lado só no desktop web (#66).
+  final bool isWeb;
 
   @override
   State<ProgressScreen> createState() => _ProgressScreenState();
@@ -34,6 +43,16 @@ class _ProgressScreenState extends State<ProgressScreen> {
   bool _savingName = false;
 
   ProgressViewModel get _viewModel => widget.viewModel;
+
+  bool _desktopWeb(BuildContext context) =>
+      widget.isWeb &&
+      ResponsiveLayout.forWidth(MediaQuery.sizeOf(context).width).band ==
+          ResponsiveBand.desktop;
+
+  /// Pares lado a lado só no desktop web e sem fonte grande; nos
+  /// demais casos a tela empilha como no app.
+  bool _sideBySide(BuildContext context) =>
+      _desktopWeb(context) && !AppTextScale.isLarge(context);
 
   @override
   void initState() {
@@ -82,9 +101,14 @@ class _ProgressScreenState extends State<ProgressScreen> {
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxWidth: ReaderLayout.contentMaxWidthFor(
-                    MediaQuery.sizeOf(context).width,
-                  ),
+                  // Desktop web: a coluna da página (720), não o teto
+                  // de leitura — a largura extra vira cartões lado a
+                  // lado, não texto esticado (#66).
+                  maxWidth: _desktopWeb(context)
+                      ? ResponsiveLayout.desktopColumnMaxWidth
+                      : ReaderLayout.contentMaxWidthFor(
+                          MediaQuery.sizeOf(context).width,
+                        ),
                 ),
                 child: _scrollContent(context),
               ),
@@ -212,17 +236,57 @@ class _ProgressScreenState extends State<ProgressScreen> {
           InProgressCard(text: text),
         ],
       ],
-      if (summary.hasSessions && summary.hasComprehension) ...[
-        const SizedBox(height: AppSpacing.betweenSections),
-        const ProgressSectionTitle('Como foi a compreensão'),
+      ..._comprehensionAndDays(context, summary),
+    ];
+  }
+
+  /// Compreensão e dias na ordem aprovada; no desktop web os dois
+  /// cartões ficam lado a lado dentro dos 720 (#66), sem reordenar.
+  List<Widget> _comprehensionAndDays(
+    BuildContext context,
+    ProgressSummary summary,
+  ) {
+    final showComprehension = summary.hasSessions && summary.hasComprehension;
+    final showDays = summary.hasSessions;
+    if (!showComprehension && !showDays) return const [];
+    final paired = showComprehension && showDays && _sideBySide(context);
+    Widget section(String title, Widget card) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ProgressSectionTitle(title),
         const SizedBox(height: AppSpacing.betweenCards),
-        ComprehensionCountsCard(summary: summary),
+        card,
       ],
-      if (summary.hasSessions) ...[
+    );
+    final comprehension = section(
+      'Como foi a compreensão',
+      ComprehensionCountsCard(summary: summary),
+    );
+    final days = section(
+      'Dias com leitura',
+      ReadingDaysCard(days: summary.days),
+    );
+    if (paired) {
+      return [
         const SizedBox(height: AppSpacing.betweenSections),
-        const ProgressSectionTitle('Dias com leitura'),
-        const SizedBox(height: AppSpacing.betweenCards),
-        ReadingDaysCard(days: summary.days),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: comprehension),
+            const SizedBox(width: AppSpacing.betweenCards),
+            Expanded(child: days),
+          ],
+        ),
+      ];
+    }
+    return [
+      if (showComprehension) ...[
+        const SizedBox(height: AppSpacing.betweenSections),
+        comprehension,
+      ],
+      if (showDays) ...[
+        const SizedBox(height: AppSpacing.betweenSections),
+        days,
       ],
     ];
   }
@@ -301,25 +365,46 @@ class _ProgressScreenState extends State<ProgressScreen> {
         _NoticeCard(notice),
         const SizedBox(height: AppSpacing.betweenCards),
       ],
-      if (showShare) ...[
-        _PillButton(
-          label: 'Compartilhar relatório simples',
-          primary: true,
-          icon: Icons.share_outlined,
-          onPressed: _viewModel.sharing || _viewModel.erasing
-              ? null
-              : _viewModel.shareReport,
+      ..._shareAndErase(context, showShare: showShare),
+    ];
+  }
+
+  /// Compartilhar e apagar sempre visíveis; lado a lado só no
+  /// desktop web (#66), empilhados nos demais casos.
+  List<Widget> _shareAndErase(BuildContext context, {required bool showShare}) {
+    final share = _PillButton(
+      label: 'Compartilhar relatório simples',
+      primary: true,
+      icon: Icons.share_outlined,
+      onPressed: _viewModel.sharing || _viewModel.erasing
+          ? null
+          : _viewModel.shareReport,
+    );
+    final erase = Semantics(
+      liveRegion: _viewModel.erasing,
+      child: _PillButton(
+        label: _viewModel.erasing ? 'Apagando…' : 'Apagar meus dados',
+        primary: false,
+        onPressed: _viewModel.erasing ? null : _confirmErase,
+      ),
+    );
+    if (showShare && _sideBySide(context)) {
+      return [
+        Row(
+          children: [
+            Expanded(child: share),
+            const SizedBox(width: AppSpacing.betweenCards),
+            Expanded(child: erase),
+          ],
         ),
+      ];
+    }
+    return [
+      if (showShare) ...[
+        share,
         const SizedBox(height: AppSpacing.betweenCards),
       ],
-      Semantics(
-        liveRegion: _viewModel.erasing,
-        child: _PillButton(
-          label: _viewModel.erasing ? 'Apagando…' : 'Apagar meus dados',
-          primary: false,
-          onPressed: _viewModel.erasing ? null : _confirmErase,
-        ),
-      ),
+      erase,
     ];
   }
 

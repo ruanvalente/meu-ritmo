@@ -10,13 +10,15 @@ import '../../domain/library_text.dart';
 import 'text_card.dart';
 
 /// Prateleira por situação (G-NI-04): cabeçalho + fileira horizontal de
-/// cartões verticais, ou coluna de cartões largos quando expandida ou
-/// com busca ativa (caminho sem gesto que alcança tudo).
+/// cartões verticais, coluna de cartões largos quando expandida ou
+/// com busca ativa (caminho sem gesto que alcança tudo) ou grade de
+/// 3 colunas no desktop web (#66, D-WEB-03: mouse não rola de lado).
 class LibraryShelf extends StatelessWidget {
   const LibraryShelf({
     required this.title,
     required this.texts,
     required this.asColumn,
+    this.asGrid = false,
     this.isContinueReading = false,
     required this.onOpenText,
     this.actionLabel,
@@ -27,6 +29,10 @@ class LibraryShelf extends StatelessWidget {
   final String title;
   final List<LibraryText> texts;
   final bool asColumn;
+
+  /// Grade do desktop web com todos os textos da seção; fonte grande
+  /// continua colapsando para a coluna única, como na prateleira.
+  final bool asGrid;
   final bool isContinueReading;
   final ValueChanged<LibraryText> onOpenText;
   final String? actionLabel;
@@ -48,7 +54,9 @@ class LibraryShelf extends StatelessWidget {
           actionLabel: actionLabel,
           onAction: onAction,
         ),
-        if (column)
+        if (asGrid && !largeText)
+          _ShelfGrid(texts: texts, onOpenText: onOpenText)
+        else if (column)
           Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.marginPhone,
@@ -125,54 +133,64 @@ class _ShelfHeader extends StatelessWidget {
   }
 }
 
+/// Altura do cartão vertical mais alto da fileira, medida pelo
+/// título (2 linhas) e pelos metadados na largura dada — a mesma
+/// conta serve à prateleira (152) e à grade do desktop web.
+double _measuredCardHeight(
+  BuildContext context,
+  List<LibraryText> texts,
+  double cardWidth,
+) {
+  final theme = Theme.of(context);
+  final textScaler = MediaQuery.textScalerOf(context);
+  final innerWidth = cardWidth - LibraryLayout.cardPadding * 2;
+  var tallest = 0.0;
+  for (final text in texts) {
+    final titlePainter = TextPainter(
+      text: TextSpan(text: text.titulo, style: theme.textTheme.titleMedium),
+      textDirection: TextDirection.ltr,
+      textScaler: textScaler,
+      maxLines: 2,
+    )..layout(maxWidth: innerWidth);
+    final labelPainter = TextPainter(
+      text: TextSpan(
+        text: textCardShelfLines(text).join('\n'),
+        style: theme.textTheme.bodySmall,
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: textScaler,
+    )..layout(maxWidth: innerWidth);
+    // Desenho mais alto da prateleira: painel da coruja + faixa
+    // preta com respiro, título, metadados e barra (G-RD-07).
+    final height =
+        LibraryLayout.shelfPanelHeight +
+        LibraryLayout.cardPadding * 2 +
+        titlePainter.height +
+        AppSpacing.grid / 2 +
+        labelPainter.height +
+        AppSpacing.grid +
+        LibraryLayout.shelfProgressBarHeight;
+    if (height > tallest) {
+      tallest = height;
+    }
+  }
+  final minimum = LibraryLayout.shelfCardHeight(textScaler.scale(1));
+  return tallest > minimum ? tallest : minimum;
+}
+
 class _ShelfRow extends StatelessWidget {
   const _ShelfRow({required this.texts, required this.onOpenText});
 
   final List<LibraryText> texts;
   final ValueChanged<LibraryText> onOpenText;
 
-  double _measuredCardHeight(BuildContext context) {
-    final theme = Theme.of(context);
-    final textScaler = MediaQuery.textScalerOf(context);
-    final innerWidth =
-        LibraryLayout.shelfCardWidth - LibraryLayout.cardPadding * 2;
-    var tallest = 0.0;
-    for (final text in texts) {
-      final titlePainter = TextPainter(
-        text: TextSpan(text: text.titulo, style: theme.textTheme.titleMedium),
-        textDirection: TextDirection.ltr,
-        textScaler: textScaler,
-        maxLines: 2,
-      )..layout(maxWidth: innerWidth);
-      final labelPainter = TextPainter(
-        text: TextSpan(
-          text: textCardShelfLines(text).join('\n'),
-          style: theme.textTheme.bodySmall,
-        ),
-        textDirection: TextDirection.ltr,
-        textScaler: textScaler,
-      )..layout(maxWidth: innerWidth);
-      // Desenho mais alto da prateleira: painel da coruja + faixa
-      // preta com respiro, título, metadados e barra (G-RD-07).
-      final height =
-          LibraryLayout.shelfPanelHeight +
-          LibraryLayout.cardPadding * 2 +
-          titlePainter.height +
-          AppSpacing.grid / 2 +
-          labelPainter.height +
-          AppSpacing.grid +
-          LibraryLayout.shelfProgressBarHeight;
-      if (height > tallest) {
-        tallest = height;
-      }
-    }
-    final minimum = LibraryLayout.shelfCardHeight(textScaler.scale(1));
-    return tallest > minimum ? tallest : minimum;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final cardHeight = _measuredCardHeight(context);
+    final cardHeight = _measuredCardHeight(
+      context,
+      texts,
+      LibraryLayout.shelfCardWidth,
+    );
     return SizedBox(
       height: cardHeight + AppSpacing.grid * 2,
       child: ListView.separated(
@@ -194,6 +212,60 @@ class _ShelfRow extends StatelessWidget {
               shelfIndex: index,
               onTap: () => onOpenText(texts[index]),
             ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Grade de 3 colunas do desktop web (#66): todos os textos da
+/// seção, sem rolagem lateral; a ordem de foco segue as fileiras.
+class _ShelfGrid extends StatelessWidget {
+  const _ShelfGrid({required this.texts, required this.onOpenText});
+
+  final List<LibraryText> texts;
+  final ValueChanged<LibraryText> onOpenText;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.marginPhone),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          const columns = LibraryLayout.desktopGridColumns;
+          const gap = AppSpacing.betweenCards;
+          final cardWidth =
+              (constraints.maxWidth - gap * (columns - 1)) / columns;
+          final cardHeight = _measuredCardHeight(context, texts, cardWidth);
+          return Column(
+            children: [
+              for (var start = 0; start < texts.length; start += columns) ...[
+                if (start > 0) const SizedBox(height: gap),
+                SizedBox(
+                  height: cardHeight,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var column = 0; column < columns; column++) ...[
+                        if (column > 0) const SizedBox(width: gap),
+                        Expanded(
+                          child: start + column < texts.length
+                              ? TextCard(
+                                  text: texts[start + column],
+                                  layout: TextCardLayout.shelf,
+                                  shelfIndex: start + column,
+                                  onTap: () =>
+                                      onOpenText(texts[start + column]),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ],
           );
         },
       ),

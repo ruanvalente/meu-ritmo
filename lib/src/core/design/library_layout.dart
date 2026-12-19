@@ -11,6 +11,9 @@ class LibraryLayout {
   static const double skeletonHeaderShortWidthFraction = 0.6;
   static const double chipScaledHeight = 40;
   static const int maxCardsPerList = 3;
+
+  /// Colunas da grade de textos no desktop web (#66, D-WEB-03).
+  static const int desktopGridColumns = 3;
   static const double shelfCardWidth = 152;
   static const double shelfPanelHeight = 72;
   static const double widePanelWidth = 72;
