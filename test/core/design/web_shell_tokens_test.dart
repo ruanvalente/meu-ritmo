@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:meu_ritmo/src/core/design/colors.dart';
 import 'package:meu_ritmo/src/core/design/spacing.dart';
 import 'package:meu_ritmo/src/core/design/typography.dart';
+import 'package:meu_ritmo/src/core/theme/appearance_preference.dart';
+import 'package:meu_ritmo/src/core/theme/shared_preferences_appearance_store.dart';
 
 /// A casca web não importa Dart, então os valores dela são gerados
 /// por `tool/generate_web_shell.py` a partir dos tokens de
@@ -55,6 +57,12 @@ void main() {
       expect(cssVar('mr-text-muted'), hex(AppColors.textMuted));
     });
 
+    test('variáveis escuras são os tokens do escuro quente (#69)', () {
+      expect(cssVar('mr-bg-dark'), hex(AppColorsDark.bg));
+      expect(cssVar('mr-text-dark'), hex(AppColorsDark.text));
+      expect(cssVar('mr-text-muted-dark'), hex(AppColorsDark.textMuted));
+    });
+
     test('theme-color é o fundo', () {
       final match = RegExp(
         r'<meta name="theme-color" content="(#[0-9A-Fa-f]{6})">',
@@ -72,6 +80,9 @@ void main() {
         hex(AppColors.bg),
         hex(AppColors.primary),
         hex(AppColors.textMuted),
+        hex(AppColorsDark.bg),
+        hex(AppColorsDark.text),
+        hex(AppColorsDark.textMuted),
       });
     });
 
@@ -122,6 +133,35 @@ void main() {
       expect(
         int.parse(cssVar('frase-font-weight')),
         AppTypography.bodyWeight.value,
+      );
+    });
+  });
+
+  group('anti-flash da aparência (#69)', () {
+    test('script lê a mesma chave e valores que o Dart grava', () {
+      expect(
+        index,
+        contains("'flutter.${SharedPreferencesAppearanceStore.storageKey}'"),
+      );
+      for (final preference in AppearancePreference.values) {
+        expect(index, contains("'${preference.storedValue}'"));
+      }
+    });
+
+    test('Sistema segue prefers-color-scheme antes da pintura', () {
+      expect(index, contains("(prefers-color-scheme: dark)"));
+      expect(index, contains('data-theme="dark"'));
+      expect(index, contains('color-scheme: dark'));
+      expect(index, contains('--mr-bg: var(--mr-bg-dark);'));
+      // O script roda no <head>, antes do bootstrap do Flutter:
+      // é isso que impede o flash claro ao abrir no escuro.
+      expect(
+        index.indexOf('flutter.appearance_preference_v1'),
+        lessThan(index.indexOf('flutter_bootstrap.js')),
+      );
+      expect(
+        index.indexOf('flutter.appearance_preference_v1'),
+        lessThan(index.indexOf('</head>')),
       );
     });
   });

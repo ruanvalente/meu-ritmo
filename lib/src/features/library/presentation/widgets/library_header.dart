@@ -20,6 +20,7 @@ class LibraryHeader extends StatefulWidget {
   const LibraryHeader({
     required this.onOpenProgress,
     required this.onOpenSupport,
+    this.onOpenAppearance,
     this.greetingName,
     this.isWeb = kIsWeb,
     this.clock = DateTime.now,
@@ -29,6 +30,9 @@ class LibraryHeader extends StatefulWidget {
 
   final VoidCallback onOpenProgress;
   final VoidCallback onOpenSupport;
+
+  /// Entrada "Aparência" da web (#69); `null` fora dela.
+  final VoidCallback? onOpenAppearance;
   final String? greetingName;
 
   /// Na web, a linha marca/atalhos é a barra superior da faixa
@@ -111,9 +115,14 @@ class _LibraryHeaderState extends State<LibraryHeader>
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.betweenCards),
       child: Text('Meu Ritmo', style: brandStyle),
     );
-    final actions = Row(
+    // Wrap, não Row: com "Aparência" (#69) o grupo de três pode
+    // passar da largura a 320 px com fonte a 200%; os atalhos
+    // quebram para a linha de baixo sem cortar rótulo nem alvo.
+    final actions = Wrap(
       key: const ValueKey('library-header-actions'),
-      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.minGapBetweenTargets,
+      runSpacing: AppSpacing.minGapBetweenTargets,
+      alignment: WrapAlignment.end,
       children: [
         _HeaderAction(
           icon: Icons.bar_chart,
@@ -121,13 +130,19 @@ class _LibraryHeaderState extends State<LibraryHeader>
           labelStyle: labelStyle,
           onPressed: widget.onOpenProgress,
         ),
-        const SizedBox(width: AppSpacing.minGapBetweenTargets),
         _HeaderAction(
           icon: Icons.volunteer_activism,
           label: 'Apoie',
           labelStyle: labelStyle,
           onPressed: widget.onOpenSupport,
         ),
+        if (widget.onOpenAppearance case final onOpenAppearance?)
+          _HeaderAction(
+            icon: Icons.contrast,
+            label: 'Aparência',
+            labelStyle: labelStyle,
+            onPressed: onOpenAppearance,
+          ),
       ],
     );
     final topBar = _topBar(
@@ -135,6 +150,7 @@ class _LibraryHeaderState extends State<LibraryHeader>
       actions: actions,
       brandStyle: brandStyle,
       labelStyle: labelStyle,
+      hasAppearance: widget.onOpenAppearance != null,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -185,6 +201,7 @@ Widget _topBar({
   required Widget actions,
   required TextStyle brandStyle,
   required TextStyle labelStyle,
+  required bool hasAppearance,
 }) {
   return LayoutBuilder(
     builder: (context, constraints) {
@@ -192,6 +209,7 @@ Widget _topBar({
         context,
         brandStyle: brandStyle,
         labelStyle: labelStyle,
+        hasAppearance: hasAppearance,
       );
       final gap = AppSpacing.minGapBetweenTargets;
       if (measure.brandWidth + gap + measure.actionsWidth <=
@@ -269,8 +287,9 @@ class _HeaderAction extends StatelessWidget {
 }
 
 /// Larguras reais da marca e do grupo de atalhos no estilo, escala e
-/// direção atuais (DESIGN.md §4.2). O grupo é indivisível: quem cede
-/// é a marca, quebrando no espaço, e depois o grupo desce inteiro.
+/// direção atuais (DESIGN.md §4.2). Quem cede primeiro é a marca,
+/// quebrando no espaço; depois o grupo desce inteiro e, se ainda
+/// não couber (três atalhos a 200%), os atalhos quebram em linhas.
 class _HeaderMeasure {
   const _HeaderMeasure({
     required this.brandWidth,
@@ -282,6 +301,7 @@ class _HeaderMeasure {
     BuildContext context, {
     required TextStyle brandStyle,
     required TextStyle labelStyle,
+    required bool hasAppearance,
   }) {
     final scaler = MediaQuery.textScalerOf(context);
     final direction = Directionality.of(context);
@@ -324,7 +344,10 @@ class _HeaderMeasure {
       actionsWidth:
           actionWidth('Progresso') +
           AppSpacing.minGapBetweenTargets +
-          actionWidth('Apoie'),
+          actionWidth('Apoie') +
+          (hasAppearance
+              ? AppSpacing.minGapBetweenTargets + actionWidth('Aparência')
+              : 0),
     );
   }
 

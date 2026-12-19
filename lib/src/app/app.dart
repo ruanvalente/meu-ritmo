@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/design/responsive_layout.dart';
 import '../core/greeting/greeting_name_view_model.dart';
+import '../core/theme/appearance_panel.dart';
+import '../core/theme/appearance_view_model.dart';
+import '../core/theme/shared_preferences_appearance_store.dart';
 import '../features/focus/presentation/pause_screen.dart';
 import '../features/import/domain/import_draft.dart';
 import '../features/import/presentation/import_screen.dart';
@@ -31,6 +34,7 @@ class MeuRitmoApp extends StatefulWidget {
     required this.createConfigureViewModel,
     required this.createSessionViewModel,
     required this.createProgressViewModel,
+    this.appearanceViewModel,
     this.isWeb = kIsWeb,
     super.key,
   });
@@ -44,6 +48,11 @@ class MeuRitmoApp extends StatefulWidget {
   final SessionViewModel Function(SessionOpening opening)
   createSessionViewModel;
   final ProgressViewModel Function() createProgressViewModel;
+
+  /// Escolha de aparência da web (#69), lida antes da primeira
+  /// tela; sem injeção, Sistema — o padrão e o comportamento
+  /// nativo de hoje.
+  final AppearanceViewModel? appearanceViewModel;
 
   /// Liga o shell responsivo e o aviso da Home só na web (#65);
   /// injetável para teste, nativo intacto por padrão fora dela.
@@ -64,18 +73,38 @@ class _MeuRitmoAppState extends State<MeuRitmoApp> {
   /// primeira abertura vai ao Onboarding e as demais à Home.
   bool _splashDone = false;
 
+  late final AppearanceViewModel _appearanceViewModel =
+      widget.appearanceViewModel ??
+      AppearanceViewModel(const SharedPreferencesAppearanceStore());
+
+  @override
+  void dispose() {
+    if (widget.appearanceViewModel == null) {
+      _appearanceViewModel.dispose();
+    }
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Meu Ritmo',
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      navigatorObservers: [_routeObserver],
-      builder: (context, child) =>
-          ResponsiveColumn(isWeb: widget.isWeb, child: child!),
-      home: _splashDone
-          ? _home()
-          : SplashScreen(onDone: () => setState(() => _splashDone = true)),
+    return ListenableBuilder(
+      listenable: _appearanceViewModel,
+      builder: (context, _) => MaterialApp(
+        title: 'Meu Ritmo',
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        // Sistema segue o aparelho mudando junto; Claro/Escuro
+        // fixam a escolha (#69). Troca imediata, sem animação
+        // piscando — movimento reduzido respeitado por construção.
+        themeMode: _appearanceViewModel.preference.themeMode,
+        themeAnimationDuration: Duration.zero,
+        navigatorObservers: [_routeObserver],
+        builder: (context, child) =>
+            ResponsiveColumn(isWeb: widget.isWeb, child: child!),
+        home: _splashDone
+            ? _home()
+            : SplashScreen(onDone: () => setState(() => _splashDone = true)),
+      ),
     );
   }
 
@@ -93,6 +122,12 @@ class _MeuRitmoAppState extends State<MeuRitmoApp> {
             onOpenText: (text) => _openLibraryText(context, text),
             onOpenProgress: () => _openProgress(context),
             onOpenSupport: () => _openSupport(context),
+            // "Aparência" só na web e nunca na Sessão (#69); no
+            // celular, a entrada se move para o hambúrguer do #68
+            // ao integrar — o painel é o mesmo.
+            onOpenAppearance: widget.isWeb
+                ? () => showAppearancePanel(context, _appearanceViewModel)
+                : null,
           );
         }
         return OnboardingScreen(
