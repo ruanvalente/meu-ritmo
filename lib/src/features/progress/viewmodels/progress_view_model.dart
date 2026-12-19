@@ -135,17 +135,24 @@ class ProgressViewModel extends ChangeNotifier {
     _notify();
     var saved = false;
     var failed = false;
+    var tooLarge = false;
     try {
       final backup = await store.exportLibrary();
       saved = await files.saveLibraryFile(
         _backupFileName(_clock()),
         utf8.encode(backup.encode()),
       );
+    } on LibraryBackupException catch (error) {
+      tooLarge = error.issue == LibraryBackupIssue.tooLarge;
+      failed = !tooLarge;
     } on Exception {
       failed = true;
     }
     _backupBusy = false;
-    _notice = failed
+    _notice = tooLarge
+        ? 'Sua biblioteca está grande demais para uma cópia que o '
+              'Meu Ritmo consiga importar de volta. Nada foi apagado.'
+        : failed
         ? 'Não consegui exportar sua biblioteca. Tente de novo.'
         : saved
         ? 'Cópia da biblioteca guardada. Guarde esse arquivo com '

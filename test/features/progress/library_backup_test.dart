@@ -124,6 +124,40 @@ void main() {
     );
   });
 
+  test('exportar acima do limite de importar é recusado', () {
+    final many = LibraryBackup(
+      exportedAt: DateTime.utc(2026, 12, 19, 12),
+      texts: [
+        for (var i = 0; i < 501; i++)
+          BackupText(
+            id: 'texto-$i',
+            title: 'Texto $i',
+            origin: TextOrigin.pasted,
+            blocks: const ['Um trecho.'],
+            createdAtMs: 1000,
+            updatedAtMs: 1000,
+            blockPosition: 0,
+            wordPosition: 0,
+            completedBlocks: 0,
+            lastReadAtMs: null,
+          ),
+      ],
+      sessions: const [],
+      answers: const [],
+    );
+
+    expect(
+      many.encode,
+      throwsA(
+        isA<LibraryBackupException>().having(
+          (error) => error.issue,
+          'issue',
+          LibraryBackupIssue.tooLarge,
+        ),
+      ),
+    );
+  });
+
   test('mescla: mais recente vence e sem_resposta não apaga resposta', () {
     const older = BackupText(
       id: 't',

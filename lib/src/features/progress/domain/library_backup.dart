@@ -150,51 +150,64 @@ class LibraryBackup {
 
   int get inProgressCount => texts.where((text) => text.inProgress).length;
 
-  String encode() => const JsonEncoder.withIndent('  ').convert({
-    'formato': libraryBackupFormat,
-    'versao': libraryBackupVersion,
-    'exportadoEm': exportedAt.toUtc().toIso8601String(),
-    'textos': [
-      for (final text in texts)
-        {
-          'id': text.id,
-          'titulo': text.title,
-          'origem': text.origin.dbValue,
-          'criadoEm': text.createdAtMs,
-          'atualizadoEm': text.updatedAtMs,
-          'posicaoBloco': text.blockPosition,
-          'posicaoPalavra': text.wordPosition,
-          'maiorPosicaoBloco': text.completedBlocks,
-          'ultimaLeituraEm': text.lastReadAtMs,
-          'trechos': text.blocks,
-        },
-    ],
-    'sessoes': [
-      for (final session in sessions)
-        {
-          'id': session.id,
-          'textoId': session.textId,
-          'inicioEm': session.startedAtMs,
-          'duracaoEscolhidaMin': session.chosenDurationMinutes,
-          'extensoes': session.extensions,
-          'segundosLidos': session.readSeconds,
-          'posicaoBloco': session.stopBlock,
-          'posicaoPalavra': session.stopWord,
-          'desfecho': session.outcome,
-        },
-    ],
-    'respostas': [
-      for (final answer in answers)
-        {
-          'sessaoId': answer.sessionId,
-          'textoId': answer.textId,
-          'ordemBloco': answer.blockOrder,
-          'estado': answer.state,
-          'apresentadaEm': answer.presentedAtMs,
-          'atualizadaEm': answer.updatedAtMs,
-        },
-    ],
-  });
+  /// Exportar obedece aos mesmos limites de importar: uma cópia
+  /// que o próprio app recusaria nunca é gerada como sucesso.
+  String encode() {
+    if (texts.length > _maxTexts ||
+        sessions.length > _maxSessions ||
+        answers.length > _maxAnswers) {
+      throw const LibraryBackupException(LibraryBackupIssue.tooLarge);
+    }
+    final encoded = const JsonEncoder.withIndent('  ').convert({
+      'formato': libraryBackupFormat,
+      'versao': libraryBackupVersion,
+      'exportadoEm': exportedAt.toUtc().toIso8601String(),
+      'textos': [
+        for (final text in texts)
+          {
+            'id': text.id,
+            'titulo': text.title,
+            'origem': text.origin.dbValue,
+            'criadoEm': text.createdAtMs,
+            'atualizadoEm': text.updatedAtMs,
+            'posicaoBloco': text.blockPosition,
+            'posicaoPalavra': text.wordPosition,
+            'maiorPosicaoBloco': text.completedBlocks,
+            'ultimaLeituraEm': text.lastReadAtMs,
+            'trechos': text.blocks,
+          },
+      ],
+      'sessoes': [
+        for (final session in sessions)
+          {
+            'id': session.id,
+            'textoId': session.textId,
+            'inicioEm': session.startedAtMs,
+            'duracaoEscolhidaMin': session.chosenDurationMinutes,
+            'extensoes': session.extensions,
+            'segundosLidos': session.readSeconds,
+            'posicaoBloco': session.stopBlock,
+            'posicaoPalavra': session.stopWord,
+            'desfecho': session.outcome,
+          },
+      ],
+      'respostas': [
+        for (final answer in answers)
+          {
+            'sessaoId': answer.sessionId,
+            'textoId': answer.textId,
+            'ordemBloco': answer.blockOrder,
+            'estado': answer.state,
+            'apresentadaEm': answer.presentedAtMs,
+            'atualizadaEm': answer.updatedAtMs,
+          },
+      ],
+    });
+    if (utf8.encode(encoded).length > maxLibraryBackupBytes) {
+      throw const LibraryBackupException(LibraryBackupIssue.tooLarge);
+    }
+    return encoded;
+  }
 
   /// Valida o arquivo inteiro antes de qualquer escrita: arquivo
   /// inválido ou de versão futura é recusado sem tocar na
