@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'src/app/app.dart';
@@ -14,10 +13,7 @@ import 'src/core/theme/appearance_preference.dart';
 import 'src/core/theme/appearance_store.dart';
 import 'src/core/theme/appearance_view_model.dart';
 import 'src/core/theme/shared_preferences_appearance_store.dart';
-import 'src/core/tts/flutter_tts_speech_engine.dart';
-import 'src/core/tts/lazy_speech_engine.dart';
-import 'src/core/tts/speech_engine.dart';
-import 'src/core/tts/unavailable_speech_engine.dart';
+import 'src/core/tts/speech_engine_factory.dart';
 import 'src/features/import/data/import_files_factory.dart';
 import 'src/features/import/viewmodels/import_view_model.dart';
 import 'src/features/library/data/ready_texts_source.dart';
@@ -59,12 +55,9 @@ Future<void> main() async {
   );
   const preferencesStore = SharedPreferencesReadingPreferencesStore();
   // Preguiçoso: o motor só nasce na primeira abertura de Configurar
-  // Leitura; abrir o app/Home não inicializa TTS. Na web a voz fica
-  // indisponível nesta fatia (#65): o navegador não garante voz
-  // local, e texto nenhum sai do aparelho por esse caminho.
-  final SpeechEngine speechEngine = kIsWeb
-      ? const UnavailableSpeechEngine()
-      : LazySpeechEngine(FlutterTtsSpeechEngine.new);
+  // Leitura; abrir o app/Home não inicializa TTS. Na web, voz do
+  // navegador só local pt-BR (#67): texto nenhum sai do aparelho.
+  final speechEngine = createSpeechEngine();
   final greetingNameViewModel = GreetingNameViewModel(
     nameStore,
     initialName: greetingName,
