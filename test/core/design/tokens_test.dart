@@ -60,8 +60,10 @@ void main() {
       }
     });
 
-    test('border-dark é alias de surface-2-dark (DESIGN.md §3.2)', () {
-      expect(AppColorsDark.border, AppColorsDark.surface2);
+    test('escuro quente sem preto/branco puros (DESIGN.md §3.2, #69)', () {
+      expect(AppColorsDark.bg, isNot(const Color(0xFF000000)));
+      expect(AppColorsDark.text, isNot(const Color(0xFFFFFFFF)));
+      expect(AppColorsDark.border, isNot(AppColorsDark.surface2));
       expect(AppColorsDark.surface2, isNot(AppColorsDark.bg));
       expect(AppColorsDark.surface2, isNot(AppColorsDark.surface));
     });

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'src/app/app.dart';
+import 'src/app/appearance_bootstrap.dart';
 import 'src/app/onboarding_view_model.dart';
 import 'src/core/greeting/greeting_name_view_model.dart';
 import 'src/core/platform/report_sharer.dart';
@@ -30,7 +31,7 @@ Future<void> main() async {
   const nameStore = SharedPreferencesGreetingNameStore();
   // Flag e nome lidos no mesmo bootstrap: a primeira tela já nasce com
   // a saudação certa, sem piscar de "Olá." para "Olá, Maria.".
-  final (seen, greetingName) = await (
+  final (seen, greetingName, appearanceViewModel) = await (
     _loadSeenFlag(store),
     // Fail-closed: sem exclusão de backup confirmada, o nome não é
     // exibido nesta sessão e tenta-se remover o conteúdo guardado.
@@ -38,6 +39,7 @@ Future<void> main() async {
       store: nameStore,
       excludeFromBackup: excludePreferencesFromBackup,
     ),
+    loadAppearanceViewModel(),
   ).wait;
   final repository = createTextRepository(
     readyTextsSource: AssetReadyTextsSource(),
@@ -54,6 +56,7 @@ Future<void> main() async {
   );
   runApp(
     MeuRitmoApp(
+      appearanceViewModel: appearanceViewModel,
       onboardingViewModel: OnboardingViewModel(store, seen: seen),
       greetingNameViewModel: greetingNameViewModel,
       libraryViewModel: LibraryViewModel(repository),

@@ -23,6 +23,7 @@ class LibraryScreen extends StatefulWidget {
     required this.onOpenText,
     required this.onOpenProgress,
     required this.onOpenSupport,
+    this.onOpenAppearance,
     this.greetingName,
     this.isWeb = kIsWeb,
     this.clock = DateTime.now,
@@ -35,6 +36,9 @@ class LibraryScreen extends StatefulWidget {
   final ValueChanged<LibraryText> onOpenText;
   final VoidCallback onOpenProgress;
   final VoidCallback onOpenSupport;
+
+  /// Entrada "Aparência" da web (#69); `null` fora dela.
+  final VoidCallback? onOpenAppearance;
   final ValueListenable<String?>? greetingName;
 
   /// Aviso de biblioteca efêmera e altura da barra só na web (#65).
@@ -161,6 +165,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     LibraryHeader header(String? greetingName) => LibraryHeader(
       onOpenProgress: widget.onOpenProgress,
       onOpenSupport: widget.onOpenSupport,
+      onOpenAppearance: widget.onOpenAppearance,
       greetingName: greetingName,
       isWeb: widget.isWeb,
       clock: widget.clock,

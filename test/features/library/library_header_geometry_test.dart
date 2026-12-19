@@ -11,14 +11,20 @@ import '../../fakes/app_fonts.dart';
 class _Counts {
   int progress = 0;
   int support = 0;
+  int appearance = 0;
 }
 
-Widget _app(_Counts counts, {required double textScale}) {
+Widget _app(
+  _Counts counts, {
+  required double textScale,
+  bool withAppearance = false,
+}) {
   return MaterialApp(
     theme: AppTheme.light,
     builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context)
-          .copyWith(textScaler: TextScaler.linear(textScale)),
+      data: MediaQuery.of(
+        context,
+      ).copyWith(textScaler: TextScaler.linear(textScale)),
       child: child!,
     ),
     home: Scaffold(
@@ -33,6 +39,8 @@ Widget _app(_Counts counts, {required double textScale}) {
           child: LibraryHeader(
             onOpenProgress: () => counts.progress++,
             onOpenSupport: () => counts.support++,
+            onOpenAppearance: withAppearance ? () => counts.appearance++ : null,
+            isWeb: withAppearance,
             clock: () => DateTime(2026, 12, 18, 9),
           ),
         ),
@@ -46,10 +54,13 @@ Future<void> _pump(
   _Counts counts, {
   required double width,
   required double textScale,
+  bool withAppearance = false,
 }) async {
   tester.view.physicalSize = Size(width, 1200);
   tester.view.devicePixelRatio = 1;
-  await tester.pumpWidget(_app(counts, textScale: textScale));
+  await tester.pumpWidget(
+    _app(counts, textScale: textScale, withAppearance: withAppearance),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -214,5 +225,34 @@ void main() {
         expect(counts.support, 1);
       });
     }
+
+    testWidgets('web a 320 dp e 200%: três atalhos quebram em linhas '
+        'sem transbordar e continuam tocáveis (#69)', (tester) async {
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final counts = _Counts();
+      await _pump(
+        tester,
+        counts,
+        width: 320,
+        textScale: 2,
+        withAppearance: true,
+      );
+
+      expect(tester.takeException(), isNull);
+      for (final label in ['Progresso', 'Apoie', 'Aparência']) {
+        final rect = tester.getRect(find.widgetWithText(TextButton, label));
+        expect(rect.left, greaterThanOrEqualTo(AppSpacing.marginPhone));
+        expect(
+          rect.right,
+          lessThanOrEqualTo(320 - AppSpacing.marginPhone + 0.5),
+        );
+        expect(rect.width, greaterThanOrEqualTo(48));
+        expect(rect.height, greaterThanOrEqualTo(48));
+      }
+      await tester.tap(find.widgetWithText(TextButton, 'Aparência'));
+      await tester.pump();
+      expect(counts.appearance, 1);
+    });
   });
 }
