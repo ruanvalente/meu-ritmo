@@ -16,7 +16,8 @@
     "check": "astro check",
     "dev": "astro dev",
     "preview": "astro preview",
-    "check:responsive": "node scripts/check-responsive.mjs"
+    "check:responsive": "node scripts/check-responsive.mjs",
+    "build:vercel": "bash scripts/build-com-web.sh"
   },
   "type": "module",
   "version": "0.1.0"

@@ -60,7 +60,7 @@ export const comoFunciona: Step[] = [
   {
     phase: '01 · Importar',
     title: 'Traga o seu texto',
-    body: 'Cole um texto, abra um PDF, fotografe uma página ou comece por um dos textos prontos.',
+    body: 'Cole um texto, abra um PDF ou comece por um dos textos prontos. No app Android, você também pode fotografar uma página.',
   },
   {
     phase: '02 · Ajustar',
@@ -70,7 +70,7 @@ export const comoFunciona: Step[] = [
   {
     phase: '03 · Ler',
     title: 'Leia com guia e tempo visível',
-    body: 'Acompanhe palavra por palavra, com um trecho em foco. Se precisar parar, sua posição fica guardada para continuar depois.',
+    body: 'Palavra por palavra, com um trecho em foco. Se parar, sua posição fica guardada onde você está lendo.',
   },
   {
     phase: '04 · Confirmar e pausar',
@@ -131,16 +131,31 @@ export const gratisItems: string[] = [
   'Sem mensalidade, sem assinatura e sem funções bloqueadas.',
   'Sem anúncios e sem venda dos seus dados.',
   'Sem conta obrigatória e sem cartão para começar.',
-  'Não é um teste gratuito: o uso principal não vira assinatura depois.',
+  'Não é um teste gratuito com prazo: o uso principal não vira assinatura depois.',
 ];
 
 export const privacidadeItems: string[] = [
-  'Depois de importar, você lê sem internet.',
+  'No app, depois de importar, você lê sem internet.',
   'Seus textos, sua posição de leitura e seu progresso não são enviados para servidores.',
-  'Nome é opcional, fica só no aparelho e pode ser apagado. O app não pede idade, e-mail nem informações de saúde.',
+  'Nome é opcional, fica onde você usa o Meu Ritmo e pode ser apagado. Não pedimos idade, e-mail nem informações de saúde.',
   'Sem anúncios, sem venda de dados e sem rastreadores que acompanham sua leitura.',
   'O resumo de progresso só é compartilhado quando você toca para compartilhar.',
-  'Em “Apagar meus dados”, você apaga as informações guardadas no aparelho.',
+  'Em “Apagar meus dados”, você apaga o que está guardado.',
+];
+
+export const antesDaWeb: Card[] = [
+  {
+    title: 'Foto da página',
+    body: 'Só no app Android. Na web, cole o texto ou abra um PDF.',
+  },
+  {
+    title: 'Voz de leitura',
+    body: 'É a do navegador e pode variar; sem voz, lê-se na tela, trecho por trecho.',
+  },
+  {
+    title: 'Seus dados',
+    body: 'Ficam neste navegador. Exporte a biblioteca para guardar uma cópia ou levar ao app.',
+  },
 ];
 
 export const bomSaber: Card[] = [
@@ -149,8 +164,8 @@ export const bomSaber: Card[] = [
     body: 'Funciona melhor com o texto em uma única coluna, na ordem natural de leitura. Se o seu PDF tem duas colunas, fotografe uma página por vez ou cole o trecho que você quer ler.',
   },
   {
-    title: 'Foto da página',
-    body: 'Com boa luz, página reta e letras legíveis, a foto vira texto para ler com guia. Se alguma parte não for reconhecida, aproxime a câmera, melhore a luz ou cole o texto.',
+    title: 'Foto da página no Android',
+    body: 'No app Android, com boa luz, página reta e letras legíveis, a foto vira texto para ler com guia. Se alguma parte não for reconhecida, aproxime a câmera, melhore a luz ou cole o texto.',
   },
   {
     title: 'Resumo de cada trecho',
@@ -158,11 +173,11 @@ export const bomSaber: Card[] = [
   },
   {
     title: 'Voz de leitura',
-    body: 'A voz é a do seu aparelho, em português, com velocidade ajustável. Se a voz não estiver disponível, você continua lendo na tela, com o trecho em foco e no seu ritmo.',
+    body: 'A voz é a do seu aparelho ou do navegador, em português, com velocidade ajustável. Se a voz não estiver disponível, você continua lendo na tela, com o trecho em foco e no seu ritmo.',
   },
   {
-    title: 'Seu progresso no aparelho',
-    body: 'Textos e progresso ficam guardados no seu celular ou tablet, sem conta. Ao trocar de aparelho, importe seus textos novamente para continuar lendo nele.',
+    title: 'Seu progresso fica com você',
+    body: 'Textos e progresso ficam guardados onde você lê — no aparelho ou neste navegador — sem conta. Para levar a biblioteca de um lugar para outro, exporte de um e importe no outro.',
   },
 ];
 
@@ -173,24 +188,34 @@ export interface FaqItem {
 
 export const faq: FaqItem[] = [
   {
-    question: 'É grátis mesmo? Vira assinatura depois?',
+    question: 'Posso usar sem baixar nada?',
     answer:
-      'É grátis no uso principal: ler, importar, ouvir, focar e acompanhar o progresso. Não é teste gratuito, não pede cartão e não vira assinatura depois.',
+      'Pode. Leia em /web, sem instalar e sem conta. A primeira visita precisa de internet para carregar.',
   },
   {
-    question: 'Precisa de conta ou de internet?',
+    question: 'É grátis mesmo? Vira assinatura depois?',
     answer:
-      'Não precisa de conta. Depois de importar um texto, você lê sem internet. A conexão é necessária para baixar o app e para abrir os canais de apoio.',
+      'É grátis no uso principal: ler, importar, ouvir, focar e acompanhar o progresso. Não é teste com prazo, não pede cartão e não vira assinatura depois.',
+  },
+  {
+    question: 'Uso iPhone ou iPad. E agora?',
+    answer:
+      'O app chega em breve à App Store. Enquanto isso, você já pode ler pelo navegador, em /web, sem baixar nada.',
+  },
+  {
+    question: 'Na web dá para fotografar uma página?',
+    answer:
+      'Ainda não. Na web, cole o texto ou abra um PDF. A foto de página está no app Android.',
+  },
+  {
+    question: 'Meus textos sincronizam entre o navegador e o app?',
+    answer:
+      'Não automaticamente: cada um guarda a sua biblioteca, sem conta. Você pode exportar a biblioteca de um e importar no outro quando quiser.',
   },
   {
     question: 'Meus textos vão para algum servidor?',
     answer:
-      'Não. Textos, posição de leitura e progresso ficam no seu aparelho. Você pode apagar seus dados dentro do app quando quiser.',
-  },
-  {
-    question: 'Funciona com qualquer PDF ou foto de página?',
-    answer:
-      'O caminho mais confortável é o PDF em uma coluna ou a foto com boa luz e página reta. Para PDF em duas colunas, fotografar uma página por vez ou colar o trecho costuma funcionar melhor.',
+      'Não. No app, ficam no seu aparelho; na web, neste navegador. Você pode apagar seus dados quando quiser.',
   },
   {
     question: 'O Meu Ritmo trata alguma condição ou garante nota melhor?',
