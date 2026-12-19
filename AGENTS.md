@@ -138,6 +138,8 @@ Condições da OFL 1.1 que afetam a distribuição: a fonte pode ser usada, estu
 
 **Avaliação de dependências dos testes de integração — issue #47 (2026-12-17):** entrou em `dev_dependencies` `integration_test` com `sdk: flutter` (pacote oficial do Flutter, mantido com o SDK; ver ADR-0011), só para executar o app real em emulador Android e simulador iOS na CI — nunca empacotado no binário de release. O lock regista ainda, como transitivas só de desenvolvimento/teste, `flutter_driver` e `fuchsia_remote_debug_protocol` (`source: sdk`) e `sync_http` 0.3.2 e `webdriver` 3.2.0 (`source: hosted`, dependências do `flutter_driver` no host, fora do app). Maestro foi avaliado e não adotado (ADR-0011). Nenhum Firebase, analytics ou dependência de rede no app; nenhum dado sai do aparelho pelos testes, que usam só dados fictícios.
 
+**Avaliação de dependências da versão web — issue #70 (2026-12-19):** Ruan aprovou explicitamente, como recomendado pelo Arquiteto (rota A), adicionar `file_picker ^13.6.3` (lock 13.6.3; seletor de PDF e escolher/baixar o arquivo de biblioteca no navegador) e `sqflite_common_ffi_web ^1.3.2` (lock 1.3.2; mesmo repositório e esquema v4 do celular, SQLite WASM em IndexedDB, com `web/sqlite3.wasm` e `web/sqflite_sw.js` gerados pelo setup do pacote e servidos junto do site). Arrastar e soltar usa eventos DOM via `dart:js_interop`, sem pacote extra. Sem rede, sem analytics, sem conta; nenhum texto sai do navegador por essas dependências. Ver ADR-0012 e `docs/web-limitacoes.md`.
+
 ## 5. Convenções de código — a qualidade é gate, não preferência
 
 Regras da factory (ver `factory/SKILL.md` — seção "Code quality"), válidas para cada linha que a factory escrever:

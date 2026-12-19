@@ -6,9 +6,7 @@ typedef ImportFilesBundle = ({
   Future<void> Function() discardInterruptedCapture,
 });
 
-ImportFilesBundle createImportFiles() => (
-  files: const WebImportFiles(),
-  discardInterruptedCapture: _nothingToDiscard,
-);
+ImportFilesBundle createImportFiles() =>
+    (files: WebImportFiles(), discardInterruptedCapture: _nothingToDiscard);
 
 Future<void> _nothingToDiscard() async {}

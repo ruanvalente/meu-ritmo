@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/design/button_styles.dart';
 import '../../../core/design/mascot.dart';
 import '../../../core/design/palette.dart';
 import '../../../core/design/radius.dart';
@@ -23,6 +25,7 @@ class ConfigureReadingScreen extends StatefulWidget {
   const ConfigureReadingScreen({
     required this.viewModel,
     required this.onStart,
+    this.isWeb = kIsWeb,
     super.key,
   });
 
@@ -30,6 +33,9 @@ class ConfigureReadingScreen extends StatefulWidget {
 
   /// Recebe a abertura e troca esta tela pela Sessão.
   final void Function(SessionOpening opening) onStart;
+
+  /// Aviso de voz fala do navegador na web (#67).
+  final bool isWeb;
 
   @override
   State<ConfigureReadingScreen> createState() => _ConfigureReadingScreenState();
@@ -97,6 +103,7 @@ class _ConfigureReadingScreenState extends State<ConfigureReadingScreen> {
         ),
         padding: EdgeInsets.zero,
         alignment: Alignment.centerLeft,
+        backgroundBuilder: focusRingBackgroundBuilder(radius: AppRadius.button),
       ),
       child: Text(
         'Voltar',
@@ -234,10 +241,12 @@ class _ConfigureReadingScreenState extends State<ConfigureReadingScreen> {
                 ),
                 if (!viewModel.voiceAvailable) ...[
                   const SizedBox(height: AppSpacing.betweenCards),
-                  const CalmMessageBox(
-                    message:
-                        'A voz do aparelho não está disponível. '
-                        'Você pode ler sem voz.',
+                  CalmMessageBox(
+                    message: widget.isWeb
+                        ? 'Neste navegador, não encontramos uma voz '
+                              'local em português. Você pode ler sem voz.'
+                        : 'A voz do aparelho não está disponível. '
+                              'Você pode ler sem voz.',
                   ),
                 ],
                 const SizedBox(height: AppSpacing.cardPadding),

@@ -1,11 +1,15 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/design/button_styles.dart';
 import '../../../core/design/palette.dart';
 import '../../../core/design/radius.dart';
 import '../../../core/design/reader_layout.dart';
+import '../../../core/design/responsive_layout.dart';
 import '../../../core/design/spacing.dart';
 import '../../../core/design/text_scale.dart';
 import '../../../core/design/typography.dart';
@@ -23,6 +27,7 @@ class SessionScreen extends StatefulWidget {
     required this.autoSpeak,
     required this.onExit,
     required this.onPause,
+    this.isWeb = kIsWeb,
     super.key,
   });
 
@@ -35,6 +40,10 @@ class SessionScreen extends StatefulWidget {
   /// "Terminar sessão" no fim do tempo: abre a Pausa (MR-07).
   final ValueChanged<PauseOpening> onPause;
 
+  /// Barra marca+"Sair da sessão", rótulos de trecho e dica de
+  /// teclado são da web (#67); fora dela, a tela é a de hoje.
+  final bool isWeb;
+
   @override
   State<SessionScreen> createState() => _SessionScreenState();
 }
@@ -46,6 +55,9 @@ class _SessionScreenState extends State<SessionScreen>
   final GlobalKey _currentBlockKey = GlobalKey();
   int _lastBlockIndex = 0;
   int _manualMoveEpoch = 0;
+  final FocusNode _keyboardFocusNode = FocusNode(
+    debugLabel: 'session-keyboard',
+  );
 
   SessionViewModel get viewModel => widget.viewModel;
 
@@ -65,6 +77,7 @@ class _SessionScreenState extends State<SessionScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     viewModel.removeListener(_handleBlockChange);
+    _keyboardFocusNode.dispose();
     _scrollController.dispose();
     viewModel.dispose();
     super.dispose();
@@ -173,6 +186,40 @@ class _SessionScreenState extends State<SessionScreen>
     if (mounted && opening != null) widget.onPause(opening);
   }
 
+  /// Teclado como atalho, nunca obrigação (#67): setas trocam de
+  /// trecho e Espaço alterna a voz. Espaço só age quando o foco é
+  /// o da própria Sessão — com um botão focado, Espaço/Enter
+  /// continuam ativando o botão, como em qualquer tela. Sem
+  /// repetição ao segurar a tecla.
+  KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final mode = viewModel.mode;
+    final reading =
+        mode == SessionMode.visual ||
+        mode == SessionMode.paused ||
+        mode == SessionMode.speaking ||
+        mode == SessionMode.voiceFailed;
+    if (!reading) return KeyEventResult.ignored;
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.arrowLeft:
+        if (viewModel.isFirstBlock) return KeyEventResult.ignored;
+        unawaited(_moveManually(viewModel.previousBlockAction));
+        return KeyEventResult.handled;
+      case LogicalKeyboardKey.arrowRight:
+        if (viewModel.isLastBlock) return KeyEventResult.ignored;
+        unawaited(_moveManually(viewModel.nextBlockAction));
+        return KeyEventResult.handled;
+      case LogicalKeyboardKey.space:
+        if (!_keyboardFocusNode.hasPrimaryFocus || !_hasVoice) {
+          return KeyEventResult.ignored;
+        }
+        unawaited(viewModel.toggleVoice());
+        return KeyEventResult.handled;
+      default:
+        return KeyEventResult.ignored;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
@@ -184,9 +231,17 @@ class _SessionScreenState extends State<SessionScreen>
       child: Scaffold(
         backgroundColor: palette.bg,
         body: SafeArea(
-          child: ListenableBuilder(
-            listenable: viewModel,
-            builder: (context, _) => _body(context),
+          child: Focus(
+            focusNode: _keyboardFocusNode,
+            autofocus: true,
+            onKeyEvent: _handleKeyEvent,
+            child: Semantics(
+              explicitChildNodes: true,
+              child: ListenableBuilder(
+                listenable: viewModel,
+                builder: (context, _) => _body(context),
+              ),
+            ),
           ),
         ),
       ),
@@ -228,6 +283,10 @@ class _SessionScreenState extends State<SessionScreen>
         largeText: largeText,
         children: [
           _topBar(context),
+          if (widget.isWeb) ...[
+            SizedBox(height: cardGap),
+            _webTitleRow(context),
+          ],
           SizedBox(height: cardGap),
           // Ouvinte estreito do timer: a barra só redesenha quando o
           // minuto exibido muda, nunca a cada palavra destacada.
@@ -240,19 +299,22 @@ class _SessionScreenState extends State<SessionScreen>
                   fraction: viewModel.timer.fraction,
                   height: AppRadius.timeBarHeight,
                 ),
-                const SizedBox(height: AppSpacing.grid),
-                Semantics(
-                  label:
-                      '${viewModel.timer.minutesRemaining} minutos restantes',
-                  child: ExcludeSemantics(
-                    child: Text(
-                      '${viewModel.timer.minutesRemaining} min restantes',
-                      style: AppTextStyles.cardTitle.copyWith(
-                        color: palette.text,
+                // Na web os minutos já estão na linha do título.
+                if (!widget.isWeb) ...[
+                  const SizedBox(height: AppSpacing.grid),
+                  Semantics(
+                    label:
+                        '${viewModel.timer.minutesRemaining} minutos restantes',
+                    child: ExcludeSemantics(
+                      child: Text(
+                        '${viewModel.timer.minutesRemaining} min restantes',
+                        style: AppTextStyles.cardTitle.copyWith(
+                          color: palette.text,
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -296,6 +358,18 @@ class _SessionScreenState extends State<SessionScreen>
             _timeUp(context)
           else ...[
             _controls(context),
+            if (widget.isWeb &&
+                MediaQuery.sizeOf(context).width >=
+                    ResponsiveLayout.tabletBreakpoint) ...[
+              const SizedBox(height: AppSpacing.betweenCards),
+              ExcludeSemantics(
+                child: Text(
+                  'Teclado: Espaço pausa a voz · setas trocam de trecho',
+                  textAlign: TextAlign.center,
+                  style: secondaryStyle(palette),
+                ),
+              ),
+            ],
             if (viewModel.showFinishButton) ...[
               const SizedBox(height: AppSpacing.cardPadding),
               SecondaryReaderButton(
@@ -331,7 +405,81 @@ class _SessionScreenState extends State<SessionScreen>
     return SingleChildScrollView(child: column);
   }
 
+  /// Na web a navegação some (#67, protótipo p. 4): barra só com a
+  /// marca e "Sair da sessão" — sem mascote, sem hambúrguer. O
+  /// título e os minutos descem para [_webTitleRow].
+  Widget _webTopBar(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: ExcludeSemantics(
+            child: Text(
+              'Meu Ritmo',
+              style: AppTextStyles.displayBrand.copyWith(color: palette.text),
+            ),
+          ),
+        ),
+        TextButton(
+          onPressed: () => unawaited(_exit()),
+          style: TextButton.styleFrom(
+            foregroundColor: palette.text,
+            minimumSize: const Size(
+              AppSpacing.minTouchTarget,
+              AppSpacing.minTouchTarget,
+            ),
+            backgroundBuilder: focusRingBackgroundBuilder(
+              radius: AppRadius.button,
+            ),
+          ),
+          child: Text(
+            'Sair da sessão',
+            style: AppTextStyles.interfaceBody.copyWith(
+              color: palette.text,
+              fontWeight: AppTypography.emphasisWeight,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _webTitleRow(BuildContext context) {
+    final palette = AppPalette.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Semantics(
+            header: true,
+            label: viewModel.text.title,
+            child: ExcludeSemantics(
+              child: Text(
+                viewModel.text.title,
+                style: AppTextStyles.cardTitle.copyWith(color: palette.text),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.grid),
+        ListenableBuilder(
+          listenable: viewModel.timer,
+          builder: (context, _) => Semantics(
+            label: '${viewModel.timer.minutesRemaining} minutos restantes',
+            child: ExcludeSemantics(
+              child: Text(
+                '${viewModel.timer.minutesRemaining} min restantes',
+                style: secondaryStyle(palette),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _topBar(BuildContext context) {
+    if (widget.isWeb) return _webTopBar(context);
     final palette = AppPalette.of(context);
     final largeText = AppTextScale.isLarge(context);
     final exitButton = TextButton(
@@ -344,6 +492,7 @@ class _SessionScreenState extends State<SessionScreen>
         ),
         padding: EdgeInsets.zero,
         alignment: Alignment.centerLeft,
+        backgroundBuilder: focusRingBackgroundBuilder(radius: AppRadius.button),
       ),
       child: Text(
         'Sair',
@@ -513,15 +662,23 @@ class _SessionScreenState extends State<SessionScreen>
   /// cortar o rótulo.
   Widget _controls(BuildContext context) {
     final speaking = viewModel.mode == SessionMode.speaking;
-    final voiceLabel = speaking ? 'Pausar voz' : 'Ouvir';
+    final voiceLabel = speaking
+        ? (widget.isWeb ? 'Pausar a voz' : 'Pausar voz')
+        : 'Ouvir';
+    final previousLabel = widget.isWeb ? 'Trecho anterior' : 'Anterior';
+    final nextLabel = widget.isWeb ? 'Próximo trecho' : 'Próximo';
+    final previousSemantic = widget.isWeb
+        ? 'Trecho anterior'
+        : 'Parágrafo anterior';
+    final nextSemantic = widget.isWeb ? 'Próximo trecho' : 'Próximo parágrafo';
     if (AppTextScale.isLarge(context)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _ControlPill(
             icon: Icons.chevron_left,
-            label: 'Anterior',
-            semanticLabel: 'Parágrafo anterior',
+            label: previousLabel,
+            semanticLabel: previousSemantic,
             enabled: !viewModel.isFirstBlock,
             primary: false,
             onPressed: () =>
@@ -539,8 +696,8 @@ class _SessionScreenState extends State<SessionScreen>
           const SizedBox(height: AppSpacing.grid),
           _ControlPill(
             icon: Icons.chevron_right,
-            label: 'Próximo',
-            semanticLabel: 'Próximo parágrafo',
+            label: nextLabel,
+            semanticLabel: nextSemantic,
             enabled: !viewModel.isLastBlock,
             primary: false,
             onPressed: () =>
@@ -554,11 +711,11 @@ class _SessionScreenState extends State<SessionScreen>
       children: [
         Expanded(
           child: _LabeledControl(
-            label: 'Anterior',
+            label: previousLabel,
             enabled: !viewModel.isFirstBlock,
             button: _ArrowButton(
               icon: Icons.chevron_left,
-              semanticLabel: 'Parágrafo anterior',
+              semanticLabel: previousSemantic,
               enabled: !viewModel.isFirstBlock,
               onPressed: () =>
                   unawaited(_moveManually(viewModel.previousBlockAction)),
@@ -574,11 +731,11 @@ class _SessionScreenState extends State<SessionScreen>
         ),
         Expanded(
           child: _LabeledControl(
-            label: 'Próximo',
+            label: nextLabel,
             enabled: !viewModel.isLastBlock,
             button: _ArrowButton(
               icon: Icons.chevron_right,
-              semanticLabel: 'Próximo parágrafo',
+              semanticLabel: nextSemantic,
               enabled: !viewModel.isLastBlock,
               onPressed: () =>
                   unawaited(_moveManually(viewModel.nextBlockAction)),
@@ -626,6 +783,9 @@ class _SessionScreenState extends State<SessionScreen>
         ),
         padding: EdgeInsets.zero,
         shape: const CircleBorder(),
+        backgroundBuilder: focusRingBackgroundBuilder(
+          radius: ReaderLayout.voiceButtonSize / 2,
+        ),
       ),
       child: Icon(
         speaking ? Icons.pause : Icons.play_arrow,
@@ -744,6 +904,9 @@ class _ArrowButton extends StatelessWidget {
         ),
         padding: EdgeInsets.zero,
         shape: CircleBorder(side: BorderSide(color: palette.border)),
+        backgroundBuilder: focusRingBackgroundBuilder(
+          radius: AppSpacing.primaryButtonMinHeight / 2,
+        ),
       ),
       child: Icon(icon, size: ReaderLayout.controlIconSize),
     );
@@ -835,6 +998,7 @@ class _ControlPill extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.button),
           side: BorderSide(color: primary ? background : palette.border),
         ),
+        backgroundBuilder: focusRingBackgroundBuilder(radius: AppRadius.button),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,

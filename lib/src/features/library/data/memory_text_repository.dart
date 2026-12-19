@@ -7,6 +7,7 @@ import '../../focus/domain/session_record.dart';
 import '../../focus/domain/session_repository.dart';
 import '../../import/domain/import_draft.dart';
 import '../../import/domain/import_repository.dart';
+import '../../progress/domain/library_backup.dart';
 import '../../progress/domain/progress_data_eraser.dart';
 import '../../reader/domain/reading_text.dart';
 import '../../reader/domain/reading_text_repository.dart';
@@ -17,13 +18,12 @@ import '../domain/text_origin.dart';
 import '../domain/text_repository.dart';
 import 'ready_texts_source.dart';
 
-/// Biblioteca efêmera da versão web nesta fatia (#65): mesmas seis
-/// interfaces e mesmos contratos do repositório sqflite (marca
-/// d'água, upsert de sessão, resposta idempotente, apagar reseta os
-/// prontos), sem persistência — fechar a página apaga tudo, e a
-/// Home avisa isso. O armazenamento local no navegador chega na
-/// fatia de dados web (#70), que substitui este arquivo; os testes
-/// daqui viram o contrato dela.
+/// Biblioteca em memória com as mesmas interfaces e contratos do
+/// repositório sqflite (marca d'água, upsert de sessão, resposta
+/// idempotente, apagar reseta os prontos, mescla de biblioteca).
+/// Foi a biblioteca efêmera da fundação web (#65); desde a #70 a
+/// web persiste no navegador via sqflite e este arquivo fica como
+/// contrato executável e reserva de plataforma desconhecida.
 class MemoryTextRepository
     implements
         TextRepository,
@@ -31,7 +31,8 @@ class MemoryTextRepository
         ReadingTextRepository,
         SessionRepository,
         ComprehensionRepository,
-        ProgressDataEraser {
+        ProgressDataEraser,
+        LibraryBackupStore {
   MemoryTextRepository({
     required this.readyTextsSource,
     DateTime Function()? clock,
@@ -396,6 +397,197 @@ class MemoryTextRepository
         );
       }
     }
+  }
+
+  @override
+  Future<LibraryBackup> exportLibrary() async {
+    await _ensureSeeded();
+    final texts = _texts.values.toList()..sort(_oldestFirst);
+    return LibraryBackup(
+      exportedAt: _now(),
+      texts: [for (final text in texts) _backupText(text)],
+      sessions: [
+        for (final session in await loadSessions()) _backupSession(session),
+      ],
+      answers: [
+        for (final answer in await loadAnswers()) _backupAnswer(answer),
+      ],
+    );
+  }
+
+  int _oldestFirst(_MemoryText a, _MemoryText b) {
+    final byCreated = a.createdAt.compareTo(b.createdAt);
+    if (byCreated != 0) return byCreated;
+    final bySequence = a.sequence.compareTo(b.sequence);
+    return bySequence != 0 ? bySequence : a.id.compareTo(b.id);
+  }
+
+  BackupText _backupText(_MemoryText text) {
+    final createdAt = text.createdAt.millisecondsSinceEpoch;
+    final lastReadAt = text.lastReadAt?.millisecondsSinceEpoch;
+    return BackupText(
+      id: text.id,
+      title: text.title,
+      origin: text.origin,
+      blocks: List.of(text.blocks),
+      createdAtMs: createdAt,
+      updatedAtMs:
+          lastReadAt ?? (text.origin == TextOrigin.ready ? 0 : createdAt),
+      blockPosition: text.blockPosition,
+      wordPosition: text.wordPosition,
+      completedBlocks: text.watermark,
+      lastReadAtMs: lastReadAt,
+    );
+  }
+
+  BackupSession _backupSession(SessionRecord session) => BackupSession(
+    id: session.id,
+    textId: session.textId,
+    startedAtMs: session.startedAt.millisecondsSinceEpoch,
+    chosenDurationMinutes: session.chosenDurationMinutes,
+    extensions: session.extensions,
+    readSeconds: session.readSeconds,
+    stopBlock: session.stopBlock,
+    stopWord: session.stopWord,
+    outcome: switch (session.outcome) {
+      SessionOutcome.time => 'tempo',
+      SessionOutcome.text => 'texto',
+      SessionOutcome.interrupted => 'interrompida',
+      null => null,
+    },
+  );
+
+  BackupAnswer _backupAnswer(ComprehensionRecord answer) => BackupAnswer(
+    sessionId: answer.sessionId,
+    textId: answer.textId,
+    blockOrder: answer.blockOrder,
+    state: switch (answer.answer) {
+      ComprehensionAnswer.understood => 'entendi',
+      ComprehensionAnswer.partlyUnderstood => 'mais_ou_menos',
+      ComprehensionAnswer.notUnderstood => 'nao_entendi',
+      ComprehensionAnswer.skipped => 'pulada',
+      ComprehensionAnswer.unanswered => 'sem_resposta',
+    },
+    presentedAtMs: answer.presentedAt.millisecondsSinceEpoch,
+    updatedAtMs: answer.updatedAt.millisecondsSinceEpoch,
+  );
+
+  @override
+  Future<LibraryBackupImportResult> importLibrary(LibraryBackup backup) async {
+    await _ensureSeeded();
+    var appliedTexts = 0;
+    final blockCounts = <String, int>{};
+    for (final text in backup.texts) {
+      final existing = _texts[text.id];
+      if (existing != null && !text.winsOver(_backupText(existing))) {
+        // Posição perde, mas a marca mescla monotonicamente.
+        final merged = text.completedBlocks > existing.blocks.length
+            ? existing.blocks.length
+            : text.completedBlocks;
+        if (merged > existing.watermark) existing.watermark = merged;
+        blockCounts[text.id] = existing.blocks.length;
+        continue;
+      }
+      final replacement =
+          _MemoryText(
+              id: text.id,
+              title: text.title,
+              origin: text.origin,
+              blocks: List.of(text.blocks),
+              words: text.blocks.fold(
+                0,
+                (sum, block) => sum + countWords(block),
+              ),
+              createdAt: DateTime.fromMillisecondsSinceEpoch(
+                text.createdAtMs,
+                isUtc: true,
+              ),
+              sequence: existing?.sequence ?? _sequence++,
+            )
+            ..blockPosition = text.blockPosition
+            ..wordPosition = text.wordPosition
+            ..watermark = existing == null
+                ? text.completedBlocks
+                : (text.completedBlocks > existing.watermark
+                      ? text.completedBlocks
+                      : (existing.watermark > text.blocks.length
+                            ? text.blocks.length
+                            : existing.watermark))
+            ..lastReadAt = text.lastReadAtMs == null
+                ? null
+                : DateTime.fromMillisecondsSinceEpoch(
+                    text.lastReadAtMs!,
+                    isUtc: true,
+                  );
+      _texts[text.id] = replacement;
+      appliedTexts++;
+      blockCounts[text.id] = text.blocks.length;
+    }
+
+    var appliedSessions = 0;
+    for (final session in backup.sessions) {
+      final existing = _sessions[session.id];
+      if (existing != null && !session.winsOver(_backupSession(existing))) {
+        continue;
+      }
+      _sessions[session.id] = SessionRecord(
+        id: session.id,
+        textId: session.textId,
+        startedAt: DateTime.fromMillisecondsSinceEpoch(
+          session.startedAtMs,
+          isUtc: true,
+        ),
+        chosenDurationMinutes: session.chosenDurationMinutes,
+        extensions: session.extensions,
+        readSeconds: session.readSeconds,
+        stopBlock: session.stopBlock,
+        stopWord: session.stopWord,
+        outcome: switch (session.outcome) {
+          'tempo' => SessionOutcome.time,
+          'texto' => SessionOutcome.text,
+          'interrompida' => SessionOutcome.interrupted,
+          _ => null,
+        },
+      );
+      appliedSessions++;
+    }
+
+    var appliedAnswers = 0;
+    for (final answer in backup.answers) {
+      if (answer.blockOrder >= (blockCounts[answer.textId] ?? 0)) continue;
+      final key = (answer.sessionId, answer.blockOrder);
+      final existing = _answers[key];
+      if (existing != null && !answer.winsOver(_backupAnswer(existing))) {
+        continue;
+      }
+      _answers[key] = ComprehensionRecord(
+        sessionId: answer.sessionId,
+        textId: answer.textId,
+        blockOrder: answer.blockOrder,
+        answer: switch (answer.state) {
+          'entendi' => ComprehensionAnswer.understood,
+          'mais_ou_menos' => ComprehensionAnswer.partlyUnderstood,
+          'nao_entendi' => ComprehensionAnswer.notUnderstood,
+          'pulada' => ComprehensionAnswer.skipped,
+          _ => ComprehensionAnswer.unanswered,
+        },
+        presentedAt: DateTime.fromMillisecondsSinceEpoch(
+          answer.presentedAtMs,
+          isUtc: true,
+        ),
+        updatedAt: DateTime.fromMillisecondsSinceEpoch(
+          answer.updatedAtMs,
+          isUtc: true,
+        ),
+      );
+      appliedAnswers++;
+    }
+
+    return LibraryBackupImportResult(
+      appliedTexts: appliedTexts,
+      appliedSessions: appliedSessions,
+      appliedAnswers: appliedAnswers,
+    );
   }
 }
 
