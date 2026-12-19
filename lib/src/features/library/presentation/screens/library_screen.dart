@@ -48,6 +48,7 @@ class LibraryScreen extends StatefulWidget {
 class _LibraryScreenState extends State<LibraryScreen> {
   final _searchController = TextEditingController();
   final _searchFocusNode = FocusNode();
+  final _scrollController = ScrollController();
 
   @override
   void initState() {
@@ -61,6 +62,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     widget.viewModel.removeListener(_syncSearchField);
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -91,6 +93,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               child: ListenableBuilder(
                 listenable: widget.viewModel,
                 builder: (context, _) => SingleChildScrollView(
+                  controller: _scrollController,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [_buildTop(), _buildContent()],
@@ -168,6 +171,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     LibraryHeader header(String? greetingName) => LibraryHeader(
       onOpenProgress: widget.onOpenProgress,
       onOpenSupport: widget.onOpenSupport,
+      onNewText: widget.onNewText,
+      onGoHome: _goHome,
       greetingName: greetingName,
       isWeb: widget.isWeb,
       clock: widget.clock,
@@ -179,6 +184,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
       listenable: nameViewModel,
       builder: (context, _) => header(nameViewModel.value),
     );
+  }
+
+  /// Marca/Início do menu do celular web (#68): já estamos na Home,
+  /// então voltar é subir ao topo, sem apagar busca nem filtro.
+  void _goHome() {
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
   }
 
   Widget _buildContent() {
