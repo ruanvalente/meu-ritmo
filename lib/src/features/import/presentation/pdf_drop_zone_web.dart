@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/design/import_layout.dart';
 import '../../../core/design/palette.dart';
 import '../../../core/design/radius.dart';
 import '../../../core/design/spacing.dart';
@@ -148,8 +149,13 @@ class _PdfDropZoneState extends State<PdfDropZone> {
             child: Container(
               margin: const EdgeInsets.all(AppSpacing.grid),
               decoration: BoxDecoration(
-                color: palette.surface2.withValues(alpha: 0.94),
-                border: Border.all(color: palette.accent, width: 2),
+                color: palette.surface2.withValues(
+                  alpha: ImportLayout.dropOverlayAlpha,
+                ),
+                border: Border.all(
+                  color: palette.accent,
+                  width: ImportLayout.dropOverlayBorderWidth,
+                ),
                 borderRadius: BorderRadius.circular(AppRadius.card),
               ),
               child: Center(

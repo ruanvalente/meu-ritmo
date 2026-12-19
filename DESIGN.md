@@ -259,6 +259,7 @@ cada vez, no seu ritmo.
   - PDF corrompido ou ilegível: erro claro, sem quebrar o app, volta à Home/Biblioteca.
   - Sair antes de confirmar descarta o rascunho silenciosamente, sem mensagem de culpa.
   - Limitação honesta (C-02): em PDF de 2 colunas, a ordem de leitura não é garantida no MVP; a mensagem em Importar diz isso e oferece a alternativa de fotografar a página.
+- Arrastar e soltar na web (issue #70): ao arrastar um arquivo sobre Importar, um painel calmo cobre a tela com margem de grade (8 px), fundo `surface-2` com opacidade 0,94, borda `accent` de 2 dp, raio de cartão (20 dp) e o texto "Solte para importar" em título de cartão — sem piscar, sem animação e sem bloquear o seletor, que continua sendo o caminho completo. Os valores vivem nos tokens `ImportLayout.dropOverlayAlpha` e `ImportLayout.dropOverlayBorderWidth` (`src/core/design/import_layout.dart`), nunca literais no widget.
 
 ### 4.4 Configurar Leitura (F-03, F-04, F-05)
 

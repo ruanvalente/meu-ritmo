@@ -75,16 +75,31 @@ const PRECACHE_TOLERANTE = [
   'canvaskit/wimp.wasm',
 ];
 
-// Casca que decide a versão: rede primeiro (com reserva no
-// cache) para uma publicação nova não ficar presa atrás de
-// bootstrap/main antigos dentro da mesma versão.
+// Casca e motores que decidem a versão: rede primeiro, todos
+// juntos — bootstrap, main, CanvasKit, banco e leitor de PDF
+// vêm da mesma publicação, nunca main novo com CanvasKit do
+// cache anterior. A resposta da rede NÃO entra neste cache:
+// ele guarda só a release instalada pelo precache atômico, que
+// é a reserva completa e consistente quando a rede falha.
 const REDE_PRIMEIRO = new Set([
   'index.html',
   'flutter_bootstrap.js',
   'flutter.js',
   'main.dart.js',
   'version.json',
+  'sqlite3.wasm',
+  'sqflite_sw.js',
+  'assets/AssetManifest.bin',
+  'assets/AssetManifest.bin.json',
+  'assets/FontManifest.json',
+  'assets/packages/pdfrx/assets/pdfium.wasm',
+  'assets/packages/pdfrx/assets/pdfium_client.js',
+  'assets/packages/pdfrx/assets/pdfium_worker.js',
 ]);
+
+function redePrimeiro(relativo) {
+  return REDE_PRIMEIRO.has(relativo) || relativo.startsWith('canvaskit/');
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -95,9 +110,11 @@ self.addEventListener('install', (event) => {
         await Promise.allSettled(
           PRECACHE_TOLERANTE.map((item) => cache.add(item)),
         );
-      })
-      .then(() => self.skipWaiting()),
+      }),
   );
+  // Sem skipWaiting: a release nova só ativa quando nenhuma aba
+  // usa a anterior, para nunca apagar o cache antigo debaixo de
+  // uma página aberta nem misturar arquivos de duas releases.
 });
 
 self.addEventListener('activate', (event) => {
@@ -113,50 +130,33 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-function guardarSeOk(request, response) {
-  if (!response.ok) return response;
-  const copy = response.clone();
-  caches.open(CACHE).then((cache) => cache.put(request, copy));
-  return response;
-}
-
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => guardarSeOk('index.html', response))
-        .catch(() => caches.match('index.html')),
-    );
-    return;
-  }
-
   const base = new URL(self.registration.scope).pathname;
   const relativo = url.pathname.startsWith(base)
     ? url.pathname.slice(base.length)
     : url.pathname.slice(1);
-  if (REDE_PRIMEIRO.has(relativo)) {
+
+  // Navegação e casca/motores: rede primeiro, sem gravar no
+  // cache da release instalada. Online, a página inteira vem
+  // da publicação atual; sem rede, a reserva é a release
+  // completa do precache — nunca uma mistura das duas.
+  if (request.mode === 'navigate' || redePrimeiro(relativo)) {
+    const reserva = request.mode === 'navigate' ? 'index.html' : request;
     event.respondWith(
-      fetch(request)
-        .then((response) => guardarSeOk(request, response))
-        .catch(() => caches.match(request)),
+      fetch(request).catch(() => caches.match(reserva)),
     );
     return;
   }
 
-  // Cache primeiro, rede atualiza por trás: abrir offline é
-  // imediato e a versão nova chega na visita seguinte, sem apagar
-  // dado nenhum.
+  // Restante (fontes, mascotes, textos prontos): cache da
+  // release instalada primeiro, rede só se faltar — também sem
+  // gravar, para o cache continuar sendo uma release só.
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const network = fetch(request)
-        .then((response) => guardarSeOk(request, response))
-        .catch(() => cached);
-      return cached || network;
-    }),
+    caches.match(request).then((cached) => cached || fetch(request)),
   );
 });

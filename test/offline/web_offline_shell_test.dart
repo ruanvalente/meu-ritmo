@@ -70,7 +70,7 @@ void main() {
     expect(sw, contains("const CACHE = 'meu-ritmo-$versao';"));
   });
 
-  test('casca é rede-primeiro e só guarda resposta ok', () {
+  test('casca e motores são rede-primeiro, sem misturar releases', () {
     final redePrimeiro = RegExp(
       r'const REDE_PRIMEIRO = new Set\(\[(.*?)\]\);',
       dotAll: true,
@@ -80,11 +80,20 @@ void main() {
       'flutter_bootstrap.js',
       'flutter.js',
       'main.dart.js',
+      'sqlite3.wasm',
+      'sqflite_sw.js',
+      'assets/packages/pdfrx/assets/pdfium.wasm',
     ]) {
       expect(redePrimeiro, contains("'$item'"));
     }
-    expect(sw, contains('if (!response.ok) return response;'));
-    expect(sw, contains("guardarSeOk('index.html', response)"));
+    // CanvasKit inteiro acompanha a casca: main novo nunca roda
+    // com o renderizador do cache anterior.
+    expect(sw, contains("relativo.startsWith('canvaskit/')"));
+    // O cache guarda só a release do precache atômico: nenhuma
+    // resposta de rede é gravada nele durante o uso, e a release
+    // nova não ativa debaixo de uma página aberta.
+    expect(sw, isNot(contains('cache.put')));
+    expect(sw, isNot(contains('self.skipWaiting')));
   });
 
   test('build canônico sem CDN está registrado e verificável', () {
