@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'src/app/app.dart';
@@ -11,10 +12,12 @@ import 'src/core/storage/shared_preferences_first_run_store.dart';
 import 'src/core/storage/shared_preferences_greeting_name_store.dart';
 import 'src/core/tts/flutter_tts_speech_engine.dart';
 import 'src/core/tts/lazy_speech_engine.dart';
-import 'src/features/import/data/mobile_import_files.dart';
+import 'src/core/tts/speech_engine.dart';
+import 'src/core/tts/unavailable_speech_engine.dart';
+import 'src/features/import/data/import_files_factory.dart';
 import 'src/features/import/viewmodels/import_view_model.dart';
 import 'src/features/library/data/ready_texts_source.dart';
-import 'src/features/library/data/sqflite_text_repository.dart';
+import 'src/features/library/data/text_repository_factory.dart';
 import 'src/features/library/viewmodels/library_view_model.dart';
 import 'src/features/progress/viewmodels/progress_view_model.dart';
 import 'src/features/reader/viewmodels/configure_reading_view_model.dart';
@@ -23,8 +26,9 @@ import 'src/features/settings/data/shared_preferences_reading_preferences_store.
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final importFiles = MobileImportFiles();
-  await importFiles.discardInterruptedCapture();
+  final importBundle = createImportFiles();
+  final importFiles = importBundle.files;
+  await importBundle.discardInterruptedCapture();
   const store = SharedPreferencesFirstRunStore();
   const nameStore = SharedPreferencesGreetingNameStore();
   // Flag e nome lidos no mesmo bootstrap: a primeira tela já nasce com
@@ -38,14 +42,18 @@ Future<void> main() async {
       excludeFromBackup: excludePreferencesFromBackup,
     ),
   ).wait;
-  final repository = SqfliteTextRepository(
+  final repository = createTextRepository(
     readyTextsSource: AssetReadyTextsSource(),
     prepareStorage: excludeDatabaseFromBackup,
   );
   const preferencesStore = SharedPreferencesReadingPreferencesStore();
   // Preguiçoso: o motor só nasce na primeira abertura de Configurar
-  // Leitura; abrir o app/Home não inicializa TTS.
-  final speechEngine = LazySpeechEngine(FlutterTtsSpeechEngine.new);
+  // Leitura; abrir o app/Home não inicializa TTS. Na web a voz fica
+  // indisponível nesta fatia (#65): o navegador não garante voz
+  // local, e texto nenhum sai do aparelho por esse caminho.
+  final SpeechEngine speechEngine = kIsWeb
+      ? const UnavailableSpeechEngine()
+      : LazySpeechEngine(FlutterTtsSpeechEngine.new);
   final greetingNameViewModel = GreetingNameViewModel(
     nameStore,
     initialName: greetingName,

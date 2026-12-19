@@ -67,8 +67,10 @@ class _PauseScreenState extends State<PauseScreen> {
           child: SafeArea(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: ReaderLayout.contentMaxWidth,
+                constraints: BoxConstraints(
+                  maxWidth: ReaderLayout.contentMaxWidthFor(
+                    MediaQuery.sizeOf(context).width,
+                  ),
                 ),
                 child: Padding(
                   padding: EdgeInsets.symmetric(

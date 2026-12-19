@@ -81,8 +81,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: ReaderLayout.contentMaxWidth,
+                constraints: BoxConstraints(
+                  maxWidth: ReaderLayout.contentMaxWidthFor(
+                    MediaQuery.sizeOf(context).width,
+                  ),
                 ),
                 child: _scrollContent(context),
               ),
