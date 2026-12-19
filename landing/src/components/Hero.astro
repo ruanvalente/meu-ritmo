@@ -34,6 +34,7 @@ import { heroSteps, navLinks } from '../data/content';
               ))
             }
           </ul>
+          <a class="pill pill-dark menu-web" href="/web/">Testar no navegador</a>
         </nav>
       </header>
 
@@ -75,8 +76,7 @@ import { heroSteps, navLinks } from '../data/content';
           </h1>
           <p class="sub">
             Importe o seu texto, escolha 5, 10 ou 15 minutos e leia com guia,
-            palavra por palavra. Uma sessão curta de cada vez, para você não
-            largar a leitura no meio.
+            palavra por palavra.
           </p>
         </div>
         <Mascote variant="principal" motion="respiro" class="coruja" />
@@ -96,8 +96,9 @@ import { heroSteps, navLinks } from '../data/content';
           }
         </ol>
         <div class="acao">
-          <a class="pill pill-dark" href="#como-funciona">Ver como funciona</a>
-          <p>Grátis · Sem assinatura · Sem conta obrigatória</p>
+          <a class="pill pill-dark" href="/web/">Testar no navegador</a>
+          <a class="pill pill-outline" href="#como-funciona">Ver como funciona</a>
+          <p>Grátis · Sem conta · Sem instalar — abre em /web, nesta mesma aba</p>
         </div>
       </div>
     </div>
@@ -246,8 +247,14 @@ import { heroSteps, navLinks } from '../data/content';
   }
 
   .acao p {
+    flex-basis: 100%;
     color: var(--secundario);
     font-weight: 600;
+  }
+
+  nav .menu-web {
+    display: none;
+    color: var(--branco);
   }
 
   @media (max-width: 44rem) {
@@ -338,6 +345,17 @@ import { heroSteps, navLinks } from '../data/content';
       background: var(--bege);
     }
 
+    .topo.com-js.menu-aberto nav .menu-web {
+      display: flex;
+      width: 100%;
+      margin-top: 0.5rem;
+    }
+
+    .topo.com-js.menu-aberto nav .menu-web:hover,
+    .topo.com-js.menu-aberto nav .menu-web:focus-visible {
+      background: var(--terracota);
+    }
+
     .conteudo {
       grid-template-columns: 1fr;
       padding-block: 2.5rem;
@@ -358,6 +376,8 @@ import { heroSteps, navLinks } from '../data/content';
 
     .acao .pill {
       width: 100%;
+      justify-content: center;
+      text-align: center;
     }
   }
 </style>

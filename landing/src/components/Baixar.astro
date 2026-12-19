@@ -1,5 +1,6 @@
 ---
 import Mascote from './Mascote.astro';
+import { antesDaWeb } from '../data/content';
 ---
 
 <section class="baixar" id="baixar" aria-labelledby="baixar-titulo">
@@ -7,71 +8,73 @@ import Mascote from './Mascote.astro';
     <div class="card">
       <div class="conteudo">
         <div class="texto">
-          <p class="eyebrow">Baixar</p>
-          <h2 id="baixar-titulo">Leve o Meu Ritmo com você.</h2>
-          <p class="sub">
-            Para Android, o Meu Ritmo já pode ser baixado direto daqui, grátis
-            e sem conta. Por enquanto o download é direto pelo GitHub, fora da
-            loja — é o mesmo app, só muda o caminho até o seu celular. Para
-            iPhone e iPad, ele chega em breve na Apple Store.
-          </p>
+          <p class="eyebrow">Começar</p>
+          <h2 id="baixar-titulo">Comece do seu jeito.</h2>
+          <p class="sub">Escolha como começar.</p>
         </div>
         <Mascote variant="boas-vindas" class="coruja" />
       </div>
 
-      <div class="barra">
-        <ul class="lojas" role="list" aria-label="Baixar o Meu Ritmo">
-          <li>
-            <a
-              class="loja loja-ativa"
-              href="https://github.com/ruanvalente/meu-ritmo/releases/latest/download/meu-ritmo.apk"
-              aria-label="Baixar o Meu Ritmo para Android (arquivo APK, download direto pelo GitHub)">
-              <svg class="icone-android" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path
-                  d="M7.2 4.4 8.7 6.7M16.8 4.4 15.3 6.7"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.6"
-                  stroke-linecap="round"></path>
-                <path d="M5 11a7 7 0 0 1 14 0v.8H5Z" fill="currentColor"></path>
-                <circle cx="9.4" cy="9.3" r="1" fill="#fff"></circle>
-                <circle cx="14.6" cy="9.3" r="1" fill="#fff"></circle>
-                <rect x="5" y="12.8" width="14" height="6" rx="1.4" fill="currentColor"
-                ></rect>
-                <rect x="8" y="19.4" width="2.2" height="2.4" rx="1.1" fill="currentColor"
-                ></rect>
-                <rect x="13.8" y="19.4" width="2.2" height="2.4" rx="1.1" fill="currentColor"
-                ></rect>
-              </svg>
-              <span class="loja-texto">
-                <span class="loja-pequena">Baixar para</span>{' '}
-                <strong>Android</strong>
-              </span>
-            </a>
-          </li>
-          <li>
-            <span class="loja" role="button" aria-disabled="true">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path
-                  d="M12.3 6.3c.1-2 1.5-3.6 3.6-3.7.1 2.1-1.3 3.7-3.4 3.9Z"
-                  fill="currentColor"></path>
-                <path
-                  d="M12 8.5C11.2 7.4 9.7 6.8 8.3 7.1 5.9 7.6 4.7 9.9 5.1 12.9 5.5 16.1 7.7 20 9.8 20c.9 0 1.4-.5 2.2-.5s1.3.5 2.2.5c2.1 0 4.3-3.9 4.7-7.1-1.3-.4-2.1-1.6-2-3 .1-1.6-1-2.7-2.3-2.8-1.1-.1-1.9.5-2.6 1.4Z"
-                  fill="currentColor"></path>
-              </svg>
-              <span class="loja-texto">
-                <span class="loja-pequena">Em breve na</span>{' '}
-                <strong>App Store</strong>
-              </span>
-            </span>
-          </li>
-        </ul>
-        <p class="versao">
-          Versão atual: 0.1.1 · arquivo APK para Android
-          <a href="https://github.com/ruanvalente/meu-ritmo/releases/latest">
-            Ver o que mudou nesta versão
+      <ul class="opcoes" role="list" aria-label="Como começar a usar o Meu Ritmo">
+        <li class="opcao opcao-web">
+          <p class="opcao-eyebrow">Navegador · comece agora</p>
+          <h3>Comece sem baixar</h3>
+          <p class="opcao-corpo">
+            Abre em /web. Cole um texto, abra um PDF ou comece por um texto
+            pronto. A primeira visita precisa de internet, e seus textos ficam
+            guardados neste navegador.
+          </p>
+          <a class="pill pill-claro" href="/web/">Testar no navegador</a>
+        </li>
+        <li class="opcao">
+          <p class="opcao-eyebrow">Android</p>
+          <h3>Baixar para Android</h3>
+          <p class="opcao-corpo">
+            O app instalado, grátis e sem conta, com foto de página e leitura
+            sem internet depois de importar. Por enquanto o download é direto
+            pelo GitHub, fora da loja — é o mesmo app.
+          </p>
+          <a
+            class="pill pill-dark"
+            href="https://github.com/ruanvalente/meu-ritmo/releases/latest/download/meu-ritmo.apk"
+            aria-label="Baixar o Meu Ritmo para Android (arquivo APK, download direto pelo GitHub)">
+            Baixar para Android
           </a>
-        </p>
+          <p class="versao">
+            Versão atual: 0.1.1 · arquivo APK para Android
+            <a href="https://github.com/ruanvalente/meu-ritmo/releases/latest">
+              Ver o que mudou nesta versão
+            </a>
+          </p>
+        </li>
+        <li class="opcao">
+          <p class="opcao-eyebrow">iPhone e iPad</p>
+          <h3>Em breve na App Store</h3>
+          <p class="opcao-corpo">
+            O app para iPhone e iPad chega em breve. Enquanto isso, você já
+            pode ler pelo navegador, sem baixar nada e sem conta.
+          </p>
+          <span class="pill pill-desabilitado" role="button" aria-disabled="true">
+            Em breve na App Store
+          </span>
+        </li>
+      </ul>
+
+      <div class="antes">
+        <p class="eyebrow">Antes de começar na web</p>
+        <ul class="limites" role="list">
+          {
+            antesDaWeb.map((item) => (
+              <li>
+                <h3>{item.title}</h3>
+                <p>{item.body}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="barra">
         <div class="instalacao">
           <h3>Ao instalar, o Android pode perguntar</h3>
           <ol class="passos">
@@ -93,9 +96,7 @@ import Mascote from './Mascote.astro';
             Se outro site oferecer o arquivo, não é a gente.
           </p>
         </div>
-        <p class="nota">
-          Grátis · Sem assinatura · Sem conta obrigatória
-        </p>
+        <p class="nota">Grátis · Sem assinatura · Sem conta obrigatória</p>
       </div>
     </div>
   </div>
@@ -139,92 +140,125 @@ import Mascote from './Mascote.astro';
     justify-self: center;
   }
 
+  .opcoes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    align-items: stretch;
+  }
+
+  .opcao {
+    display: flex;
+    flex-direction: column;
+    background: var(--cartao);
+    border: 1px solid var(--linha);
+    border-radius: 1.125rem;
+    padding: 1.5rem;
+  }
+
+  .opcao-web {
+    background: var(--tinta);
+    border-color: var(--tinta);
+  }
+
+  .opcao-eyebrow {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--terracota);
+    margin-bottom: 0.75rem;
+  }
+
+  .opcao-web .opcao-eyebrow {
+    color: var(--marigold);
+  }
+
+  .opcao h3 {
+    font-size: 1.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .opcao-web h3 {
+    color: var(--branco);
+  }
+
+  .opcao-corpo {
+    color: var(--secundario);
+    margin-bottom: 1.5rem;
+  }
+
+  .opcao-web .opcao-corpo {
+    color: var(--creme-escuro);
+  }
+
+  .opcao .pill {
+    margin-top: auto;
+    width: 100%;
+    text-align: center;
+  }
+
+  .pill-claro {
+    background: var(--papel);
+    color: var(--texto);
+    border: 2px solid var(--papel);
+  }
+
+  .pill-claro:hover,
+  .pill-claro:focus-visible {
+    background: var(--destaque-claro);
+    border-color: var(--destaque-claro);
+  }
+
+  .pill-desabilitado {
+    background: var(--creme-escuro);
+    border: 2px solid var(--linha);
+    color: var(--secundario);
+    cursor: not-allowed;
+  }
+
+  .versao {
+    color: var(--secundario);
+    font-size: 0.9375rem;
+    margin-top: 1rem;
+  }
+
+  .versao a {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    min-height: 3.5rem;
+    font-weight: 600;
+  }
+
+  .antes {
+    margin-top: clamp(2rem, 5vw, 3rem);
+  }
+
+  .limites {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+  }
+
+  .limites h3 {
+    font-size: 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .limites p {
+    color: var(--secundario);
+  }
+
   .barra {
     background: var(--branco);
     border-radius: 1rem;
     padding: 1.5rem;
     box-shadow: 0 0.75rem 2rem rgb(92 82 70 / 0.14);
-  }
-
-  .lojas {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1rem;
-    margin-bottom: 1.125rem;
-  }
-
-  .loja {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
-    min-height: 3.5rem;
-    padding: 0.875rem 1.25rem;
-    background: var(--creme-escuro);
-    border: 2px solid var(--linha);
-    border-radius: 0.875rem;
-    color: var(--texto);
-    font-size: 1.0625rem;
-    text-align: center;
-    cursor: not-allowed;
-  }
-
-  .loja svg {
-    width: 1.75rem;
-    height: 1.75rem;
-    flex-shrink: 0;
-    color: var(--secundario);
-  }
-
-  .icone-android {
-    color: var(--verde-android);
-  }
-
-  .loja-texto {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    line-height: 1.25;
-    text-align: left;
-  }
-
-  .loja-pequena {
-    color: var(--secundario);
-    font-size: 0.875rem;
-    font-weight: 600;
-  }
-
-  .loja strong {
-    font-size: 1.1875rem;
-  }
-
-  .loja-ativa {
-    background: var(--branco);
-    border-color: var(--secundario);
-    cursor: pointer;
-    text-decoration: none;
-  }
-
-  .loja-ativa:hover {
-    border-color: var(--terracota);
-  }
-
-  .versao {
-    color: var(--secundario);
-    margin-bottom: 1.25rem;
-  }
-
-  .versao a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 3.5rem;
-    margin-left: 0.5rem;
-    font-weight: 600;
+    margin-top: clamp(2rem, 5vw, 3rem);
   }
 
   .instalacao {
-    border-top: 1px solid var(--linha);
-    padding-top: 1.25rem;
     margin-bottom: 1.25rem;
   }
 
@@ -251,6 +285,13 @@ import Mascote from './Mascote.astro';
     font-weight: 600;
   }
 
+  @media (max-width: 56rem) {
+    .opcoes,
+    .limites {
+      grid-template-columns: 1fr;
+    }
+  }
+
   @media (max-width: 44rem) {
     .conteudo {
       grid-template-columns: 1fr;
@@ -258,10 +299,6 @@ import Mascote from './Mascote.astro';
 
     .coruja {
       width: min(100%, 16rem);
-    }
-
-    .lojas {
-      grid-template-columns: 1fr;
     }
   }
 </style>
