@@ -15,7 +15,8 @@
     "build": "astro build",
     "check": "astro check",
     "dev": "astro dev",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "check:responsive": "node scripts/check-responsive.mjs"
   },
   "type": "module",
   "version": "0.1.0"

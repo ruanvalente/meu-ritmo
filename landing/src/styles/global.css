@@ -28,6 +28,8 @@
 
 html {
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -72,7 +74,7 @@ a {
 }
 
 .wrap {
-  width: min(70rem, 100% - 2.5rem);
+  width: min(70rem, 100% - clamp(2rem, 8vw, 2.5rem));
   margin-inline: auto;
 }
 
@@ -105,7 +107,7 @@ section {
   left: 50%;
   transform: translateX(-50%);
   font-family: var(--fonte-titulo);
-  font-size: clamp(5rem, 16vw, 11rem);
+  font-size: clamp(2.75rem, 16vw, 11rem);
   line-height: 1;
   white-space: nowrap;
   color: var(--fantasma);
@@ -204,5 +206,19 @@ section {
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+@media (max-width: 32rem) {
+  body {
+    font-size: 1.0625rem;
+  }
+
+  .intro {
+    font-size: 1.0625rem;
+  }
+
+  section {
+    padding-block: clamp(3rem, 12vw, 4.5rem);
   }
 }
