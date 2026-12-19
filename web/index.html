@@ -19,11 +19,31 @@
   <title>Meu Ritmo</title>
   <link rel="manifest" href="manifest.json">
   <style>
+    /* Valores gerados por tool/generate_web_shell.py a partir dos
+       tokens em lib/src/core/design/ (AGENTS.md §5). Não editar à
+       mão: mude o token e rode o script. */
+    :root {
+      /* tokens-web:inicio */
+      --mr-bg: #FAF6EE;
+      --mr-primary: #1A1815;
+      --mr-text-muted: #5C5246;
+      --espera-gap: 12px;
+      --espera-padding: 24px;
+      --marca-font-family: "Noto Serif Display", Georgia, serif;
+      --marca-font-size: 28px;
+      --marca-line-height: 1.2143;
+      --marca-font-weight: 600;
+      --frase-font-family: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --frase-font-size: 17px;
+      --frase-line-height: 1.5;
+      --frase-font-weight: 400;
+      /* tokens-web:fim */
+    }
     html, body {
       margin: 0;
       padding: 0;
-      background: #FAF6EE;
-      color: #1A1815;
+      background: var(--mr-bg);
+      color: var(--mr-primary);
     }
     #espera {
       min-height: 100vh;
@@ -31,22 +51,23 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      padding: 24px;
+      gap: var(--espera-gap);
+      padding: var(--espera-padding);
       box-sizing: border-box;
       text-align: center;
     }
     #espera .marca {
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 28px;
-      font-weight: 600;
-      line-height: 1.25;
+      font-family: var(--marca-font-family);
+      font-size: var(--marca-font-size);
+      font-weight: var(--marca-font-weight);
+      line-height: var(--marca-line-height);
     }
     #espera .frase {
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-      font-size: 17px;
-      line-height: 1.5;
-      color: #5C5246;
+      font-family: var(--frase-font-family);
+      font-size: var(--frase-font-size);
+      font-weight: var(--frase-font-weight);
+      line-height: var(--frase-line-height);
+      color: var(--mr-text-muted);
     }
   </style>
 </head>
