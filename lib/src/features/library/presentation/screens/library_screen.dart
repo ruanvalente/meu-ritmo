@@ -132,14 +132,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
           child: _header(),
         ),
-        if (widget.isWeb) ...[
-          const SizedBox(height: AppSpacing.grid * 2),
-          const LibraryCalmMessage(
-            message:
-                'Versão web em construção: nesta etapa, sua biblioteca '
-                'fica só enquanto esta página está aberta.',
-          ),
-        ],
         if (viewModel.status == LibraryStatus.ready) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(

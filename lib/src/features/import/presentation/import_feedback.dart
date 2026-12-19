@@ -66,7 +66,10 @@ class ImportFeedback extends StatelessWidget {
   }
 }
 
-String importErrorMessage(ImportFileIssue issue) => switch (issue) {
+String importErrorMessage(
+  ImportFileIssue issue, {
+  bool isWeb = false,
+}) => switch (issue) {
   ImportFileIssue.unsupportedPdf => 'Escolha um arquivo PDF para continuar.',
   ImportFileIssue.unsupportedPhoto => 'Use uma foto em formato JPEG ou PNG.',
   ImportFileIssue.fileTooLarge =>
@@ -76,11 +79,17 @@ String importErrorMessage(ImportFileIssue issue) => switch (issue) {
   ImportFileIssue.pdfUnreadable =>
     'Não consegui abrir esse PDF. Você pode tentar outro na Biblioteca.',
   ImportFileIssue.pdfWithoutText =>
-    'Não encontrei texto nesse PDF. Fotografe a página ou cole o texto.',
+    isWeb
+        ? 'Não encontrei texto nesse PDF. Você pode colar o texto ou '
+              'tentar outro PDF.'
+        : 'Não encontrei texto nesse PDF. Fotografe a página ou cole o texto.',
   ImportFileIssue.photoUnreadable => 'Não consegui ler essa foto. Tente com mais luz, com a página reta, ou cole o texto.',
   ImportFileIssue.cameraUnavailable =>
     'Não consegui abrir a câmera. Verifique a permissão ou cole o texto.',
   ImportFileIssue.pdfUnavailable =>
     'Não consegui selecionar um PDF. Tente de novo ou cole o texto.',
   ImportFileIssue.fileImportUnavailable => 'Isso ainda não funciona no navegador. Você pode colar o texto ou escolher um texto pronto.',
+  ImportFileIssue.photoUnavailableOnWeb =>
+    'Foto da página por enquanto só no aplicativo do celular. '
+        'Aqui você pode abrir um PDF ou colar o texto.',
 };

@@ -107,7 +107,10 @@ class _MeuRitmoAppState extends State<MeuRitmoApp> {
     final text = await Navigator.of(context).push<ImportedText>(
       _route(
         'Importar',
-        ImportScreen(createViewModel: widget.createImportViewModel),
+        ImportScreen(
+          createViewModel: widget.createImportViewModel,
+          isWeb: widget.isWeb,
+        ),
       ),
     );
     if (text == null || !context.mounted) return;
@@ -184,7 +187,10 @@ class _MeuRitmoAppState extends State<MeuRitmoApp> {
     await Navigator.of(context).push<void>(
       _route(
         'Progresso/Relatório',
-        ProgressScreen(viewModel: widget.createProgressViewModel()),
+        ProgressScreen(
+          viewModel: widget.createProgressViewModel(),
+          isWeb: widget.isWeb,
+        ),
       ),
     );
     await widget.libraryViewModel.load();
