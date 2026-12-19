@@ -158,6 +158,39 @@ void main() {
     );
   });
 
+  test('exportar texto acima do limite de trechos é recusado', () {
+    final backup = LibraryBackup(
+      exportedAt: DateTime.utc(2026, 12, 19, 12),
+      texts: [
+        BackupText(
+          id: 'muitos-trechos',
+          title: 'Muitos trechos',
+          origin: TextOrigin.pasted,
+          blocks: [for (var i = 0; i < 10001; i++) 'a'],
+          createdAtMs: 1000,
+          updatedAtMs: 1000,
+          blockPosition: 0,
+          wordPosition: 0,
+          completedBlocks: 0,
+          lastReadAtMs: null,
+        ),
+      ],
+      sessions: const [],
+      answers: const [],
+    );
+
+    expect(
+      backup.encode,
+      throwsA(
+        isA<LibraryBackupException>().having(
+          (error) => error.issue,
+          'issue',
+          LibraryBackupIssue.tooLarge,
+        ),
+      ),
+    );
+  });
+
   test('mescla: mais recente vence e sem_resposta não apaga resposta', () {
     const older = BackupText(
       id: 't',

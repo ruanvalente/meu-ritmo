@@ -1,25 +1,33 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/design/button_styles.dart';
 import '../../../../core/design/library_layout.dart';
+import '../../../../core/design/mascot.dart';
 import '../../../../core/design/palette.dart';
 import '../../../../core/design/responsive_layout.dart';
 import '../../../../core/design/spacing.dart';
 import '../../../../core/design/typography.dart';
 import '../../../../core/text/greeting.dart';
+import 'library_header_menu.dart';
 
 /// Topo da Home/Biblioteca: marca serifada à esquerda, atalhos
 /// Progresso/Apoie com ícone sobre o rótulo à direita e a saudação
 /// serifada em duas linhas — "Olá, nome." (ou "Olá.") e o período do
 /// dia pelo relógio local (DESIGN.md §4.2, PDF v2 página 6, G-NI-02,
-/// D-06). Sem navegação inferior (G-RD-08).
+/// D-06). Sem navegação inferior (G-RD-08). No celular web (<600 px,
+/// issue #68) os atalhos moram no menu hambúrguer, como na landing:
+/// coruja + marca tocável à esquerda e botão Menu/Fechar à direita;
+/// tablet, desktop e nativo ficam como estão.
 class LibraryHeader extends StatefulWidget {
   const LibraryHeader({
     required this.onOpenProgress,
     required this.onOpenSupport,
+    this.onNewText,
+    this.onGoHome,
     this.onOpenAppearance,
     this.greetingName,
     this.isWeb = kIsWeb,
@@ -31,7 +39,16 @@ class LibraryHeader extends StatefulWidget {
   final VoidCallback onOpenProgress;
   final VoidCallback onOpenSupport;
 
-  /// Entrada "Aparência" da web (#69); `null` fora dela.
+  /// "+ Novo texto" do menu do celular web (#68); sem ele, o item
+  /// só fecha o menu.
+  final VoidCallback? onNewText;
+
+  /// Tocar na marca (e no Início do menu) volta para a Home (#68).
+  final VoidCallback? onGoHome;
+
+  /// Entrada "Aparência" da web (#69); `null` fora dela. No celular
+  /// web ela vive no menu hambúrguer (#68); em tablet/desktop, na
+  /// barra superior.
   final VoidCallback? onOpenAppearance;
   final String? greetingName;
 
@@ -49,6 +66,76 @@ class LibraryHeader extends StatefulWidget {
 
 class _LibraryHeaderState extends State<LibraryHeader>
     with WidgetsBindingObserver, RouteAware {
+  final _menuButtonKey = GlobalKey();
+  final _menuFocusNode = FocusNode(debugLabel: 'library-menu-button');
+  OverlayEntry? _menuEntry;
+
+  bool get _menuOpen => _menuEntry != null;
+
+  void _toggleMenu() => _menuOpen ? _closeMenu() : _openMenu();
+
+  void _openMenu() {
+    if (_menuOpen) return;
+    final box = _menuButtonKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final anchorRect = box.localToGlobal(Offset.zero) & box.size;
+    final entry = OverlayEntry(
+      builder: (context) => LibraryMenuOverlay(
+        anchorRect: anchorRect,
+        onAction: _closeMenu,
+        onDismiss: () => _closeMenu(),
+        showAppearance: widget.onOpenAppearance != null,
+      ),
+    );
+    _menuEntry = entry;
+    Overlay.of(context).insert(entry);
+    HardwareKeyboard.instance.addHandler(_onMenuKey);
+    setState(() {});
+  }
+
+  /// Fecha o menu; sem destino (Esc, toque fora, botão Fechar,
+  /// redimensionar) o foco volta ao botão, como na landing.
+  void _closeMenu([LibraryMenuAction? action]) {
+    final entry = _menuEntry;
+    if (entry == null) return;
+    _menuEntry = null;
+    entry.remove();
+    HardwareKeyboard.instance.removeHandler(_onMenuKey);
+    if (mounted) setState(() {});
+    switch (action) {
+      case LibraryMenuAction.home:
+        widget.onGoHome?.call();
+      case LibraryMenuAction.progress:
+        widget.onOpenProgress();
+      case LibraryMenuAction.support:
+        widget.onOpenSupport();
+      case LibraryMenuAction.newText:
+        widget.onNewText?.call();
+      case LibraryMenuAction.appearance:
+        widget.onOpenAppearance?.call();
+      case null:
+        if (_menuFocusNode.context != null) _menuFocusNode.requestFocus();
+    }
+  }
+
+  bool _onMenuKey(KeyEvent event) {
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.escape) {
+      _closeMenu();
+      return true;
+    }
+    return false;
+  }
+
+  /// A partir de 600 px os itens voltam para a barra: o menu aberto
+  /// fecha ao redimensionar, como na landing.
+  void _closeMenuIfNotPhone(bool isPhoneWeb) {
+    if (!_menuOpen || isPhoneWeb) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _closeMenu();
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -77,6 +164,10 @@ class _LibraryHeaderState extends State<LibraryHeader>
 
   @override
   void dispose() {
+    _menuEntry?.remove();
+    _menuEntry = null;
+    HardwareKeyboard.instance.removeHandler(_onMenuKey);
+    _menuFocusNode.dispose();
     _subscribedObserver?.unsubscribe(this);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -110,14 +201,23 @@ class _LibraryHeaderState extends State<LibraryHeader>
         fontWeight: AppTypography.emphasisWeight,
       ),
     );
-    final brand = Padding(
-      key: const ValueKey('library-header-brand'),
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.betweenCards),
-      child: Text('Meu Ritmo', style: brandStyle),
-    );
+    final width = MediaQuery.sizeOf(context).width;
+    final isPhoneWeb =
+        widget.isWeb &&
+        ResponsiveLayout.forWidth(width).band == ResponsiveBand.phone;
+    _closeMenuIfNotPhone(isPhoneWeb);
+    final brand = isPhoneWeb
+        ? _phoneBrand(brandStyle)
+        : Padding(
+            key: const ValueKey('library-header-brand'),
+            padding: const EdgeInsets.symmetric(
+              vertical: AppSpacing.betweenCards,
+            ),
+            child: Text('Meu Ritmo', style: brandStyle),
+          );
     // Wrap, não Row: com "Aparência" (#69) o grupo de três pode
-    // passar da largura a 320 px com fonte a 200%; os atalhos
-    // quebram para a linha de baixo sem cortar rótulo nem alvo.
+    // passar da largura com fonte a 200%; os atalhos quebram para
+    // a linha de baixo sem cortar rótulo nem alvo.
     final actions = Wrap(
       key: const ValueKey('library-header-actions'),
       spacing: AppSpacing.minGapBetweenTargets,
@@ -145,13 +245,44 @@ class _LibraryHeaderState extends State<LibraryHeader>
           ),
       ],
     );
-    final topBar = _topBar(
-      brand: brand,
-      actions: actions,
-      brandStyle: brandStyle,
-      labelStyle: labelStyle,
-      hasAppearance: widget.onOpenAppearance != null,
+    final menuButton = KeyedSubtree(
+      key: _menuButtonKey,
+      child: LibraryMenuButton(
+        expanded: _menuOpen,
+        onPressed: _toggleMenu,
+        focusNode: _menuFocusNode,
+      ),
     );
+    // Fonte grande no celular estreito: marca e Menu empilham, como
+    // o modo 3 do topo nativo (#55) — nada é cortado a 200%.
+    final stackPhoneBar =
+        isPhoneWeb &&
+        MediaQuery.textScalerOf(context).scale(1) >=
+            LibraryLayout.largeTextScaleThreshold;
+    final topBar = stackPhoneBar
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              brand,
+              const SizedBox(height: AppSpacing.minGapBetweenTargets),
+              Align(alignment: Alignment.centerRight, child: menuButton),
+            ],
+          )
+        : isPhoneWeb
+        ? Row(
+            children: [
+              Expanded(child: brand),
+              const SizedBox(width: AppSpacing.minGapBetweenTargets),
+              menuButton,
+            ],
+          )
+        : _topBar(
+            brand: brand,
+            actions: actions,
+            brandStyle: brandStyle,
+            labelStyle: labelStyle,
+            hasAppearance: widget.onOpenAppearance != null,
+          );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -192,6 +323,41 @@ class _LibraryHeaderState extends State<LibraryHeader>
           ),
         ),
       ],
+    );
+  }
+
+  /// Marca do celular web (#68): coruja + "Meu Ritmo", alvo ≥ 48,
+  /// tocar volta para a Home. A coruja é decorativa; quem anuncia
+  /// é o rótulo do botão.
+  Widget _phoneBrand(TextStyle brandStyle) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Semantics(
+        button: true,
+        label: 'Meu Ritmo, início',
+        onTap: () => widget.onGoHome?.call(),
+        child: ExcludeSemantics(
+          child: TextButton(
+            key: const ValueKey('library-header-brand'),
+            clipBehavior: Clip.none,
+            style: libraryTextButtonStyle().copyWith(
+              alignment: Alignment.centerLeft,
+              padding: const WidgetStatePropertyAll(
+                EdgeInsets.symmetric(vertical: AppSpacing.grid / 2),
+              ),
+            ),
+            onPressed: () => widget.onGoHome?.call(),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Mascot(size: LibraryLayout.menuBrandMascotSize),
+                const SizedBox(width: AppSpacing.grid),
+                Flexible(child: Text('Meu Ritmo', style: brandStyle)),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

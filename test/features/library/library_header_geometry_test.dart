@@ -226,8 +226,10 @@ void main() {
       });
     }
 
-    testWidgets('web a 320 dp e 200%: três atalhos quebram em linhas '
-        'sem transbordar e continuam tocáveis (#69)', (tester) async {
+    testWidgets('celular web a 320 dp e 200%: atalhos e Aparência '
+        'vivem no menu hambúrguer e continuam tocáveis (#68/#69)', (
+      tester,
+    ) async {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final counts = _Counts();
@@ -240,6 +242,9 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Menu'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
       for (final label in ['Progresso', 'Apoie', 'Aparência']) {
         final rect = tester.getRect(find.widgetWithText(TextButton, label));
         expect(rect.left, greaterThanOrEqualTo(AppSpacing.marginPhone));
@@ -250,6 +255,8 @@ void main() {
         expect(rect.width, greaterThanOrEqualTo(48));
         expect(rect.height, greaterThanOrEqualTo(48));
       }
+      await tester.ensureVisible(find.widgetWithText(TextButton, 'Aparência'));
+      await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(TextButton, 'Aparência'));
       await tester.pump();
       expect(counts.appearance, 1);

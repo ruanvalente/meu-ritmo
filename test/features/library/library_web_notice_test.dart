@@ -90,9 +90,11 @@ void main() {
     expect(tabletWeb - tabletNative, 64 - 54);
     final phoneNative = await headerHeight(430, false);
     final phoneWeb = await headerHeight(430, true);
-    // No celular estreito a marca e os atalhos empilham e já passam
-    // do mínimo; a altura mínima nunca encolhe o cabeçalho.
-    expect(phoneWeb, greaterThanOrEqualTo(phoneNative));
+    // No celular web os atalhos moram no menu hambúrguer (#68): a
+    // barra compacta de 64 fica mais baixa que o topo nativo, onde
+    // marca e atalhos empilham. A altura mínima nunca encolhe a barra.
+    expect(phoneWeb, lessThan(phoneNative));
+    expect(find.text('Menu'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
