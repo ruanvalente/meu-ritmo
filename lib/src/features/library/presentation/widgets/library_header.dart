@@ -20,6 +20,7 @@ class LibraryHeader extends StatefulWidget {
   const LibraryHeader({
     required this.onOpenProgress,
     required this.onOpenSupport,
+    this.onOpenAppearance,
     this.greetingName,
     this.isWeb = kIsWeb,
     this.clock = DateTime.now,
@@ -29,6 +30,9 @@ class LibraryHeader extends StatefulWidget {
 
   final VoidCallback onOpenProgress;
   final VoidCallback onOpenSupport;
+
+  /// Entrada "Aparência" da web (#69); `null` fora dela.
+  final VoidCallback? onOpenAppearance;
   final String? greetingName;
 
   /// Na web, a linha marca/atalhos é a barra superior da faixa
@@ -128,6 +132,15 @@ class _LibraryHeaderState extends State<LibraryHeader>
           labelStyle: labelStyle,
           onPressed: widget.onOpenSupport,
         ),
+        if (widget.onOpenAppearance case final onOpenAppearance?) ...[
+          const SizedBox(width: AppSpacing.minGapBetweenTargets),
+          _HeaderAction(
+            icon: Icons.contrast,
+            label: 'Aparência',
+            labelStyle: labelStyle,
+            onPressed: onOpenAppearance,
+          ),
+        ],
       ],
     );
     final topBar = _topBar(
@@ -135,6 +148,7 @@ class _LibraryHeaderState extends State<LibraryHeader>
       actions: actions,
       brandStyle: brandStyle,
       labelStyle: labelStyle,
+      hasAppearance: widget.onOpenAppearance != null,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -185,6 +199,7 @@ Widget _topBar({
   required Widget actions,
   required TextStyle brandStyle,
   required TextStyle labelStyle,
+  required bool hasAppearance,
 }) {
   return LayoutBuilder(
     builder: (context, constraints) {
@@ -192,6 +207,7 @@ Widget _topBar({
         context,
         brandStyle: brandStyle,
         labelStyle: labelStyle,
+        hasAppearance: hasAppearance,
       );
       final gap = AppSpacing.minGapBetweenTargets;
       if (measure.brandWidth + gap + measure.actionsWidth <=
@@ -282,6 +298,7 @@ class _HeaderMeasure {
     BuildContext context, {
     required TextStyle brandStyle,
     required TextStyle labelStyle,
+    required bool hasAppearance,
   }) {
     final scaler = MediaQuery.textScalerOf(context);
     final direction = Directionality.of(context);
@@ -324,7 +341,10 @@ class _HeaderMeasure {
       actionsWidth:
           actionWidth('Progresso') +
           AppSpacing.minGapBetweenTargets +
-          actionWidth('Apoie'),
+          actionWidth('Apoie') +
+          (hasAppearance
+              ? AppSpacing.minGapBetweenTargets + actionWidth('Aparência')
+              : 0),
     );
   }
 

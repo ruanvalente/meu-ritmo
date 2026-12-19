@@ -41,25 +41,28 @@ class AppColors {
   );
 }
 
+/// Escuro quente validado no protótipo web (p. 11, issue #69):
+/// fundo marrom quente, pílula creme invertida e terracota
+/// clareada — sem preto puro e sem branco puro na leitura.
 class AppColorsDark {
   const AppColorsDark._();
 
-  static const Color bg = Color(0xFF201B16);
-  static const Color surface = Color(0xFF2A241E);
-  static const Color surface2 = Color(0xFF372E25);
+  static const Color bg = Color(0xFF211D18);
+  static const Color surface = Color(0xFF2C2721);
+  static const Color surface2 = Color(0xFF383027);
   static const Color presentation = surface2;
-  static const Color border = surface2;
+  static const Color border = Color(0xFF4A4034);
   static const Color text = Color(0xFFF2EEE3);
-  static const Color textMuted = Color(0xFFD8CBB6);
+  static const Color textMuted = Color(0xFFC9C2B0);
   static const Color primary = Color(0xFFF2EEE3);
   static const Color primaryText = Color(0xFF1A1815);
-  static const Color accent = Color(0xFFE0A37E);
+  static const Color accent = Color(0xFFE8A87C);
   static const Color marigold = AppColors.marigold;
   static const Color focusRing = primary;
   static const Color floatingBar = surface;
-  static const Color gradientStart = Color(0xFF2A241E);
-  static const Color gradientEnd = Color(0xFF372E25);
-  static const Color highlight = Color(0xFF4A4420);
+  static const Color gradientStart = surface2;
+  static const Color gradientEnd = surface;
+  static const Color highlight = Color(0xFF5A4D1F);
   static const Color errorText = Color(0xFFE8AFA3);
   static const Color errorBg = Color(0xFF3A2320);
 }

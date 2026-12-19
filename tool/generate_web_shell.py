@@ -14,6 +14,9 @@ Mapeamento (token -> casca web):
                                   `background_color`/`theme_color`
 - `AppColors.primary`          -> `--mr-primary` (texto da espera)
 - `AppColors.textMuted`        -> `--mr-text-muted` (frase)
+- `AppColorsDark.bg`           -> `--mr-bg-dark` (espera escura, #69)
+- `AppColorsDark.text`         -> `--mr-text-dark` (marca no escuro)
+- `AppColorsDark.textMuted`    -> `--mr-text-muted-dark` (frase escura)
 - `AppSpacing.betweenCards`    -> `--espera-gap`
 - `AppSpacing.marginTablet`    -> `--espera-padding`
 - `AppTextStyles.displayTitle` -> marca: família display + fallback,
@@ -84,11 +87,11 @@ def color_hex(segment, name):
     match = search(
         segment,
         rf"static const Color {name} = Color\(0x([0-9A-Fa-f]{{8}})\);",
-        f"AppColors.{name}",
+        f"token de cor {name}",
     )
     argb = match.group(1).upper()
     if not argb.startswith("FF"):
-        fail(f"AppColors.{name} não é opaca (0x{argb}); a casca web usa hex")
+        fail(f"token de cor {name} não é opaco (0x{argb}); a casca web usa hex")
     return f"#{argb[2:]}"
 
 
@@ -156,7 +159,9 @@ def fmt_family(names):
 
 
 def token_values():
-    colors = class_segment(read(DESIGN / "colors.dart"), "AppColors", "AppColorsDark")
+    colors_source = read(DESIGN / "colors.dart")
+    colors = class_segment(colors_source, "AppColors", "AppColorsDark")
+    colors_dark = class_segment(colors_source, "AppColorsDark")
     typography_source = read(DESIGN / "typography.dart")
     typography = class_segment(typography_source, "AppTypography", "AppTextStyles")
     spacing = class_segment(read(DESIGN / "spacing.dart"), "AppSpacing")
@@ -176,6 +181,9 @@ def token_values():
         "bg": color_hex(colors, "bg"),
         "primary": color_hex(colors, "primary"),
         "text_muted": color_hex(colors, "textMuted"),
+        "bg_dark": color_hex(colors_dark, "bg"),
+        "text_dark": color_hex(colors_dark, "text"),
+        "text_muted_dark": color_hex(colors_dark, "textMuted"),
         "gap": double_value(spacing, "betweenCards", "AppSpacing"),
         "padding": double_value(spacing, "marginTablet", "AppSpacing"),
         "marca_family": fmt_family(marca_families),
@@ -196,6 +204,9 @@ def render_token_block(values):
         ("--mr-bg", values["bg"]),
         ("--mr-primary", values["primary"]),
         ("--mr-text-muted", values["text_muted"]),
+        ("--mr-bg-dark", values["bg_dark"]),
+        ("--mr-text-dark", values["text_dark"]),
+        ("--mr-text-muted-dark", values["text_muted_dark"]),
         ("--espera-gap", fmt_px(values["gap"])),
         ("--espera-padding", fmt_px(values["padding"])),
         ("--marca-font-family", values["marca_family"]),

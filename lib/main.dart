@@ -10,6 +10,10 @@ import 'src/core/storage/first_run_store.dart';
 import 'src/core/storage/greeting_name_store.dart';
 import 'src/core/storage/shared_preferences_first_run_store.dart';
 import 'src/core/storage/shared_preferences_greeting_name_store.dart';
+import 'src/core/theme/appearance_preference.dart';
+import 'src/core/theme/appearance_store.dart';
+import 'src/core/theme/appearance_view_model.dart';
+import 'src/core/theme/shared_preferences_appearance_store.dart';
 import 'src/core/tts/flutter_tts_speech_engine.dart';
 import 'src/core/tts/lazy_speech_engine.dart';
 import 'src/core/tts/speech_engine.dart';
@@ -31,9 +35,10 @@ Future<void> main() async {
   await importBundle.discardInterruptedCapture();
   const store = SharedPreferencesFirstRunStore();
   const nameStore = SharedPreferencesGreetingNameStore();
+  const appearanceStore = SharedPreferencesAppearanceStore();
   // Flag e nome lidos no mesmo bootstrap: a primeira tela já nasce com
   // a saudação certa, sem piscar de "Olá." para "Olá, Maria.".
-  final (seen, greetingName) = await (
+  final (seen, greetingName, appearance) = await (
     _loadSeenFlag(store),
     // Fail-closed: sem exclusão de backup confirmada, o nome não é
     // exibido nesta sessão e tenta-se remover o conteúdo guardado.
@@ -41,6 +46,12 @@ Future<void> main() async {
       store: nameStore,
       excludeFromBackup: excludePreferencesFromBackup,
     ),
+    // Aparência lida no bootstrap (#69): a primeira tela já nasce
+    // no tema escolhido, sem piscar. Só na web; o nativo segue o
+    // sistema, sem seletor nesta etapa.
+    kIsWeb
+        ? _loadAppearance(appearanceStore)
+        : Future.value(AppearancePreference.system),
   ).wait;
   final repository = createTextRepository(
     readyTextsSource: AssetReadyTextsSource(),
@@ -60,6 +71,10 @@ Future<void> main() async {
   );
   runApp(
     MeuRitmoApp(
+      appearanceViewModel: AppearanceViewModel(
+        appearanceStore,
+        initial: appearance,
+      ),
       onboardingViewModel: OnboardingViewModel(store, seen: seen),
       greetingNameViewModel: greetingNameViewModel,
       libraryViewModel: LibraryViewModel(repository),
@@ -98,5 +113,14 @@ Future<bool> _loadSeenFlag(FirstRunStore store) async {
     // Se a leitura da flag falhar no arranque, mostra-se o Onboarding e o
     // app segue — sem estado de erro visível.
     return false;
+  }
+}
+
+Future<AppearancePreference> _loadAppearance(AppearanceStore store) async {
+  try {
+    return await store.read();
+  } on Exception {
+    // Sem leitura, vale Sistema e o app abre — sem estado de erro.
+    return AppearancePreference.system;
   }
 }
