@@ -8,7 +8,6 @@ import '../domain/import_draft.dart';
 import '../domain/import_files.dart';
 import 'pdf_text_extractor.dart';
 
-const _maxPdfBytes = 10 * 1024 * 1024;
 const _maxPhotoBytes = 12 * 1024 * 1024;
 const _channel = MethodChannel('com.ruanvalente.meuRitmo/import');
 const _tooLarge = ImportFileException(ImportFileIssue.fileTooLarge);
@@ -55,19 +54,15 @@ class MobileImportFiles implements ImportFiles {
       throw const ImportFileException(ImportFileIssue.pdfUnavailable);
     }
     if (bytes == null) return null;
-    if (bytes.length > _maxPdfBytes) throw _tooLarge;
-    if (!_startsWith(bytes, const [0x25, 0x50, 0x44, 0x46, 0x2d])) {
-      throw const ImportFileException(ImportFileIssue.pdfUnreadable);
-    }
-
-    try {
-      return await _readPdf(bytes);
-    } on ImportFileException {
-      rethrow;
-    } on Exception {
-      throw const ImportFileException(ImportFileIssue.pdfUnreadable);
-    }
+    return readPdfBytes(bytes);
   }
+
+  @override
+  Future<String> readPdfBytes(Uint8List bytes) => readPdfBytesValidated(
+    bytes,
+    read: _readPdf,
+    signatureIssue: ImportFileIssue.pdfUnreadable,
+  );
 
   @override
   Future<String?> photographPage() async {

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:meu_ritmo/src/core/platform/report_sharer.dart';
 import 'package:meu_ritmo/src/core/tts/speech_engine.dart';
@@ -31,6 +32,10 @@ class FakeSpeechEngine implements SpeechEngine {
 class FakeImportFiles implements ImportFiles {
   @override
   Future<String?> openPdf() async => null;
+
+  @override
+  Future<String> readPdfBytes(Uint8List bytes) async =>
+      throw const ImportFileException(ImportFileIssue.unsupportedPdf);
 
   @override
   Future<String?> photographPage() async => null;

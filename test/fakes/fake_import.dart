@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:meu_ritmo/src/features/import/domain/import_draft.dart';
 import 'package:meu_ritmo/src/features/import/domain/import_files.dart';
 import 'package:meu_ritmo/src/features/import/domain/import_repository.dart';
@@ -7,9 +9,19 @@ class FakeImportFiles implements ImportFiles {
 
   Future<String?> Function()? pdf;
   Future<String?> Function()? photo;
+  Future<String> Function(Uint8List)? droppedPdf;
 
   @override
   Future<String?> openPdf() async => pdf?.call();
+
+  @override
+  Future<String> readPdfBytes(Uint8List bytes) async {
+    final read = droppedPdf;
+    if (read == null) {
+      throw const ImportFileException(ImportFileIssue.unsupportedPdf);
+    }
+    return read(bytes);
+  }
 
   @override
   Future<String?> photographPage() async => photo?.call();

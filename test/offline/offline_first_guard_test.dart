@@ -25,6 +25,10 @@ void main() {
       final pubspec = File('pubspec.yaml').readAsStringSync();
       final direct = _directDependencies(pubspec);
       expect(direct, {
+        // file_picker e sqflite_common_ffi_web: seletor/download e
+        // biblioteca persistente no navegador, gate da issue #70
+        // aprovado pelo Ruan em 2026-12-19 (sem rede).
+        'file_picker',
         'flutter',
         // flutter_svg: mascote coruja, gate da issue #27 (sem rede).
         'flutter_svg',
@@ -37,6 +41,7 @@ void main() {
         'share_plus',
         'shared_preferences',
         'sqflite',
+        'sqflite_common_ffi_web',
       });
     });
 

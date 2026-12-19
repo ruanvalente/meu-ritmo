@@ -19,6 +19,7 @@ import 'src/features/import/viewmodels/import_view_model.dart';
 import 'src/features/library/data/ready_texts_source.dart';
 import 'src/features/library/data/text_repository_factory.dart';
 import 'src/features/library/viewmodels/library_view_model.dart';
+import 'src/features/progress/data/file_picker_library_files.dart';
 import 'src/features/progress/viewmodels/progress_view_model.dart';
 import 'src/features/reader/viewmodels/configure_reading_view_model.dart';
 import 'src/features/reader/viewmodels/session_view_model.dart';
@@ -86,6 +87,8 @@ Future<void> main() async {
         reportSharer: const SharePlusReportSharer(),
         greetingNameViewModel: greetingNameViewModel,
         preferencesStore: preferencesStore,
+        backupStore: repository,
+        libraryFiles: const FilePickerLibraryFiles(),
       ),
     ),
   );
