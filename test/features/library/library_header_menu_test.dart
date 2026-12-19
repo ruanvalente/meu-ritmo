@@ -63,12 +63,13 @@ Future<void> _pump(
   WidgetTester tester,
   _Counts counts, {
   double width = 390,
+  double height = 844,
   bool isWeb = true,
   double textScale = 1,
   bool dark = false,
   bool disableAnimations = false,
 }) async {
-  tester.view.physicalSize = Size(width, 844);
+  tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -290,6 +291,24 @@ void main() {
         }
       });
     }
+
+    testWidgets('viewport baixa (390x300): painel cabe e rola até '
+        '+ Novo texto', (tester) async {
+      final counts = _Counts();
+      await _pump(tester, counts, height: 300);
+      await _openMenu(tester);
+
+      expect(tester.takeException(), isNull);
+      final panel = tester.getRect(
+        find.byKey(const ValueKey('library-menu-panel')),
+      );
+      expect(panel.bottom, lessThanOrEqualTo(300));
+      await tester.ensureVisible(find.text('+ Novo texto'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+ Novo texto'));
+      await tester.pumpAndSettle();
+      expect(counts.newText, 1);
+    });
 
     testWidgets('320 px a 200% abre sem overflow', (tester) async {
       final counts = _Counts();

@@ -60,7 +60,10 @@ class LibraryMenuButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(expanded ? Icons.close : Icons.menu, size: 20),
+              Icon(
+                expanded ? Icons.close : Icons.menu,
+                size: LibraryLayout.menuButtonIconSize,
+              ),
               const SizedBox(width: AppSpacing.grid),
               Text(label, softWrap: false, maxLines: 1),
             ],
@@ -93,6 +96,9 @@ class LibraryMenuOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final panelTop = anchorRect.bottom + AppSpacing.grid;
+    final availableHeight =
+        MediaQuery.sizeOf(context).height - panelTop - AppSpacing.marginPhone;
     final panel = Material(
       key: const ValueKey('library-menu-panel'),
       color: palette.surface,
@@ -102,74 +108,87 @@ class LibraryMenuOverlay extends StatelessWidget {
         side: BorderSide(color: palette.border, width: restingBorderWidth),
       ),
       shadowColor: Colors.transparent,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppRadius.card),
-          boxShadow: const [AppColors.floatingBarShadow],
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: availableHeight > 0 ? availableHeight : 0,
         ),
-        padding: const EdgeInsets.all(AppSpacing.grid),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _MenuItem(
-              icon: Icons.home_outlined,
-              label: 'Início',
-              current: true,
-              onPressed: () => onAction(LibraryMenuAction.home),
-            ),
-            _MenuItem(
-              icon: Icons.bar_chart,
-              label: 'Progresso',
-              onPressed: () => onAction(LibraryMenuAction.progress),
-            ),
-            _MenuItem(
-              icon: Icons.volunteer_activism,
-              label: 'Apoie',
-              onPressed: () => onAction(LibraryMenuAction.support),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.grid,
-                vertical: AppSpacing.grid,
-              ),
-              child: Divider(height: restingBorderWidth, color: palette.border),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.grid / 2,
-              ),
-              child: ElevatedButton(
-                clipBehavior: Clip.none,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: palette.primary,
-                  foregroundColor: palette.primaryText,
-                  minimumSize: const Size.fromHeight(
-                    AppSpacing.primaryButtonMinHeight,
-                  ),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            boxShadow: const [AppColors.floatingBarShadow],
+          ),
+          padding: const EdgeInsets.all(AppSpacing.grid),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _MenuItem(
+                  icon: Icons.home_outlined,
+                  label: 'Início',
+                  current: true,
+                  onPressed: () => onAction(LibraryMenuAction.home),
+                ),
+                _MenuItem(
+                  icon: Icons.bar_chart,
+                  label: 'Progresso',
+                  onPressed: () => onAction(LibraryMenuAction.progress),
+                ),
+                _MenuItem(
+                  icon: Icons.volunteer_activism,
+                  label: 'Apoie',
+                  onPressed: () => onAction(LibraryMenuAction.support),
+                ),
+                Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.grid * 2,
+                    horizontal: AppSpacing.grid,
                     vertical: AppSpacing.grid,
                   ),
-                  shape: const StadiumBorder(),
-                  textStyle: AppTextStyles.button,
-                  backgroundBuilder: focusRingBackgroundBuilder(
-                    radius: AppRadius.pill,
+                  child: Divider(
+                    height: restingBorderWidth,
+                    color: palette.border,
                   ),
                 ),
-                onPressed: () => onAction(LibraryMenuAction.newText),
-                child: const Text('+ Novo texto', textAlign: TextAlign.center),
-              ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.grid / 2,
+                  ),
+                  child: ElevatedButton(
+                    clipBehavior: Clip.none,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: palette.primary,
+                      foregroundColor: palette.primaryText,
+                      minimumSize: const Size.fromHeight(
+                        AppSpacing.primaryButtonMinHeight,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.grid * 2,
+                        vertical: AppSpacing.grid,
+                      ),
+                      shape: const StadiumBorder(),
+                      textStyle: AppTextStyles.button,
+                      backgroundBuilder: focusRingBackgroundBuilder(
+                        radius: AppRadius.pill,
+                      ),
+                    ),
+                    onPressed: () => onAction(LibraryMenuAction.newText),
+                    child: const Text(
+                      '+ Novo texto',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.grid / 2),
+              ],
             ),
-            const SizedBox(height: AppSpacing.grid / 2),
-          ],
+          ),
         ),
       ),
     );
     final positioned = Positioned(
       left: AppSpacing.marginPhone,
       right: AppSpacing.marginPhone,
-      top: anchorRect.bottom + AppSpacing.grid,
+      top: panelTop,
       child: Semantics(
         container: true,
         label: 'Menu de navegação',
@@ -182,7 +201,10 @@ class LibraryMenuOverlay extends StatelessWidget {
                 builder: (context, value, child) => Opacity(
                   opacity: value,
                   child: Transform.translate(
-                    offset: Offset(0, -6 * (1 - value)),
+                    offset: Offset(
+                      0,
+                      -LibraryLayout.menuSlideDistance * (1 - value),
+                    ),
                     child: child,
                   ),
                 ),
@@ -251,8 +273,12 @@ class _MenuItem extends StatelessWidget {
           onPressed: onPressed,
           child: Row(
             children: [
-              Icon(icon, size: 24, color: foreground),
-              const SizedBox(width: AppSpacing.grid + 4),
+              Icon(
+                icon,
+                size: LibraryLayout.menuItemIconSize,
+                color: foreground,
+              ),
+              const SizedBox(width: LibraryLayout.menuItemIconGap),
               Expanded(child: Text(label)),
             ],
           ),
