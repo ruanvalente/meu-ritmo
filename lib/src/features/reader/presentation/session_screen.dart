@@ -9,6 +9,7 @@ import '../../../core/design/button_styles.dart';
 import '../../../core/design/palette.dart';
 import '../../../core/design/radius.dart';
 import '../../../core/design/reader_layout.dart';
+import '../../../core/design/responsive_layout.dart';
 import '../../../core/design/spacing.dart';
 import '../../../core/design/text_scale.dart';
 import '../../../core/design/typography.dart';
@@ -357,7 +358,9 @@ class _SessionScreenState extends State<SessionScreen>
             _timeUp(context)
           else ...[
             _controls(context),
-            if (widget.isWeb && MediaQuery.sizeOf(context).width >= 600) ...[
+            if (widget.isWeb &&
+                MediaQuery.sizeOf(context).width >=
+                    ResponsiveLayout.tabletBreakpoint) ...[
               const SizedBox(height: AppSpacing.betweenCards),
               ExcludeSemantics(
                 child: Text(
