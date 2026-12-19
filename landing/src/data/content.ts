@@ -154,7 +154,7 @@ export const antesDaWeb: Card[] = [
   },
   {
     title: 'Seus dados',
-    body: 'Ficam neste navegador. Exporte a biblioteca para guardar uma cópia ou levar ao app.',
+    body: 'Ficam neste navegador. Exporte a biblioteca para guardar uma cópia ou levar para outro navegador.',
   },
 ];
 
@@ -177,7 +177,7 @@ export const bomSaber: Card[] = [
   },
   {
     title: 'Seu progresso fica com você',
-    body: 'Textos e progresso ficam guardados onde você lê — no aparelho ou neste navegador — sem conta. Para levar a biblioteca de um lugar para outro, exporte de um e importe no outro.',
+    body: 'Textos e progresso ficam guardados onde você lê — no aparelho ou neste navegador — sem conta. Na web, você pode exportar a biblioteca e importar em outro navegador; o app Android guarda a dele separadamente.',
   },
 ];
 
@@ -210,7 +210,7 @@ export const faq: FaqItem[] = [
   {
     question: 'Meus textos sincronizam entre o navegador e o app?',
     answer:
-      'Não automaticamente: cada um guarda a sua biblioteca, sem conta. Você pode exportar a biblioteca de um e importar no outro quando quiser.',
+      'Não automaticamente: cada um guarda a sua biblioteca, sem conta. A exportação e a importação da biblioteca funcionam entre navegadores; o app Android ainda não importa nem exporta essa cópia.',
   },
   {
     question: 'Meus textos vão para algum servidor?',
