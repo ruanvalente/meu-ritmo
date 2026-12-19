@@ -34,15 +34,19 @@ Widget _app(
     theme: AppTheme.light,
     darkTheme: AppTheme.dark,
     themeMode: brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
-    home: MediaQuery(
-      data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
-      child: Scaffold(
-        body: Builder(
-          builder: (context) => Center(
-            child: ElevatedButton(
-              onPressed: () => showAppearancePanel(context, viewModel),
-              child: const Text('Aparência'),
-            ),
+    // No builder, para a escala valer também na rota do diálogo.
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(
+        context,
+      ).copyWith(textScaler: TextScaler.linear(textScale)),
+      child: child!,
+    ),
+    home: Scaffold(
+      body: Builder(
+        builder: (context) => Center(
+          child: ElevatedButton(
+            onPressed: () => showAppearancePanel(context, viewModel),
+            child: const Text('Aparência'),
           ),
         ),
       ),
@@ -143,6 +147,26 @@ void main() {
     final escuro = tester.getTopLeft(find.bySemanticsLabel('Escuro'));
     expect(claro.dy, greaterThan(sistema.dy));
     expect(escuro.dy, greaterThan(claro.dy));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('janela baixa a 200%: painel rola e Fechar continua '
+      'alcançável, sem transbordar (#69)', (tester) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final viewModel = _viewModel();
+    addTearDown(viewModel.dispose);
+    await tester.pumpWidget(_app(viewModel, textScale: 2));
+    await tester.tap(find.text('Aparência'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.text('Fechar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fechar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sistema'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

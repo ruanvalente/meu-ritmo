@@ -35,12 +35,14 @@ class AppearanceViewModel extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
 
   Future<void> select(AppearancePreference preference) async {
-    if (preference == _preference) return;
     if (_saving) {
-      // Toque rápido em outra opção: vale a última escolha.
+      // Toque rápido durante a gravação: vale a última escolha,
+      // mesmo se ela voltar à opção otimista já em gravação —
+      // senão uma escolha intermediária ficaria na fila e venceria.
       _pending = preference;
       return;
     }
+    if (preference == _preference) return;
     final previous = _preference;
     _preference = preference;
     _errorMessage = null;

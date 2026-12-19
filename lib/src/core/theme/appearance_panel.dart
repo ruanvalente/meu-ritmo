@@ -42,7 +42,10 @@ class AppearancePanel extends StatelessWidget {
         constraints: const BoxConstraints(
           maxWidth: AppearanceLayout.panelMaxWidth,
         ),
-        child: Padding(
+        // Rolável na vertical: a 200% ou numa janela baixa o
+        // conteúdo passa da altura do diálogo; rolar mantém texto
+        // e alvos no tamanho cheio, sem cortar o "Fechar".
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.marginTablet),
           child: ListenableBuilder(
             listenable: viewModel,

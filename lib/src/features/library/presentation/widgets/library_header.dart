@@ -115,9 +115,14 @@ class _LibraryHeaderState extends State<LibraryHeader>
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.betweenCards),
       child: Text('Meu Ritmo', style: brandStyle),
     );
-    final actions = Row(
+    // Wrap, não Row: com "Aparência" (#69) o grupo de três pode
+    // passar da largura a 320 px com fonte a 200%; os atalhos
+    // quebram para a linha de baixo sem cortar rótulo nem alvo.
+    final actions = Wrap(
       key: const ValueKey('library-header-actions'),
-      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.minGapBetweenTargets,
+      runSpacing: AppSpacing.minGapBetweenTargets,
+      alignment: WrapAlignment.end,
       children: [
         _HeaderAction(
           icon: Icons.bar_chart,
@@ -125,22 +130,19 @@ class _LibraryHeaderState extends State<LibraryHeader>
           labelStyle: labelStyle,
           onPressed: widget.onOpenProgress,
         ),
-        const SizedBox(width: AppSpacing.minGapBetweenTargets),
         _HeaderAction(
           icon: Icons.volunteer_activism,
           label: 'Apoie',
           labelStyle: labelStyle,
           onPressed: widget.onOpenSupport,
         ),
-        if (widget.onOpenAppearance case final onOpenAppearance?) ...[
-          const SizedBox(width: AppSpacing.minGapBetweenTargets),
+        if (widget.onOpenAppearance case final onOpenAppearance?)
           _HeaderAction(
             icon: Icons.contrast,
             label: 'Aparência',
             labelStyle: labelStyle,
             onPressed: onOpenAppearance,
           ),
-        ],
       ],
     );
     final topBar = _topBar(
@@ -285,8 +287,9 @@ class _HeaderAction extends StatelessWidget {
 }
 
 /// Larguras reais da marca e do grupo de atalhos no estilo, escala e
-/// direção atuais (DESIGN.md §4.2). O grupo é indivisível: quem cede
-/// é a marca, quebrando no espaço, e depois o grupo desce inteiro.
+/// direção atuais (DESIGN.md §4.2). Quem cede primeiro é a marca,
+/// quebrando no espaço; depois o grupo desce inteiro e, se ainda
+/// não couber (três atalhos a 200%), os atalhos quebram em linhas.
 class _HeaderMeasure {
   const _HeaderMeasure({
     required this.brandWidth,

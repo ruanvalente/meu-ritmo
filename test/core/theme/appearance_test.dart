@@ -129,6 +129,23 @@ void main() {
       expect(store.stored, AppearancePreference.light);
     });
 
+    test('voltar à opção em gravação cancela a intermediária: '
+        'vale o último toque', () async {
+      final gate = Completer<void>();
+      final store = _SlowAppearanceStore(gate.future);
+      final viewModel = AppearanceViewModel(store, syncShell: (_) {});
+      addTearDown(viewModel.dispose);
+
+      final first = viewModel.select(AppearancePreference.dark);
+      await viewModel.select(AppearancePreference.light);
+      await viewModel.select(AppearancePreference.dark);
+      gate.complete();
+      await first;
+
+      expect(viewModel.preference, AppearancePreference.dark);
+      expect(store.stored, AppearancePreference.dark);
+    });
+
     test('falha ao guardar reverte e diz com calma, sem fingir', () async {
       final store = _FakeAppearanceStore()..failSave = true;
       final synced = <AppearancePreference>[];
