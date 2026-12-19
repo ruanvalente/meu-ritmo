@@ -155,14 +155,7 @@ class LibraryBackup {
   String encode() {
     if (texts.length > _maxTexts ||
         sessions.length > _maxSessions ||
-        answers.length > _maxAnswers ||
-        texts.any(
-          (text) =>
-              text.blocks.isEmpty ||
-              text.blocks.length > _maxBlocksPerText ||
-              text.blocks.fold<int>(0, (sum, block) => sum + block.length) >
-                  maxImportTextLength,
-        )) {
+        answers.length > _maxAnswers) {
       throw const LibraryBackupException(LibraryBackupIssue.tooLarge);
     }
     final encoded = const JsonEncoder.withIndent('  ').convert({
