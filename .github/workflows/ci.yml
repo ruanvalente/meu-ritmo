@@ -1,11 +1,9 @@
 name: CI
 
-# NOTE: do not pin flutter-version as a range (e.g. "3.14.x").
-# subosito/flutter-action@v2 resolved "3.14.x" to 3.38.7 and passed
-# that value as the channel, failing with:
-# "The channel '3.38.7' is not a valid channel."
-# Using only channel: stable installs the latest stable SDK.
-# (skill ninho-flutter-ci §2 — lição aprendida no Ninho, herdada aqui.)
+# Versão exata comprovada pela CI Linux/macOS; não usar faixa (3.x).
+# Ver docs/ci-flutter-baseline.md para medição e atualização do SDK.
+env:
+  FLUTTER_CI_VERSION: '3.50.3'
 
 on:
   pull_request:
@@ -25,6 +23,10 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_CI_VERSION }}
+          cache: true
+          cache-key: 'flutter-ci-v1-:os:-:arch:-:channel:-:version:-:hash:'
+          pub-cache-key: 'pub-ci-v1-:os:-:arch:-:channel:-:version:'
 
       - name: Install dependencies
         run: flutter pub get
@@ -47,6 +49,10 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_CI_VERSION }}
+          cache: true
+          cache-key: 'flutter-ci-v1-:os:-:arch:-:channel:-:version:-:hash:'
+          pub-cache-key: 'pub-ci-v1-:os:-:arch:-:channel:-:version:'
 
       - name: Install dependencies
         run: flutter pub get
@@ -66,6 +72,10 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_CI_VERSION }}
+          cache: true
+          cache-key: 'flutter-ci-v1-:os:-:arch:-:channel:-:version:-:hash:'
+          pub-cache-key: 'pub-ci-v1-:os:-:arch:-:channel:-:version:'
 
       - name: Install dependencies
         run: flutter pub get
@@ -104,6 +114,10 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_CI_VERSION }}
+          cache: true
+          cache-key: 'flutter-ci-v1-:os:-:arch:-:channel:-:version:-:hash:'
+          pub-cache-key: 'pub-ci-v1-:os:-:arch:-:channel:-:version:'
 
       - name: Install dependencies
         run: flutter pub get
@@ -142,6 +156,10 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_CI_VERSION }}
+          cache: true
+          cache-key: 'flutter-ci-v1-:os:-:arch:-:channel:-:version:-:hash:'
+          pub-cache-key: 'pub-ci-v1-:os:-:arch:-:channel:-:version:'
 
       - name: Install dependencies
         run: flutter pub get
@@ -236,6 +254,10 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_CI_VERSION }}
+          cache: true
+          cache-key: 'flutter-ci-v1-:os:-:arch:-:channel:-:version:-:hash:'
+          pub-cache-key: 'pub-ci-v1-:os:-:arch:-:channel:-:version:'
 
       - name: Install dependencies
         run: flutter pub get
