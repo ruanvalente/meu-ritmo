@@ -218,7 +218,8 @@ jobs:
   integration-ios:
     name: Integration tests (iOS simulator)
     runs-on: macos-latest
-    needs: analyze-test
+    # No artifacts or inputs from analyze-test: run in parallel.
+    # Analyze & test remains an independent check for this workflow.
     timeout-minutes: 40
     permissions:
       contents: read
