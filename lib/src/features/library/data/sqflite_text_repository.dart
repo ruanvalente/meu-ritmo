@@ -22,7 +22,7 @@ import 'library_text_mapper.dart';
 import 'ready_texts_source.dart';
 
 const String _databaseName = 'meu_ritmo.db';
-const int _databaseVersion = 4;
+const int _databaseVersion = 5;
 const String _readyOriginValue = 'pronto';
 
 const String _commonSelect = '''
@@ -127,7 +127,8 @@ class SqfliteTextRepository
         maior_posicao_bloco INTEGER NOT NULL DEFAULT 0
           CHECK (maior_posicao_bloco >= 0),
         ultima_leitura_em INTEGER,
-        criado_em INTEGER NOT NULL
+        criado_em INTEGER NOT NULL,
+        titulo_atualizado_em INTEGER
       );
     ''');
     await db.execute(
@@ -173,8 +174,8 @@ class SqfliteTextRepository
   /// v2→v3: tabela de sessões (MR-07, ADR-0009), aditiva e sem
   /// backfill — sessão passada não é inventada. v3→v4: tabela de
   /// respostas de compreensão (MR-08, ADR-0010), também aditiva e
-  /// sem backfill — resposta passada não é inventada. Tudo numa
-  /// transação só do sqflite: ou migra inteiro, ou nada muda.
+  /// sem backfill. v4→v5: relógio separado para títulos de prontos.
+  /// Tudo numa transação do sqflite.
   Future<void> _upgradeSchema(
     sqflite.Database db,
     int oldVersion,
@@ -193,6 +194,42 @@ class SqfliteTextRepository
     if (oldVersion < 4) {
       await _createComprehensionAnswersTable(db);
     }
+    if (oldVersion < 5) {
+      await _migrateReadyTitleTimestamps(db);
+    }
+  }
+
+  Future<void> _migrateReadyTitleTimestamps(sqflite.Database db) async {
+    final columns = await db.rawQuery('PRAGMA table_info(textos)');
+    if (!columns.any((column) => column['name'] == 'titulo_atualizado_em')) {
+      await db.execute(
+        'ALTER TABLE textos ADD COLUMN titulo_atualizado_em INTEGER',
+      );
+    }
+
+    final untracked = await db.query(
+      'textos',
+      columns: ['id'],
+      where: 'origem = ? AND titulo_atualizado_em IS NULL',
+      whereArgs: [_readyOriginValue],
+      limit: 1,
+    );
+    if (untracked.isEmpty) return;
+
+    // A v4 não registrava edições de título. Para títulos que diferem do
+    // catálogo, use a atividade anterior como aproximação, não a migração.
+    final catalog = await readyTextsSource.load();
+    final batch = db.batch();
+    for (final entry in catalog) {
+      batch.rawUpdate(
+        'UPDATE textos SET titulo_atualizado_em = '
+        'MAX(criado_em, COALESCE(ultima_leitura_em, 0)) '
+        'WHERE id = ? AND origem = ? AND titulo != ? '
+        'AND titulo_atualizado_em IS NULL',
+        [entry.id, _readyOriginValue, entry.titulo],
+      );
+    }
+    await batch.commit(noResult: true);
   }
 
   /// `IF NOT EXISTS` é o rollback seguro: um build v2 sobre um
@@ -333,11 +370,13 @@ class SqfliteTextRepository
     if (draft.origin == TextOrigin.ready) {
       final id = draft.readyId;
       if (id == null) throw StateError('Texto pronto sem ID.');
-      final count = await db.update(
-        'textos',
-        {'titulo': title},
-        where: 'id = ? AND origem = ?',
-        whereArgs: [id, _readyOriginValue],
+      final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+      final count = await db.rawUpdate(
+        'UPDATE textos SET titulo = ?, titulo_atualizado_em = '
+        'CASE WHEN titulo <> ? THEN '
+        'MAX(?, COALESCE(titulo_atualizado_em, 0) + 1) '
+        'ELSE titulo_atualizado_em END WHERE id = ? AND origem = ?',
+        [title, title, now, id, _readyOriginValue],
       );
       if (count != 1) throw const FormatException('Texto pronto indisponível.');
       return (id: id, title: title);
@@ -660,8 +699,7 @@ class SqfliteTextRepository
   /// transação só: respostas, sessões, blocos e textos importados
   /// saem; os prontos ficam, resetados ao estado inicial (posição,
   /// marca d'água, última leitura e título). Pronto ausente é
-  /// ressemeado uma vez. Repetir é idempotente. Sem migração: o
-  /// esquema v4 não muda.
+  /// ressemeado uma vez. Repetir é idempotente.
   @override
   Future<void> eraseProgressData() async {
     final db = await _open();
@@ -701,7 +739,7 @@ class SqfliteTextRepository
         // título do catálogo volta (renomeação da pessoa sai).
         final updated = await txn.update(
           'textos',
-          {'titulo': text.titulo},
+          {'titulo': text.titulo, 'titulo_atualizado_em': null},
           where: 'id = ? AND origem = ?',
           whereArgs: [text.id, _readyOriginValue],
         );
@@ -779,6 +817,7 @@ class SqfliteTextRepository
       wordPosition: row['posicao_palavra'] as int,
       completedBlocks: row['maior_posicao_bloco'] as int,
       lastReadAtMs: lastReadAt,
+      titleUpdatedAtMs: row['titulo_atualizado_em'] as int?,
     );
   }
 
@@ -828,6 +867,7 @@ class SqfliteTextRepository
           continue;
         }
         final current = _backupTextFromRow(existing.first, const []);
+        final titleSource = text.titleWinnerAgainst(current);
         if (text.winsOver(current)) {
           await txn.delete(
             'blocos',
@@ -841,6 +881,7 @@ class SqfliteTextRepository
             text,
             insert: false,
             watermarkFloor: current.completedBlocks,
+            titleSource: titleSource,
           );
           appliedTexts++;
           blockCounts[text.id] = text.blocks.length;
@@ -851,6 +892,20 @@ class SqfliteTextRepository
           );
           final total = count.first['total'] as int;
           blockCounts[text.id] = total;
+          if (identical(titleSource, text) &&
+              (current.title != text.title ||
+                  current.titleUpdatedAtMs != text.titleUpdatedAtMs)) {
+            await txn.update(
+              'textos',
+              {
+                'titulo': text.title,
+                'titulo_atualizado_em': text.titleUpdatedAtMs,
+              },
+              where: 'id = ?',
+              whereArgs: [text.id],
+            );
+            appliedTexts++;
+          }
           // Posição perde, mas a marca mescla monotonicamente.
           await txn.rawUpdate(
             'UPDATE textos SET maior_posicao_bloco = '
@@ -946,10 +1001,12 @@ class SqfliteTextRepository
     BackupText text, {
     required bool insert,
     int watermarkFloor = 0,
+    BackupText? titleSource,
   }) async {
     final words = text.blocks.fold(0, (sum, block) => sum + countWords(block));
     final row = {
-      'titulo': text.title,
+      'titulo': (titleSource ?? text).title,
+      'titulo_atualizado_em': (titleSource ?? text).titleUpdatedAtMs,
       'origem': text.origin.dbValue,
       'palavras': words,
       'posicao_bloco': text.blockPosition,

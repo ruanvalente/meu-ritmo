@@ -166,7 +166,7 @@ void main() {
     await db.close();
   }
 
-  group('migração até a v4 (MR-07/MR-08)', () {
+  group('migração até a v5 (MR-07/MR-08)', () {
     test(
       'banco v2 real migra preservando biblioteca, posição e marca',
       () async {
@@ -189,7 +189,7 @@ void main() {
         final raw = await openRaw();
         addTearDown(raw.close);
         final version = await raw.rawQuery('PRAGMA user_version');
-        expect(version.single.values.single, 4);
+        expect(version.single.values.single, 5);
         final rows = await raw.query(
           'textos',
           columns: ['posicao_bloco', 'posicao_palavra', 'maior_posicao_bloco'],
@@ -202,7 +202,7 @@ void main() {
       },
     );
 
-    test('banco v1 real migra até a v4 com backfill da marca', () async {
+    test('banco v1 real migra até a v5 com backfill da marca', () async {
       await createDatabase(version: 1, withWatermark: false);
       final repository = buildRepository();
       addTearDown(repository.close);
@@ -216,10 +216,10 @@ void main() {
       final raw = await openRaw();
       addTearDown(raw.close);
       final version = await raw.rawQuery('PRAGMA user_version');
-      expect(version.single.values.single, 4);
+      expect(version.single.values.single, 5);
     });
 
-    test('instalação nova nasce v4, semeia uma vez e registra', () async {
+    test('instalação nova nasce v5, semeia uma vez e registra', () async {
       final source = _FakeReadyTextsSource(_approvedTexts());
       final repository = buildRepository(source: source);
       final snapshot = await repository.loadLibrary();

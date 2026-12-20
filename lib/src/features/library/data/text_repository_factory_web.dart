@@ -9,7 +9,7 @@ import 'sqflite_text_repository.dart';
 typedef AppTextRepository = SqfliteTextRepository;
 
 /// Na web a biblioteca persiste no navegador (issue #70): o mesmo
-/// repositório e o mesmo esquema v4 do celular, com SQLite WASM
+/// repositório e o mesmo esquema local do celular, com SQLite WASM
 /// guardado em IndexedDB. [prepareStorage] é do banco nativo e
 /// não se aplica; aqui pede-se armazenamento persistente ao
 /// navegador, quando ele oferece.

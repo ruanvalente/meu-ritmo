@@ -132,7 +132,13 @@ class MemoryTextRepository
       if (text == null || text.origin != TextOrigin.ready) {
         throw const FormatException('Texto pronto indisponível.');
       }
-      text.title = title;
+      if (text.title != title) {
+        text.title = title;
+        text.titleUpdatedAtMs = math.max(
+          _now().millisecondsSinceEpoch,
+          (text.titleUpdatedAtMs ?? 0) + 1,
+        );
+      }
       return (id: id, title: title);
     }
     final now = _now();
@@ -384,6 +390,7 @@ class MemoryTextRepository
       final existing = _texts[ready.id];
       if (existing != null && existing.origin == TextOrigin.ready) {
         existing.title = ready.titulo;
+        existing.titleUpdatedAtMs = null;
       } else {
         _insert(
           id: ready.id,
@@ -437,6 +444,7 @@ class MemoryTextRepository
       wordPosition: text.wordPosition,
       completedBlocks: text.watermark,
       lastReadAtMs: lastReadAt,
+      titleUpdatedAtMs: text.titleUpdatedAtMs,
     );
   }
 
@@ -479,7 +487,18 @@ class MemoryTextRepository
     final blockCounts = <String, int>{};
     for (final text in backup.texts) {
       final existing = _texts[text.id];
-      if (existing != null && !text.winsOver(_backupText(existing))) {
+      final current = existing == null ? null : _backupText(existing);
+      final titleSource = current == null
+          ? text
+          : text.titleWinnerAgainst(current);
+      if (existing != null && current != null && !text.winsOver(current)) {
+        if (identical(titleSource, text) &&
+            (existing.title != text.title ||
+                existing.titleUpdatedAtMs != text.titleUpdatedAtMs)) {
+          existing.title = text.title;
+          existing.titleUpdatedAtMs = text.titleUpdatedAtMs;
+          appliedTexts++;
+        }
         // Posição perde, mas a marca mescla monotonicamente.
         final merged = text.completedBlocks > existing.blocks.length
             ? existing.blocks.length
@@ -491,7 +510,7 @@ class MemoryTextRepository
       final replacement =
           _MemoryText(
               id: text.id,
-              title: text.title,
+              title: titleSource.title,
               origin: text.origin,
               blocks: List.of(text.blocks),
               words: text.blocks.fold(
@@ -506,6 +525,7 @@ class MemoryTextRepository
             )
             ..blockPosition = text.blockPosition
             ..wordPosition = text.wordPosition
+            ..titleUpdatedAtMs = titleSource.titleUpdatedAtMs
             ..watermark = existing == null
                 ? text.completedBlocks
                 : (text.completedBlocks > existing.watermark
@@ -604,6 +624,7 @@ class _MemoryText {
 
   final String id;
   String title;
+  int? titleUpdatedAtMs;
   final TextOrigin origin;
   final List<String> blocks;
   final int words;
