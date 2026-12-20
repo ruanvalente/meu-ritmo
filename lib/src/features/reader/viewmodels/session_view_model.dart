@@ -16,8 +16,8 @@ import '../../settings/domain/reading_preferences_store.dart';
 import '../domain/reading_text.dart';
 import '../domain/speech_progress_tracker.dart';
 import '../domain/word_tokens.dart';
-import 'coalescing_saver.dart';
 import 'configure_reading_view_model.dart';
+import 'session_persistence.dart';
 
 enum SessionMode {
   visual,
@@ -80,27 +80,12 @@ class SessionViewModel extends ChangeNotifier {
            SessionTimer(
              duration: Duration(minutes: opening.preferences.durationMinutes),
            ) {
-    _saver = CoalescingSaver<({int block, int word, int completed})>(
-      save: (snapshot) => positionSaver.saveReadingPosition(
-        textId: _text.id,
-        blockPosition: snapshot.block,
-        wordPosition: snapshot.word,
-        completedBlocks: snapshot.completed,
-      ),
+    _persistence = SessionPersistence(
+      textId: _text.id,
+      positionSaver: positionSaver,
+      sessionRepository: sessionRepository,
+      comprehensionRepository: comprehensionRepository,
     );
-    _sessionSaver = CoalescingSaver<SessionRecord>(
-      save: sessionRepository.saveSession,
-      keyOf: (record) => record.id,
-    );
-    _answerSaver =
-        CoalescingSaver<({ComprehensionRecord record, SessionRecord session})>(
-          save: (snapshot) => comprehensionRepository.saveAnswer(
-            snapshot.record,
-            session: snapshot.session,
-          ),
-          keyOf: (snapshot) =>
-              (snapshot.record.sessionId, snapshot.record.blockOrder),
-        );
     _watermark = _text.progress.completed;
     final restartFinished =
         _text.progress.isFinished && !opening.resumeSavedPosition;
@@ -162,7 +147,6 @@ class SessionViewModel extends ChangeNotifier {
   bool _pendingFinish = false;
   bool _moveInProgress = false;
   bool _timeExhaustedPending = false;
-  Future<void>? _answerRetry;
 
   String? _sessionId;
   DateTime? _sessionStartedAt;
@@ -182,12 +166,7 @@ class SessionViewModel extends ChangeNotifier {
 
   ValueListenable<int?> get highlightedTokenListenable => _highlightedToken;
 
-  late final CoalescingSaver<({int block, int word, int completed})> _saver;
-  late final CoalescingSaver<SessionRecord> _sessionSaver;
-  late final CoalescingSaver<
-    ({ComprehensionRecord record, SessionRecord session})
-  >
-  _answerSaver;
+  late final SessionPersistence _persistence;
 
   ReadingText get text => _text;
   ReadingPreferences get preferences => _preferences;
@@ -206,7 +185,7 @@ class SessionViewModel extends ChangeNotifier {
     return elapsed.isNegative ? 0 : elapsed.inSeconds;
   }
 
-  bool get lastSaveFailed => _saver.lastFailed;
+  bool get lastSaveFailed => _persistence.lastPositionFailed;
   bool get voiceAvailable => _voiceAvailable;
   bool get _isTerminalOrComprehension =>
       _mode == SessionMode.finished ||
@@ -553,7 +532,7 @@ class SessionViewModel extends ChangeNotifier {
       _mode = SessionMode.paused;
     }
     _scheduleSave();
-    await _flushSaves();
+    await _persistence.flush();
     _notify();
   }
 
@@ -576,7 +555,7 @@ class SessionViewModel extends ChangeNotifier {
     _timer.pause();
     _outcome ??= SessionOutcome.time;
     _scheduleSave();
-    await _withExitTimeout(_flushSaves());
+    await _withExitTimeout(_persistence.flush());
     await _retryPreferencesSave();
     final progress = ReadingProgress.from(
       total: _text.totalBlocks,
@@ -630,7 +609,7 @@ class SessionViewModel extends ChangeNotifier {
         : SessionOutcome.interrupted;
     await _withExitTimeout(_speechEngine.stop());
     _scheduleSave();
-    await _withExitTimeout(_flushSaves());
+    await _withExitTimeout(_persistence.flush());
     await _retryPreferencesSave();
   }
 
@@ -803,13 +782,13 @@ class SessionViewModel extends ChangeNotifier {
   /// Funil único de salvamento: posição e registro da sessão são
   /// agendados juntos, nos mesmos pontos de mudança.
   void _scheduleSave() {
-    _saver.schedule((
+    _persistence.schedulePosition((
       block: _blockIndex,
       word: _tokenIndex,
       completed: _watermark,
     ));
     _scheduleSessionCheckpoint();
-    _maybeRetryAnswers();
+    _persistence.retryFailedAnswers();
   }
 
   SessionRecord? _sessionSnapshot() {
@@ -833,24 +812,13 @@ class SessionViewModel extends ChangeNotifier {
     final snapshot = _sessionSnapshot();
     if (snapshot == null) return;
     _lastCheckpointSeconds = snapshot.readSeconds;
-    _sessionSaver.schedule(snapshot);
+    _persistence.scheduleCheckpoint(snapshot);
   }
 
   void _scheduleAnswerSave(ComprehensionRecord record) {
     final session = _sessionSnapshot();
     if (session == null) return;
-    _answerSaver.schedule((record: record, session: session));
-  }
-
-  /// Falha ao registrar nunca bloqueia a leitura: fica guardada
-  /// no coalescedor e é retentada no próximo salvamento e nos
-  /// flushes vigentes, sem mensagem nem spinner.
-  void _maybeRetryAnswers() {
-    if (!_answerSaver.lastFailed || _answerRetry != null) return;
-    _answerRetry = _answerSaver.flush().whenComplete(() {
-      _answerRetry = null;
-    });
-    unawaited(_answerRetry!);
+    _persistence.scheduleAnswer(record, session: session);
   }
 
   /// Checkpoint por tempo desde a última gravação, no tick do
@@ -871,13 +839,6 @@ class SessionViewModel extends ChangeNotifier {
       return;
     }
     _scheduleSessionCheckpoint();
-  }
-
-  Future<void> _flushSaves() async {
-    await Future.wait([_saver.flush(), _sessionSaver.flush()]);
-    final retry = _answerRetry;
-    if (retry != null) await retry;
-    await _answerSaver.flush();
   }
 
   /// Uma continuação assíncrona só pode mexer na sessão se nada a
@@ -902,7 +863,7 @@ class SessionViewModel extends ChangeNotifier {
       _scheduleSave();
     }
     unawaited(_speechEngine.stop());
-    unawaited(_flushSaves());
+    unawaited(_persistence.flush());
     unawaited(_subscription.cancel());
     _highlightedToken.dispose();
     _timer.dispose();
