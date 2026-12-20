@@ -1714,6 +1714,46 @@ void main() {
       harness.viewModel.dispose();
     });
 
+    test(
+      'sair aguarda resposta em curso e preserva a resolução mais recente',
+      () async {
+        final harness = _Harness(
+          preferences: const ReadingPreferences(voiceEnabled: false),
+        );
+        final viewModel = harness.viewModel;
+        addTearDown(viewModel.dispose);
+        await viewModel.start(autoSpeak: false);
+
+        final gate = Completer<void>();
+        harness.answers.saveGate = gate;
+        await viewModel.nextBlockAction();
+        expect(viewModel.mode, SessionMode.comprehension);
+        expect(harness.answers.saveGate, isNull);
+
+        harness.resolveComprehension();
+        var exited = false;
+        final exit = viewModel.exit().then((_) => exited = true);
+        try {
+          await harness.settle();
+          expect(exited, isFalse);
+          expect(harness.sessions.lastRecord?.outcome?.name, 'interrupted');
+        } finally {
+          gate.complete();
+          await exit;
+        }
+
+        expect(harness.answers.saves.map((record) => record.answer), [
+          ComprehensionAnswer.unanswered,
+          ComprehensionAnswer.understood,
+        ]);
+        expect(
+          harness.answers.recordFor('sessao-1', 0)?.answer,
+          ComprehensionAnswer.understood,
+        );
+        expect(harness.saver.saves.last.completed, 1);
+      },
+    );
+
     // F1 (revisão Theo MR-08): a troca manual congela o timer para
     // a apresentação; se um toque na sessão aborta a troca durante
     // a parada do motor, a contagem tem de voltar a correr — sem
