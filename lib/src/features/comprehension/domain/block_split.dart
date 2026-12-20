@@ -15,12 +15,13 @@ List<String> splitParagraphIntoBlocks(String paragraph, {int maxWords = 120}) {
     return const [];
   }
 
-  final sentences = [
-    for (final segment in splitSentences(trimmed)) segment.text,
-  ];
   if (countWords(trimmed) <= maxWords) {
     return [trimmed];
   }
+
+  final sentences = [
+    for (final segment in splitSentences(trimmed)) segment.text,
+  ];
 
   final blocks = <String>[];
   var current = <String>[];
