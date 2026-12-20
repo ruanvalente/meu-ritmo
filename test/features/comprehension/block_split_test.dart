@@ -29,6 +29,13 @@ void main() {
       expect(_wordCount(blocks.first), 120);
     });
 
+    test('no limite, preserva pontuação, grafemas e espaços internos', () {
+      final words = List.filled(118, 'palavra').join(' ');
+      final paragraph = '  Cafe\u0301,   $words  fim.  ';
+      expect(_wordCount(paragraph.trim()), 120);
+      expect(splitParagraphIntoBlocks(paragraph), [paragraph.trim()]);
+    });
+
     test('parágrafo de 3 frases de 60 palavras divide em 2 blocos', () {
       final paragraph = '${_sentence(60)} ${_sentence(60)} ${_sentence(60)}';
       final blocks = splitParagraphIntoBlocks(paragraph);

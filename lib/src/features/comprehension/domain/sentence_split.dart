@@ -129,7 +129,9 @@ bool _isDigitAt(String text, int index) {
   return char.compareTo('0') >= 0 && char.compareTo('9') <= 0;
 }
 
-bool _isLetter(String char) => RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿ]').hasMatch(char);
+final _letterPattern = RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿ]');
+
+bool _isLetter(String char) => _letterPattern.hasMatch(char);
 
 bool _isUppercaseLetter(String char) =>
     _isLetter(char) && char == char.toUpperCase() && char != char.toLowerCase();
