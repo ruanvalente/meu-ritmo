@@ -27,14 +27,18 @@ assets/assets/licenses/) — nenhum deles é necessário para abrir
 e ler; online, entram no cache pelo uso.
 
 Uso (a partir da raiz do repositório, só biblioteca padrão):
-    python3 tool/check_web_offline.py [build/web]
+    python3 tool/check_web_offline.py [build/web] [--stamp]
 
-Ligar este script num job de CI é gate próprio (mexer em
-.github/workflows não entra nesta fatia); ele já está pronto e
-nomeado para isso.
+Use --stamp depois de copiar o build para o diretório de publicação.
+Isso identifica os bytes da geração e prepara a validação de integridade
+na instalação do worker, mesmo que a versão do pubspec seja a mesma.
 """
 
+import argparse
+import hashlib
+import json
 import re
+from base64 import b64encode
 import sys
 from pathlib import Path
 
@@ -74,8 +78,43 @@ def necessario(relativo):
     return not relativo.startswith(EXCLUIDOS_PREFIXOS)
 
 
+def generation(build, items, source):
+    files = {
+        item: "sha256-" + b64encode(hashlib.sha256(
+            (build / ("index.html" if item == "./" else item)).read_bytes()
+        ).digest()).decode("ascii")
+        for item in sorted(items)
+    }
+    manifest = json.dumps(files, ensure_ascii=True, separators=(",", ":"))
+    fingerprint = hashlib.sha256(
+        (source + "\0" + manifest).encode("utf-8")
+    ).hexdigest()
+    return json.dumps(
+        {"id": fingerprint, "files": files},
+        ensure_ascii=True,
+        separators=(",", ":"),
+    )
+
+
+def stamp(build, items, source):
+    placeholder = "const BUILD_INTEGRITY = null;"
+    if source.count(placeholder) != 1:
+        fail(["web/sw.js sem marcador de geração único"])
+    worker = build / "sw.js"
+    if not worker.is_file() or worker.read_text(encoding="utf-8") != source:
+        fail(["sw.js de saída não corresponde ao template do repositório"])
+    metadata = generation(build, items, source)
+    worker.write_text(source.replace(
+        placeholder, f"const BUILD_INTEGRITY = {metadata};"
+    ), encoding="utf-8")
+
+
 def main():
-    build = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build/web"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("build", type=Path, nargs="?", default=ROOT / "build/web")
+    parser.add_argument("--stamp", action="store_true")
+    args = parser.parse_args()
+    build = args.build
     if not build.is_dir():
         fail([f"build não encontrado: {build} (rode o build canônico)"])
 
@@ -128,6 +167,9 @@ def main():
 
     if problemas:
         fail(problemas)
+    if args.stamp:
+        items = set(listas["PRECACHE_ESSENCIAL"] + listas["PRECACHE_TOLERANTE"])
+        stamp(build, items, sw)
     print(
         "check_web_offline: precache completo "
         f"({len(listas['PRECACHE_ESSENCIAL'])} essenciais + "

@@ -5,8 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// Issue #70 (WEB-06): a casca offline da web não pode regredir em
 /// silêncio. Este teste trava o que dá para conferir sem build —
 /// precache cobrindo fontes, mascotes e prontos que existem em
-/// assets/, cache versionado pela release e rede-primeiro na
-/// casca. A conferência completa contra o build/web (inclusive
+/// assets/, cache versionado pela release e montagem da geração. A conferência completa contra o build/web (inclusive
 /// CanvasKit local, sem CDN) é tool/check_web_offline.py, rodada
 /// depois do build canônico registrado no ADR-0012.
 void main() {
@@ -56,7 +55,10 @@ void main() {
   });
 
   test('essencial é atômico e o restante é tolerante', () {
-    expect(sw, contains('cache.addAll(PRECACHE_ESSENCIAL)'));
+    expect(
+      sw,
+      contains('cache.addAll(PRECACHE_ESSENCIAL.map(pedidoDeInstalacao))'),
+    );
     expect(sw, contains('Promise.allSettled'));
     expect(sw, isNot(contains('addAll(PRECACHE_TOLERANTE)')));
     // Toda variante do CanvasKit é essencial: a que o navegador
@@ -78,30 +80,10 @@ void main() {
     expect(sw, contains("const CACHE = 'meu-ritmo-$versao';"));
   });
 
-  test('casca e motores são rede-primeiro, sem misturar releases', () {
-    final redePrimeiro = RegExp(
-      r'const REDE_PRIMEIRO = new Set\(\[(.*?)\]\);',
-      dotAll: true,
-    ).firstMatch(sw)!.group(1)!;
-    for (final item in [
-      'index.html',
-      'flutter_bootstrap.js',
-      'flutter.js',
-      'main.dart.js',
-      'sqlite3.wasm',
-      'sqflite_sw.js',
-      'assets/packages/pdfrx/assets/pdfium.wasm',
-    ]) {
-      expect(redePrimeiro, contains("'$item'"));
-    }
-    // CanvasKit inteiro acompanha a casca: main novo nunca roda
-    // com o renderizador do cache anterior.
-    expect(sw, contains("relativo.startsWith('canvaskit/')"));
-    // O cache guarda só a release do precache atômico: nenhuma
-    // resposta de rede é gravada nele durante o uso, e a release
-    // nova não ativa debaixo de uma página aberta.
-    expect(sw, isNot(contains('cache.put')));
+  test('worker recebe a identidade da geração apenas no build integrado', () {
+    expect(sw, contains('const BUILD_INTEGRITY = null;'));
     expect(sw, isNot(contains('self.skipWaiting')));
+    expect(File('tool/test_web_service_worker.mjs').existsSync(), isTrue);
   });
 
   test('build canônico sem CDN está registrado e verificável', () {

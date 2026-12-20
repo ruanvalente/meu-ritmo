@@ -27,6 +27,8 @@ jobs:
         with:
           channel: stable
           flutter-version: '3.50.3'
+      - name: Verify the service worker across releases
+        run: node --test tool/test_web_service_worker.mjs
       - name: Build landing and web reader
         working-directory: landing
         run: |
