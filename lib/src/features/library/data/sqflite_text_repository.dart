@@ -10,6 +10,7 @@ import '../../focus/domain/session_record.dart';
 import '../../focus/domain/session_repository.dart';
 import '../../import/domain/import_draft.dart';
 import '../../import/domain/import_repository.dart';
+import '../../progress/domain/library_backup.dart';
 import '../../progress/domain/progress_data_eraser.dart';
 import '../../reader/domain/reading_text.dart';
 import '../../reader/domain/reading_text_repository.dart';
@@ -48,7 +49,8 @@ class SqfliteTextRepository
         ReadingTextRepository,
         SessionRepository,
         ComprehensionRepository,
-        ProgressDataEraser {
+        ProgressDataEraser,
+        LibraryBackupStore {
   SqfliteTextRepository({
     required this.readyTextsSource,
     this.databaseFactory,
@@ -566,14 +568,18 @@ class SqfliteTextRepository
         );
         if (updated > 0) return;
       }
-      await txn.insert('respostas_compreensao', {
-        'sessao_id': record.sessionId,
-        'texto_id': record.textId,
-        'ordem_bloco': record.blockOrder,
-        'estado': _answerValue(record.answer),
-        'apresentada_em': record.presentedAt.toUtc().millisecondsSinceEpoch,
-        'atualizada_em': record.updatedAt.toUtc().millisecondsSinceEpoch,
-      }, conflictAlgorithm: sqflite.ConflictAlgorithm.ignore);
+      await txn.insert(
+        'respostas_compreensao',
+        {
+          'sessao_id': record.sessionId,
+          'texto_id': record.textId,
+          'ordem_bloco': record.blockOrder,
+          'estado': _answerValue(record.answer),
+          'apresentada_em': record.presentedAt.toUtc().millisecondsSinceEpoch,
+          'atualizada_em': record.updatedAt.toUtc().millisecondsSinceEpoch,
+        },
+        conflictAlgorithm: sqflite.ConflictAlgorithm.ignore,
+      );
     });
   }
 
@@ -714,6 +720,264 @@ class SqfliteTextRepository
         }
       }
     });
+  }
+
+  /// Exporta a biblioteca inteira (issue #70): textos com trechos
+  /// e progresso, sessões e respostas. Nome e preferências ficam
+  /// fora por decisão do gate.
+  @override
+  Future<LibraryBackup> exportLibrary() async {
+    final db = await _open();
+    return db.transaction((txn) async {
+      final textRows = await txn.query(
+        'textos',
+        orderBy: 'criado_em ASC, id ASC',
+      );
+      final blockRows = await txn.query(
+        'blocos',
+        columns: ['texto_id', 'conteudo'],
+        orderBy: 'texto_id ASC, ordem ASC',
+      );
+      final blocksByText = <String, List<String>>{};
+      for (final row in blockRows) {
+        blocksByText
+            .putIfAbsent(row['texto_id'] as String, () => [])
+            .add(row['conteudo'] as String);
+      }
+      final sessionRows = await txn.query(
+        'sessoes',
+        orderBy: 'inicio_em ASC, id ASC',
+      );
+      final answerRows = await txn.query(
+        'respostas_compreensao',
+        orderBy: 'apresentada_em ASC, sessao_id ASC, ordem_bloco ASC',
+      );
+      return LibraryBackup(
+        exportedAt: DateTime.now().toUtc(),
+        texts: [
+          for (final row in textRows)
+            _backupTextFromRow(row, blocksByText[row['id']] ?? const []),
+        ],
+        sessions: [for (final row in sessionRows) _backupSessionFromRow(row)],
+        answers: [for (final row in answerRows) _backupAnswerFromRow(row)],
+      );
+    });
+  }
+
+  BackupText _backupTextFromRow(Map<String, Object?> row, List<String> blocks) {
+    final origin = TextOrigin.fromDb(row['origem'] as String);
+    final createdAt = row['criado_em'] as int;
+    final lastReadAt = row['ultima_leitura_em'] as int?;
+    return BackupText(
+      id: row['id'] as String,
+      title: row['titulo'] as String,
+      origin: origin,
+      blocks: blocks,
+      createdAtMs: createdAt,
+      updatedAtMs: lastReadAt ?? (origin == TextOrigin.ready ? 0 : createdAt),
+      blockPosition: row['posicao_bloco'] as int,
+      wordPosition: row['posicao_palavra'] as int,
+      completedBlocks: row['maior_posicao_bloco'] as int,
+      lastReadAtMs: lastReadAt,
+    );
+  }
+
+  BackupSession _backupSessionFromRow(Map<String, Object?> row) =>
+      BackupSession(
+        id: row['id'] as String,
+        textId: row['texto_id'] as String,
+        startedAtMs: row['inicio_em'] as int,
+        chosenDurationMinutes: row['duracao_escolhida_min'] as int,
+        extensions: row['extensoes'] as int,
+        readSeconds: row['segundos_lidos'] as int,
+        stopBlock: row['posicao_bloco'] as int,
+        stopWord: row['posicao_palavra'] as int,
+        outcome: row['desfecho'] as String?,
+      );
+
+  BackupAnswer _backupAnswerFromRow(Map<String, Object?> row) => BackupAnswer(
+    sessionId: row['sessao_id'] as String,
+    textId: row['texto_id'] as String,
+    blockOrder: row['ordem_bloco'] as int,
+    state: row['estado'] as String,
+    presentedAtMs: row['apresentada_em'] as int,
+    updatedAtMs: row['atualizada_em'] as int,
+  );
+
+  /// Importa mesclando por id, o mais recente vence, numa
+  /// transação só: arquivo já validado inteiro na fronteira, e
+  /// nada do que existe é apagado — texto/sessão/resposta que
+  /// perde a mescla fica como está.
+  @override
+  Future<LibraryBackupImportResult> importLibrary(LibraryBackup backup) async {
+    final db = await _open();
+    return db.transaction((txn) async {
+      var appliedTexts = 0;
+      final blockCounts = <String, int>{};
+      for (final text in backup.texts) {
+        final existing = await txn.query(
+          'textos',
+          where: 'id = ?',
+          whereArgs: [text.id],
+          limit: 1,
+        );
+        if (existing.isEmpty) {
+          await _writeBackupText(txn, text, insert: true);
+          appliedTexts++;
+          blockCounts[text.id] = text.blocks.length;
+          continue;
+        }
+        final current = _backupTextFromRow(existing.first, const []);
+        if (text.winsOver(current)) {
+          await txn.delete(
+            'blocos',
+            where: 'texto_id = ?',
+            whereArgs: [text.id],
+          );
+          // A marca de conclusão nunca diminui, mesmo quando a
+          // posição mais recente vem de quem leu menos trechos.
+          await _writeBackupText(
+            txn,
+            text,
+            insert: false,
+            watermarkFloor: current.completedBlocks,
+          );
+          appliedTexts++;
+          blockCounts[text.id] = text.blocks.length;
+        } else {
+          final count = await txn.rawQuery(
+            'SELECT COUNT(*) AS total FROM blocos WHERE texto_id = ?',
+            [text.id],
+          );
+          final total = count.first['total'] as int;
+          blockCounts[text.id] = total;
+          // Posição perde, mas a marca mescla monotonicamente.
+          await txn.rawUpdate(
+            'UPDATE textos SET maior_posicao_bloco = '
+            'MAX(maior_posicao_bloco, MIN(?, ?)) WHERE id = ?',
+            [text.completedBlocks, total, text.id],
+          );
+        }
+      }
+
+      var appliedSessions = 0;
+      for (final session in backup.sessions) {
+        final existing = await txn.query(
+          'sessoes',
+          where: 'id = ?',
+          whereArgs: [session.id],
+          limit: 1,
+        );
+        if (existing.isNotEmpty &&
+            !session.winsOver(_backupSessionFromRow(existing.first))) {
+          continue;
+        }
+        final row = {
+          'texto_id': session.textId,
+          'inicio_em': session.startedAtMs,
+          'duracao_escolhida_min': session.chosenDurationMinutes,
+          'extensoes': session.extensions,
+          'segundos_lidos': session.readSeconds,
+          'posicao_bloco': session.stopBlock,
+          'posicao_palavra': session.stopWord,
+          'desfecho': session.outcome,
+        };
+        if (existing.isEmpty) {
+          await txn.insert('sessoes', {'id': session.id, ...row});
+        } else {
+          await txn.update(
+            'sessoes',
+            row,
+            where: 'id = ?',
+            whereArgs: [session.id],
+          );
+        }
+        appliedSessions++;
+      }
+
+      var appliedAnswers = 0;
+      for (final answer in backup.answers) {
+        if (answer.blockOrder >= (blockCounts[answer.textId] ?? 0)) {
+          continue;
+        }
+        final existing = await txn.query(
+          'respostas_compreensao',
+          where: 'sessao_id = ? AND ordem_bloco = ?',
+          whereArgs: [answer.sessionId, answer.blockOrder],
+          limit: 1,
+        );
+        if (existing.isNotEmpty &&
+            !answer.winsOver(_backupAnswerFromRow(existing.first))) {
+          continue;
+        }
+        final row = {
+          'texto_id': answer.textId,
+          'estado': answer.state,
+          'apresentada_em': answer.presentedAtMs,
+          'atualizada_em': answer.updatedAtMs,
+        };
+        if (existing.isEmpty) {
+          await txn.insert('respostas_compreensao', {
+            'sessao_id': answer.sessionId,
+            'ordem_bloco': answer.blockOrder,
+            ...row,
+          });
+        } else {
+          await txn.update(
+            'respostas_compreensao',
+            row,
+            where: 'sessao_id = ? AND ordem_bloco = ?',
+            whereArgs: [answer.sessionId, answer.blockOrder],
+          );
+        }
+        appliedAnswers++;
+      }
+
+      return LibraryBackupImportResult(
+        appliedTexts: appliedTexts,
+        appliedSessions: appliedSessions,
+        appliedAnswers: appliedAnswers,
+      );
+    });
+  }
+
+  Future<void> _writeBackupText(
+    sqflite.Transaction txn,
+    BackupText text, {
+    required bool insert,
+    int watermarkFloor = 0,
+  }) async {
+    final words = text.blocks.fold(0, (sum, block) => sum + countWords(block));
+    final row = {
+      'titulo': text.title,
+      'origem': text.origin.dbValue,
+      'palavras': words,
+      'posicao_bloco': text.blockPosition,
+      'posicao_palavra': text.wordPosition,
+      'maior_posicao_bloco': text.completedBlocks > watermarkFloor
+          ? text.completedBlocks
+          : (watermarkFloor > text.blocks.length
+                ? text.blocks.length
+                : watermarkFloor),
+      'ultima_leitura_em': text.lastReadAtMs,
+      'criado_em': text.createdAtMs,
+    };
+    if (insert) {
+      await txn.insert('textos', {'id': text.id, ...row});
+    } else {
+      await txn.update('textos', row, where: 'id = ?', whereArgs: [text.id]);
+    }
+    final batch = txn.batch();
+    for (var order = 0; order < text.blocks.length; order++) {
+      batch.insert('blocos', {
+        'id': '${text.id}#$order',
+        'texto_id': text.id,
+        'ordem': order,
+        'conteudo': text.blocks[order],
+        'palavras': countWords(text.blocks[order]),
+      });
+    }
+    await batch.commit(noResult: true);
   }
 
   /// Fecha a base aberta. O fluxo da Home/Biblioteca não fecha o banco;

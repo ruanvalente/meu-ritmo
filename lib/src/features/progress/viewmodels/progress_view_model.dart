@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../core/greeting/greeting_name_view_model.dart';
@@ -6,6 +8,8 @@ import '../../comprehension/domain/comprehension_repository.dart';
 import '../../focus/domain/session_repository.dart';
 import '../../library/domain/text_repository.dart';
 import '../../settings/domain/reading_preferences_store.dart';
+import '../domain/library_backup.dart';
+import '../domain/library_files.dart';
 import '../domain/progress_data_eraser.dart';
 import '../domain/progress_summary.dart';
 import '../domain/report_text.dart';
@@ -25,6 +29,8 @@ class ProgressViewModel extends ChangeNotifier {
     required this._reportSharer,
     required this._greetingNameViewModel,
     required this._preferencesStore,
+    this._backupStore,
+    this._libraryFiles,
     this._clock = DateTime.now,
   });
 
@@ -35,6 +41,8 @@ class ProgressViewModel extends ChangeNotifier {
   final ReportSharer _reportSharer;
   final GreetingNameViewModel _greetingNameViewModel;
   final ReadingPreferencesStore _preferencesStore;
+  final LibraryBackupStore? _backupStore;
+  final LibraryFiles? _libraryFiles;
   final DateTime Function() _clock;
 
   ProgressStatus _status = ProgressStatus.loading;
@@ -42,6 +50,8 @@ class ProgressViewModel extends ChangeNotifier {
   String? _notice;
   bool _sharing = false;
   bool _erasing = false;
+  bool _backupBusy = false;
+  LibraryBackup? _pendingImport;
   bool _disposed = false;
   int _loadGeneration = 0;
 
@@ -52,6 +62,11 @@ class ProgressViewModel extends ChangeNotifier {
   String? get notice => _notice;
   bool get sharing => _sharing;
   bool get erasing => _erasing;
+  bool get backupBusy => _backupBusy;
+
+  /// Arquivo já validado esperando a confirmação da pessoa; a tela
+  /// mostra a contagem antes de aplicar (gate de 2026-12-19).
+  LibraryBackup? get pendingImport => _pendingImport;
   String? get greetingName => _greetingNameViewModel.name;
 
   Future<void> load() async {
@@ -109,6 +124,114 @@ class ProgressViewModel extends ChangeNotifier {
     }
   }
 
+  /// Baixa um único arquivo versionado com textos, progresso,
+  /// sessões e respostas (issue #70). Cancelar é silêncio.
+  Future<void> exportLibrary() async {
+    final store = _backupStore;
+    final files = _libraryFiles;
+    if (store == null || files == null || _backupBusy || _erasing) return;
+    _backupBusy = true;
+    _notice = null;
+    _notify();
+    var saved = false;
+    var failed = false;
+    var tooLarge = false;
+    try {
+      final backup = await store.exportLibrary();
+      saved = await files.saveLibraryFile(
+        _backupFileName(_clock()),
+        utf8.encode(backup.encode()),
+      );
+    } on LibraryBackupException catch (error) {
+      tooLarge = error.issue == LibraryBackupIssue.tooLarge;
+      failed = !tooLarge;
+    } on Exception {
+      failed = true;
+    }
+    _backupBusy = false;
+    _notice = tooLarge
+        ? 'Sua biblioteca está grande demais para uma cópia que o '
+              'Meu Ritmo consiga importar de volta. Nada foi apagado.'
+        : failed
+        ? 'Não consegui exportar sua biblioteca. Tente de novo.'
+        : saved
+        ? 'Cópia da biblioteca guardada. Guarde esse arquivo com '
+              'cuidado: ele tem seus textos.'
+        : null;
+    _notify();
+  }
+
+  String _backupFileName(DateTime now) {
+    final month = now.month.toString().padLeft(2, '0');
+    final day = now.day.toString().padLeft(2, '0');
+    return 'meu-ritmo-biblioteca-${now.year}-$month-$day.json';
+  }
+
+  /// Escolhe e valida o arquivo inteiro sem tocar na biblioteca;
+  /// quem aplica é [confirmImportLibrary], depois da confirmação
+  /// com a contagem. Arquivo inválido ou de versão futura é
+  /// recusado aqui, sem perda.
+  Future<void> pickImportLibrary() async {
+    final files = _libraryFiles;
+    if (files == null || _backupStore == null || _backupBusy || _erasing) {
+      return;
+    }
+    _backupBusy = true;
+    _notice = null;
+    _notify();
+    try {
+      final bytes = await files.pickLibraryFile();
+      if (bytes != null) _pendingImport = LibraryBackup.parseBytes(bytes);
+    } on LibraryBackupException catch (error) {
+      _notice = switch (error.issue) {
+        LibraryBackupIssue.futureVersion =>
+          'Esse arquivo é de uma versão mais nova do Meu Ritmo. '
+              'Atualize o app para importar. Nada foi apagado.',
+        LibraryBackupIssue.tooLarge =>
+          'Esse arquivo é grande demais para ser uma biblioteca do '
+              'Meu Ritmo. Nada foi apagado.',
+        LibraryBackupIssue.invalid =>
+          'Não reconheci esse arquivo como uma biblioteca do Meu '
+              'Ritmo. Nada foi apagado.',
+      };
+    } on Exception {
+      _notice = 'Não consegui abrir esse arquivo. Nada foi apagado.';
+    }
+    _backupBusy = false;
+    _notify();
+  }
+
+  void cancelImportLibrary() {
+    _pendingImport = null;
+    _notify();
+  }
+
+  /// Aplica a mescla confirmada e relê o progresso.
+  Future<void> confirmImportLibrary() async {
+    final store = _backupStore;
+    final pending = _pendingImport;
+    if (store == null || pending == null || _backupBusy) return;
+    _backupBusy = true;
+    _notice = null;
+    _notify();
+    var imported = false;
+    try {
+      await store.importLibrary(pending);
+      imported = true;
+    } on Exception {
+      imported = false;
+    }
+    _pendingImport = null;
+    _backupBusy = false;
+    if (imported) {
+      await _reloadSummary();
+      _notice = 'Biblioteca importada. Seus textos estão aqui.';
+    } else {
+      _notice = 'Não consegui importar a biblioteca. Nada foi apagado.';
+    }
+    _notify();
+  }
+
   Future<bool> updateName(String rawName) =>
       _greetingNameViewModel.updateName(rawName);
 
@@ -120,7 +243,7 @@ class ProgressViewModel extends ChangeNotifier {
   /// falhar, a frase diz que não apagou tudo e tentar de novo é
   /// idempotente — nunca sucesso fingido (D-MR09-06).
   Future<bool> eraseAll() async {
-    if (_erasing) return false;
+    if (_erasing || _backupBusy) return false;
     _loadGeneration++;
     _erasing = true;
     _notice = null;
@@ -128,7 +251,7 @@ class ProgressViewModel extends ChangeNotifier {
     final erased = await _eraseSteps();
     _erasing = false;
     if (erased) {
-      await _reloadAfterErase();
+      await _reloadSummary();
       _notice = 'Seus dados foram apagados deste aparelho.';
     } else {
       await _reloadQuietly();
@@ -152,7 +275,7 @@ class ProgressViewModel extends ChangeNotifier {
   /// Depois de apagar, a tela mostra o estado vazio com os prontos
   /// resetados. Se a releitura falhar, o erro aparece com "Tentar
   /// de novo" — os dados já saíram e a frase de sucesso fica.
-  Future<void> _reloadAfterErase() async {
+  Future<void> _reloadSummary() async {
     try {
       _summary = await _summarize();
       _status = ProgressStatus.ready;

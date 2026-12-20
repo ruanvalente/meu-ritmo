@@ -1,10 +1,14 @@
 # landing/
 
 Landing page do Meu Ritmo (MR-12, issue #11), com a copy final v5 validada
-pelo Ruan em 2026-12-16 (PDF final limpo): 11 seções na ordem aprovada
-+ Perguntas frequentes (5 perguntas) entre Bom saber e Baixar. Desktop e
-mobile com exatamente os mesmos textos, na mesma ordem, sem linguagem
-interna na página renderizada.
+pelo Ruan em 2026-12-16 (PDF final limpo) e a versão web na rota `/web`
+validada por ele em PDF em 2026-12-19: 11 seções na ordem aprovada
++ Perguntas frequentes entre Bom saber e Começar. Desktop e mobile com
+exatamente os mesmos textos, na mesma ordem, sem linguagem interna na
+página renderizada. O convite para a web aparece só nos lugares
+estratégicos: botão principal do hero e cartão do navegador na seção
+Começar (no celular, um terceiro botão oculto no menu); navegação e
+seções do meio não repetem, rodapé e FAQ só com link de texto.
 
 ## Stack (decisão do Ruan, 2026-12-15)
 
@@ -34,16 +38,49 @@ interna na página renderizada.
 
 ```sh
 npm install
-npm run check   # astro check (tipos)
-npm run build   # gera dist/ estático
-npm run dev     # desenvolvimento local
+npm run check        # astro check (tipos)
+npm run build        # só a landing em dist/ (sem o app web)
+npm run build:vercel # landing + app web em dist/web/ (build de publicação)
+npm run dev          # desenvolvimento local
 ```
+
+## Rota /web (versão web na mesma origem)
+
+Build único no projeto da landing: `scripts/build-com-web.sh` compila o
+app Flutter web (`flutter build web --release --no-web-resources-cdn
+--base-href /web/`, CanvasKit local), compila a landing e junta os dois
+em `dist/` — landing em `/`, app em `/web/`. O script falha fechado se
+faltar peça (base href, `sw.js`, `sqlite3.wasm`, CanvasKit local) e roda
+`tool/check_web_offline.py` contra `dist/web`. Flutter vem do PATH (ou
+`$FLUTTER_BIN`/`$FLUTTER_HOME`); sem ele, clona o canal stable em
+`/tmp/flutter-sdk` (`FLUTTER_REF=<tag>` fixa a referência — pin é gate
+do Ruan). Na Vercel: Root Directory `landing/`, Build Command
+`npm run build:vercel`, Output Directory `dist` — o build precisa
+alcançar a raiz do repositório (`../pubspec.yaml`); provar em preview
+deployment antes de produção. Governança: produção só na promoção
+`develop → main` aprovada; a versão servida em `/web/` é a promovida,
+nunca `develop` compilando sozinho. `vercel.json` redireciona `/web`
+para `/web/` (não permanente) e põe headers só em `/web/*`: no-cache na
+casca (`sw.js`, `index.html`, `flutter_bootstrap.js`, `main.dart.js`,
+`version.json`), `nosniff`, `Referrer-Policy: same-origin`,
+`Permissions-Policy` negando câmera/microfone/geolocalização,
+`X-Frame-Options: SAMEORIGIN` e `X-Robots-Tag: noindex`. Sem COOP/COEP
+e sem CSP bloqueante por enquanto. Publicar `/web` torna a versão web
+pública e fixa os dados de quem lê na origem da landing (domínio
+próprio futuro não migra biblioteca sozinho — exportar/importar); o
+projeto de preview `meu-ritmo-web-preview` deve ser protegido ou
+aposentado depois, para não continuar como segunda origem pública.
+Rollback com service worker instalado exige manter `/web` anterior ou
+kill-switch; o cache do `sw.js` é versionado pela versão do
+`pubspec.yaml`.
 
 ## Estrutura
 
 ```
 landing/
 ├── astro.config.mjs
+├── vercel.json            # redirect /web → /web/ e headers de /web/*
+├── scripts/build-com-web.sh # build único landing + app web
 ├── package.json / package-lock.json
 ├── tsconfig.json          # strict
 ├── public/                # favicon.svg (coruja) + apple-touch-icon.png
@@ -67,8 +104,11 @@ landing/
   Compreensão", headline serifada "Terminar um texto, no seu ritmo." e
   barra branca flutuante (Importar · Ajustar · Ler · Confirmar e pausar
   + "Ver como funciona" + "Grátis · Sem assinatura · Sem conta
-  obrigatória"). Sem botão de baixar no hero: a seção Baixar é o único
-  chamado.
+  obrigatória" no hero anterior; agora o botão principal do hero é
+  "Testar no navegador" (→ `/web/`, mesma aba) com "Ver como funciona"
+  secundário e microcopy "Grátis · Sem conta · Sem instalar — abre em
+  /web, nesta mesma aba". A navegação desktop não repete o convite; no
+  menu do celular há um botão oculto até abrir.
 - Grátis dito na cara ("Grátis para ler. Sem pegadinha."), incluindo
   "Não é um teste gratuito: o uso principal não vira assinatura depois."
 - Apoie opcional, único, valor livre, fora do app: botões "Apoiar com
@@ -78,17 +118,23 @@ landing/
 - Bom saber: os 5 itens da copy final (PDF em uma coluna, Foto da
   página, Resumo de cada trecho, Voz de leitura, Seu progresso no
   aparelho), antes de Perguntas frequentes e Baixar.
-- Baixar ("Leve o Meu Ritmo com você."): botões das lojas desabilitados
-  com fundo cinza esmaecido, ícone sem cor, cursor `not-allowed`, sem
-  `href` e fora do foco — "Em breve na Google Play" e "Em breve na App
-  Store", com contraste do texto ≥ 4,5:1. Na publicação, viram botões
-  brancos ativos ligados às páginas do app em cada loja. **Gate:** os
-  badges oficiais das lojas (Apple/Google, sem alterar) entram na
-  publicação; até lá a página usa só texto com ícone genérico simples —
-  nenhuma logo simplificada foi desenhada. Se o badge oficial for
-  binário, o upload é via interface web do GitHub, pelo Ruan.
+- Começar ("Comece do seu jeito."): três cartões lado a lado —
+  Navegador (escuro, destaque, "Comece sem baixar" + botão "Testar no
+  navegador" → `/web/`), Android (download direto do APK pelo GitHub,
+  versão atual e link do que mudou) e iPhone/iPad ("Em breve na App
+  Store", desabilitado com fundo cinza esmaecido, cursor `not-allowed`,
+  sem `href` e fora do foco, contraste ≥ 4,5:1). Logo abaixo, "Antes de
+  começar na web" diz os limites uma única vez (foto só no Android, voz
+  do navegador variável, dados neste navegador com exportar/importar),
+  ao lado da decisão e antes do clique; depois vêm os 3 passos de
+  instalação do Android. **Gate:** os badges oficiais das lojas
+  (Apple/Google, sem alterar) entram na publicação; até lá a página usa
+  só texto — nenhuma logo simplificada foi desenhada. Se o badge
+  oficial for binário, o upload é via interface web do GitHub, pelo
+  Ruan.
 - Rodapé: símbolo da coruja + "Meu Ritmo", tagline, percurso, os 4
-  links, "Desenvolvido por Ruan Valente." com somente o nome linkado ao
+  links + link de texto para `/web/`, "Desenvolvido por Ruan Valente."
+  com somente o nome linkado ao
   portfólio dele (sem URL visível) e "© 2026 Meu Ritmo. Todos os
   direitos reservados."
 - Sem linguagem clínica ("não diagnostica, não trata e não promete

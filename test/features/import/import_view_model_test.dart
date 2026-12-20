@@ -104,4 +104,13 @@ void main() {
     expect(model.draft, isNull);
     expect(model.fileIssue, ImportFileIssue.textTooLong);
   });
+
+  test('PDF arrastado acima do limite mostra a mesma recusa do seletor', () {
+    final model = ImportViewModel(FakeImportRepository(), FakeImportFiles());
+    addTearDown(model.dispose);
+    model.setPastedText('Uma frase.');
+    model.reportDroppedPdfTooLarge();
+    expect(model.draft, isNull);
+    expect(model.fileIssue, ImportFileIssue.fileTooLarge);
+  });
 }

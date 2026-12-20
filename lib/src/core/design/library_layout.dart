@@ -11,6 +11,9 @@ class LibraryLayout {
   static const double skeletonHeaderShortWidthFraction = 0.6;
   static const double chipScaledHeight = 40;
   static const int maxCardsPerList = 3;
+
+  /// Colunas da grade de textos no desktop web (#66, D-WEB-03).
+  static const int desktopGridColumns = 3;
   static const double shelfCardWidth = 152;
   static const double shelfPanelHeight = 72;
   static const double widePanelWidth = 72;
@@ -26,6 +29,12 @@ class LibraryLayout {
   static const double stackedPanelHeight = 64;
   static const double wideCardStackBelowInnerWidth = 248;
   static const double largeTextScaleThreshold = 1.5;
+  static const double menuBrandMascotSize = 32;
+  static const double menuItemRadius = 16;
+  static const double menuButtonIconSize = 20;
+  static const double menuItemIconSize = 24;
+  static const double menuItemIconGap = AppSpacing.grid + 4;
+  static const double menuSlideDistance = 6;
   static const int continueTimeLimitMinutes = 60;
 
   static double shelfCardHeight(double textScale) {

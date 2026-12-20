@@ -67,25 +67,25 @@ Novo padrão visual validado em 2026-12-15 (redesign v2, G-RD-01/G-RD-04/G-RD-10
 
 ### 3.2 Cores — modo escuro quente
 
-Marrom-preto quente, nunca preto puro #000000; nunca branco puro #FFFFFF em leitura (G-RD-06).
+Marrom quente, nunca preto puro #000000; nunca branco puro #FFFFFF em leitura (G-RD-06). Valores do protótipo web validado (p. 11, issue #69, D-WEB-08), derivados da identidade papel/bege/tinta/terracota/marigold; contrastes medidos por cálculo WCAG entre parênteses.
 
 | Token | Valor | Uso |
 |---|---|---|
-| `bg-dark` | #201B16 | Fundo da tela no escuro (`text-dark` 14,73:1). |
-| `surface-dark` | #2A241E | Cartões um tom acima do fundo (`text-dark` 13,23:1). |
-| `surface-2-dark` / `presentation-dark` | #372E25 | Painel calmo, chip não selecionado, trilha de progresso (`text-dark` 11,47:1; `text-muted-dark` 8,32:1). |
-| `border-dark` | igual a `surface-2-dark` | Borda de 1 px no escuro; alias, sem valor novo. |
+| `bg-dark` | #211D18 | Fundo da tela no escuro (`text-dark` 14,45:1). |
+| `surface-dark` | #2C2721 | Cartões um tom acima do fundo (`text-dark` 12,76:1). |
+| `surface-2-dark` / `presentation-dark` | #383027 | Painel calmo, chip não selecionado, trilha de progresso (`text-dark` 11,18:1; `text-muted-dark` 7,30:1). |
+| `border-dark` | #4A4034 | Borda de 1 px no escuro. |
 | `text-dark` | #F2EEE3 | Texto principal no escuro. |
-| `text-muted-dark` | #D8CBB6 | Texto secundário e vizinhos esmaecidos (10,68:1 sobre `bg-dark`). |
+| `text-muted-dark` | #C9C2B0 | Texto secundário e vizinhos esmaecidos (9,43:1 sobre `bg-dark`). |
 | `primary-dark` | #F2EEE3 | Pílula creme no escuro (chip selecionado, botão primário). |
 | `primary-text-dark` | #1A1815 | Preto quente sobre a pílula creme (15,28:1). |
-| `accent-dark` | #E0A37E | Terracota clara para rótulos/barra no escuro (7,90:1 sobre `bg-dark`). |
+| `accent-dark` | #E8A87C | Terracota clareada para rótulos/link/item atual no escuro (8,23:1 sobre `bg-dark`). |
 | `marigold-dark` | igual a `marigold` | Barra de progresso no escuro; só decoração/progresso, nunca texto. |
 | `focus-ring-dark` | igual a `primary-dark` | Anel de foco no escuro; alias do primário. |
-| `highlight-dark` | #4A4420 | Oliva escuro: fundo da palavra lida, com `text-dark` (8,47:1). |
+| `highlight-dark` | #5A4D1F | Oliva escuro: fundo da palavra lida, com `text-dark` (7,20:1). |
 | `error-text-dark` | #E8AFA3 sobre #3A2320 | Texto de erro no escuro (7,70:1). |
 
-O modo escuro segue o sistema ou é opção em Configurar Leitura — decisão de implementação, o desenho não muda.
+Na web, o tema é escolha da pessoa em "Aparência" (issue #69): Sistema é o padrão e segue o aparelho/navegador mudando junto; Claro/Escuro fixam naquele navegador, sem conta; o tema vale antes da primeira pintura, sem flash claro. "Aparência" fica na barra superior do desktop/tablet e no menu hambúrguer do celular; na Sessão não aparece. No app nativo, o tema segue o sistema, sem seletor nesta etapa.
 
 ### 3.3 Tipografia
 
@@ -259,6 +259,7 @@ cada vez, no seu ritmo.
   - PDF corrompido ou ilegível: erro claro, sem quebrar o app, volta à Home/Biblioteca.
   - Sair antes de confirmar descarta o rascunho silenciosamente, sem mensagem de culpa.
   - Limitação honesta (C-02): em PDF de 2 colunas, a ordem de leitura não é garantida no MVP; a mensagem em Importar diz isso e oferece a alternativa de fotografar a página.
+- Arrastar e soltar na web (issue #70): ao arrastar um arquivo sobre Importar, um painel calmo cobre a tela com margem de grade (8 px), fundo `surface-2` com opacidade 0,94, borda `accent` de 2 dp, raio de cartão (20 dp) e o texto "Solte para importar" em título de cartão — sem piscar, sem animação e sem bloquear o seletor, que continua sendo o caminho completo. Os valores vivem nos tokens `ImportLayout.dropOverlayAlpha` e `ImportLayout.dropOverlayBorderWidth` (`src/core/design/import_layout.dart`), nunca literais no widget.
 
 ### 4.4 Configurar Leitura (F-03, F-04, F-05)
 

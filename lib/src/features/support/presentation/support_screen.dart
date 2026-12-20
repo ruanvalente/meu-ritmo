@@ -46,8 +46,10 @@ class SupportScreen extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: ReaderLayout.contentMaxWidth,
+            constraints: BoxConstraints(
+              maxWidth: ReaderLayout.contentMaxWidthFor(
+                MediaQuery.sizeOf(context).width,
+              ),
             ),
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(

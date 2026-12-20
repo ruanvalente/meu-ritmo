@@ -69,8 +69,10 @@ class _ComprehensionScreenState extends State<ComprehensionScreen> {
         size.width > size.height && size.height < _landscapeLowHeightThreshold;
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxWidth: ReaderLayout.contentMaxWidth,
+        constraints: BoxConstraints(
+          maxWidth: ReaderLayout.contentMaxWidthFor(
+            MediaQuery.sizeOf(context).width,
+          ),
         ),
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: readerMargin(context)),
