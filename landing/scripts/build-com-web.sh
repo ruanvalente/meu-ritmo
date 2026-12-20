@@ -73,6 +73,6 @@ grep -q '<base href="/web/">' "$LANDING_DIR/dist/web/index.html" \
 grep -q '"useLocalCanvasKit":true' "$LANDING_DIR/dist/web/flutter_bootstrap.js" \
   || falhar "CanvasKit não é local (build sem --no-web-resources-cdn)"
 
-python3 "$REPO_DIR/tool/check_web_offline.py" "$LANDING_DIR/dist/web"
+python3 "$REPO_DIR/tool/check_web_offline.py" "$LANDING_DIR/dist/web" --stamp
 
 echo "build-com-web: dist/ pronto — landing em / e app web em /web/"

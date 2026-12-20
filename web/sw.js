@@ -1,15 +1,4 @@
-// Service worker do Meu Ritmo (issue #70): depois da primeira
-// visita completa, o app abre e lê a biblioteca sem rede. O
-// Flutter não gera mais cache offline, então a casca é nossa.
-// Dados da biblioteca vivem em IndexedDB e nunca passam por aqui.
-//
-// O nome do cache carrega a versão do pubspec.yaml: release nova
-// instala cache novo e o activate apaga o antigo, sem misturar
-// arquivos de versões diferentes (e sem tocar no IndexedDB).
-// tool/check_web_offline.py confere este arquivo contra o
-// build/web e falha se faltar item essencial, se sobrar item que
-// não existe no build (um 404 derrubaria o precache atômico) ou
-// se a versão aqui divergir do pubspec.yaml.
+// Leitor offline: cada worker controla uma única geração de arquivos.
 const CACHE = 'meu-ritmo-0.1.1+2';
 
 // Essencial para abrir e ler offline: entra de uma vez
@@ -67,96 +56,72 @@ const PRECACHE_ESSENCIAL = [
   'assets/packages/pdfrx/assets/pdfium_worker.js',
 ];
 
-// Só arquivo de apoio no precache tolerante: se falhar, a
-// instalação continua. Todas as variantes do CanvasKit são
-// essenciais (acima): a que este navegador usa precisa estar
-// no cache da release instalada, senão o offline quebraria
-// sem chance de completar depois — resposta de rede não é
-// gravada no cache durante o uso.
+// Metadado não necessário para abrir o leitor.
 const PRECACHE_TOLERANTE = ['version.json'];
 
-// Casca e motores que decidem a versão: rede primeiro, todos
-// juntos — bootstrap, main, CanvasKit, banco e leitor de PDF
-// vêm da mesma publicação, nunca main novo com CanvasKit do
-// cache anterior. A resposta da rede NÃO entra neste cache:
-// ele guarda só a release instalada pelo precache atômico, que
-// é a reserva completa e consistente quando a rede falha.
-const REDE_PRIMEIRO = new Set([
-  'index.html',
-  'flutter_bootstrap.js',
-  'flutter.js',
-  'main.dart.js',
-  'version.json',
-  'sqlite3.wasm',
-  'sqflite_sw.js',
-  'assets/AssetManifest.bin',
-  'assets/AssetManifest.bin.json',
-  'assets/FontManifest.json',
-  'assets/packages/pdfrx/assets/pdfium.wasm',
-  'assets/packages/pdfrx/assets/pdfium_client.js',
-  'assets/packages/pdfrx/assets/pdfium_worker.js',
-]);
 
-function redePrimeiro(relativo) {
-  return REDE_PRIMEIRO.has(relativo) || relativo.startsWith('canvaskit/');
+// O build integrado substitui este valor só em dist/web/sw.js.
+const BUILD_INTEGRITY = null;
+const BASE = new URL(self.registration.scope);
+const CACHE_PREFIX = `meu-ritmo:web:${BASE.href}:`;
+const SNAPSHOT = `${CACHE_PREFIX}${CACHE}:${BUILD_INTEGRITY?.id}`;
+const ARQUIVOS = new Set([...PRECACHE_ESSENCIAL, ...PRECACHE_TOLERANTE]);
+
+function pedidoDeInstalacao(item) {
+  const integrity = BUILD_INTEGRITY.files[item];
+  if (!integrity) throw new Error(`Precache sem integridade: ${item}`);
+  return new Request(new URL(item, BASE), { cache: 'reload', integrity });
 }
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then(async (cache) => {
-        await cache.addAll(PRECACHE_ESSENCIAL);
-        await Promise.allSettled(
-          PRECACHE_TOLERANTE.map((item) => cache.add(item)),
-        );
-      }),
-  );
-  // Sem skipWaiting: a release nova só ativa quando nenhuma aba
-  // usa a anterior, para nunca apagar o cache antigo debaixo de
-  // uma página aberta nem misturar arquivos de duas releases.
+  event.waitUntil((async () => {
+    if (!BUILD_INTEGRITY) {
+      // O Flutter dev server não serve a publicação offline.
+      throw new Error('O leitor offline precisa do build integrado.');
+    }
+    const existing = await caches.has(SNAPSHOT);
+    const cache = await caches.open(SNAPSHOT);
+    try {
+      if (existing && (await Promise.all(PRECACHE_ESSENCIAL.map((item) =>
+        cache.match(new URL(item, BASE)),
+      ))).every(Boolean)) return;
+      await cache.addAll(PRECACHE_ESSENCIAL.map(pedidoDeInstalacao));
+      await Promise.allSettled(
+        PRECACHE_TOLERANTE.map(async (item) => cache.add(pedidoDeInstalacao(item))),
+      );
+    } catch (error) {
+      if (!existing) await caches.delete(SNAPSHOT);
+      throw error;
+    }
+  })());
+  // Não tome controle de uma aba aberta pela geração anterior.
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)),
-        ),
-      )
-      .then(() => self.clients.claim()),
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) =>
+      key.startsWith(CACHE_PREFIX) && key !== SNAPSHOT,
+    ).map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== BASE.origin || !url.pathname.startsWith(BASE.pathname)) return;
 
-  const base = new URL(self.registration.scope).pathname;
-  const relativo = url.pathname.startsWith(base)
-    ? url.pathname.slice(base.length)
-    : url.pathname.slice(1);
+  const relativo = url.pathname.slice(BASE.pathname.length) || './';
+  const item = request.mode === 'navigate' ? 'index.html' : relativo;
+  if (!ARQUIVOS.has(item)) return;
 
-  // Navegação e casca/motores: rede primeiro, sem gravar no
-  // cache da release instalada. Online, a página inteira vem
-  // da publicação atual; sem rede, a reserva é a release
-  // completa do precache — nunca uma mistura das duas.
-  if (request.mode === 'navigate' || redePrimeiro(relativo)) {
-    const reserva = request.mode === 'navigate' ? 'index.html' : request;
-    event.respondWith(
-      fetch(request).catch(() => caches.match(reserva)),
-    );
-    return;
-  }
-
-  // Restante (fontes, mascotes, textos prontos): cache da
-  // release instalada primeiro, rede só se faltar — também sem
-  // gravar, para o cache continuar sendo uma release só.
-  event.respondWith(
-    caches.match(request).then((cached) => cached || fetch(request)),
-  );
+  // O alias da publicação pode já apontar para outro build. Um item
+  // gerenciado ausente não pode trazer bytes dessa outra publicação.
+  event.respondWith((async () => {
+    const cache = await caches.open(SNAPSHOT);
+    return await cache.match(new URL(item, BASE)) ||
+      new Response('Versão offline incompleta.', { status: 503 });
+  })());
 });

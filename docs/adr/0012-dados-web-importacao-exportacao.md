@@ -74,21 +74,19 @@ primeira visita — sem conta, sem rede nova, foto/OCR fora da v1 web
   fontes, `prontos.json`, mascotes SVG, banco e leitor de PDF —
   em duas listas: essencial atômica (`cache.addAll`, ou tudo ou
   nada) e variantes/apoio tolerante (um a um, falha não derruba a
-  instalação). O nome do cache carrega a versão do
-  `pubspec.yaml` (release nova, cache novo; o antigo é apagado no
-  activate, sem misturar versões e sem tocar no IndexedDB), e a
-  casca que decide a versão (`index.html`,
-  `flutter_bootstrap.js`, `flutter.js`, `main.dart.js`,
-  `version.json`) é rede-primeiro com reserva no cache, guardando
-  só resposta `ok`; o restante é cache-primeiro com atualização
-  por trás. Atualização de versão não apaga IndexedDB.
+  instalação). Desde a #87, o worker usa uma geração do cache carimbada
+  no build (versão do `pubspec.yaml` + hash do conteúdo). A instalação
+  verifica a integridade de cada resposta; abas já controladas usam
+  somente os arquivos dessa geração, inclusive o HTML, até fechar.
+  Na ativação, o worker limpa caches antigos do próprio escopo e não
+  toca no IndexedDB.
 - **Build canônico da web** (publicação e qualquer prova de
   offline), sem CanvasKit de CDN — com o CDN padrão, a primeira
   visita depende de rede externa e o offline não se sustenta:
 
   ```sh
-  flutter build web --release --no-web-resources-cdn
-  python3 tool/check_web_offline.py
+  flutter build web --release --no-web-resources-cdn --base-href /web/
+  python3 tool/check_web_offline.py --stamp
   ```
 
   `tool/check_web_offline.py` confronta `web/sw.js` com o
@@ -97,9 +95,8 @@ primeira visita — sem conta, sem rede nova, foto/OCR fora da v1 web
   (um 404 derrubaria a instalação), se o
   `flutter_bootstrap.js` gerado não estiver com
   `useLocalCanvasKit: true` ou se a versão do cache divergir do
-  `pubspec.yaml`. Ligar o script num job de CI é gate próprio
-  (`.github/workflows` não entra nesta fatia); ele já está pronto
-  e nomeado para isso. Domínio/hospedagem continua gate próprio.
+  `pubspec.yaml`. O build integrado e a CI Web usam esse gate.
+  Domínio/hospedagem continua gate próprio.
 
 ## Alternatives Considered
 

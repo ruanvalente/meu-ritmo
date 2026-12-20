@@ -10,6 +10,8 @@ import { extname, join, resolve, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const dist = resolve(process.env.WEB_SMOKE_DIST ?? 'landing/dist');
+const updateDist = process.env.WEB_SMOKE_UPDATE_DIST && resolve(process.env.WEB_SMOKE_UPDATE_DIST);
+let served = dist;
 const output = process.env.WEB_SMOKE_OUTPUT ?? 'build/web-smoke';
 await mkdir(output, { recursive: true });
 await Promise.all(['index.html', 'web/index.html'].map(path => access(join(dist, path))));
@@ -22,8 +24,8 @@ const server = createServer(async (request, response) => {
   try {
     const url = new URL(request.url, 'http://127.0.0.1');
     const path = decodeURIComponent(url.pathname);
-    const file = resolve(dist, `.${path}${path.endsWith('/') ? 'index.html' : ''}`);
-    if (!file.startsWith(dist + sep)) throw new Error('Path outside dist');
+    const file = resolve(served, `.${path}${path.endsWith('/') ? 'index.html' : ''}`);
+    if (!file.startsWith(served + sep)) throw new Error('Path outside dist');
     if (!(await stat(file)).isFile()) throw new Error('Not a file');
     response.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream' });
     const stream = createReadStream(file);
@@ -168,6 +170,65 @@ try {
     }
     return false;
   })()`, { tolerateNavigation: true }));
+  const persist = updateDist || process.env.WEB_SMOKE_PERSISTENCE === '1';
+  const qaTitle = 'Biblioteca offline de QA';
+  const qaFirst = 'A coruja abriu o livro para a primeira leitura.';
+  const qaNext = 'O segundo parágrafo confirma a posição que foi salva.';
+  const qaText = `# ${qaTitle}\n\n${qaFirst}\n\n${qaNext}\n\nUm último parágrafo encerra o exercício.`;
+  const waitVisible = (label) => until(label, async () => {
+    const tree = await send('Accessibility.getFullAXTree');
+    return tree.nodes.some(n => !n.ignored && n.name?.value?.includes(label));
+  });
+
+  if (persist) {
+    phase = 'importar texto fictício e gravar a posição';
+    await send('Browser.grantPermissions', {
+      origin: origin.origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'],
+    });
+    await evaluate(`navigator.clipboard.writeText(${JSON.stringify(qaText)})`);
+    await click('+ Novo texto', undefined, { exact: true });
+    await click('Colar texto');
+    await click('Continuar', undefined, { exact: true });
+    await waitVisible(qaFirst);
+    await click('Continuar', undefined, { exact: true });
+    await click('Começar a ler');
+    await waitVisible(qaFirst);
+    await click('Próximo trecho');
+    await click('Pular pergunta');
+    await waitVisible(qaNext);
+    await click('Sair da sessão');
+    await waitVisible(qaTitle);
+  }
+
+  if (updateDist) {
+    phase = 'instalar atualização sem trocar a versão da aba aberta';
+    const marker = 'data-qa-build="new"';
+    const pageBytes = () => evaluate(
+      `fetch('/web/index.html').then(response => response.text())`,
+    );
+    assert(!String(await pageBytes()).includes(marker));
+    served = updateDist;
+    assert((await (await fetch(web)).text()).includes(marker));
+    await evaluate('navigator.serviceWorker.getRegistration().then(r => r.update()).then(() => true)');
+    await until('nova versão em espera', () => evaluate(
+      'navigator.serviceWorker.getRegistration().then(r => Boolean(r?.waiting))',
+    ));
+    assert(!String(await pageBytes()).includes(marker), 'A aba antiga recebeu o HTML novo');
+
+    phase = 'abrir a nova geração no mesmo perfil';
+    await send('Page.navigate', { url: origin.href });
+    await until('worker novo ativo após sair do escopo', () => evaluate(`
+      location.href === ${JSON.stringify(origin.href)}
+        && navigator.serviceWorker.getRegistration('/web/').then(r =>
+          r?.active?.state === 'activated' && !r.waiting)
+    `, { tolerateNavigation: true }));
+    await send('Page.navigate', { url: web.href });
+    await until('HTML da nova geração', () => evaluate(
+      `location.href === ${JSON.stringify(web.href)} && document.documentElement?.dataset.qaBuild === 'new'`,
+      { tolerateNavigation: true },
+    ));
+  }
+
   // Disable only HTTP cache, not Cache Storage managed by the service worker.
   phase = 'recarregar e abrir um texto sem internet';
   await stopServer(); // Also cuts the network path of the service worker itself.
@@ -186,6 +247,15 @@ try {
       && performance.getEntriesByType('navigation')[0]?.type === 'reload'`, { tolerateNavigation: true },
   ));
   await enableSemantics();
+  if (persist) {
+    phase = 'recuperar importação e posição após recarregar sem internet';
+    await click(qaTitle);
+    await click('Começar a ler');
+    await waitVisible(qaNext);
+    await click('Sair da sessão');
+    await waitVisible(qaTitle);
+    console.log('Web offline OK: texto importado e posição recuperados sem rede.');
+  }
   phase = 'abrir O caminho da água na biblioteca offline';
   await click('O caminho da água');
   phase = 'iniciar sessão e conferir o trecho offline';
@@ -196,6 +266,10 @@ try {
   console.log('Web offline OK: landing → /web/ → reload sem rede → O caminho da água.');
 } catch (error) {
   log({ phase, error: String(error) });
+  try {
+    const tree = await send('Accessibility.getFullAXTree');
+    await writeFile(join(output, 'ax.json'), JSON.stringify(tree.nodes.filter(n => n.name?.value).map(n => [n.role?.value,n.name.value]),null,2));
+  } catch { /* Preserve the original failure. */ }
   if (socket?.readyState === WebSocket.OPEN) {
     try {
       const screenshot = await send('Page.captureScreenshot', { format: 'png' });
