@@ -210,7 +210,7 @@ void main() {
     await db.close();
   }
 
-  group('migração para a v4 (MR-08)', () {
+  group('migração até a v5 (MR-08)', () {
     test(
       'banco v3 real migra preservando tudo, sem inventar resposta',
       () async {
@@ -230,7 +230,7 @@ void main() {
         final raw = await openRaw();
         addTearDown(raw.close);
         final version = await raw.rawQuery('PRAGMA user_version');
-        expect(version.single.values.single, 4);
+        expect(version.single.values.single, 5);
 
         await repository.saveAnswer(
           _answer(ComprehensionAnswer.unanswered),
@@ -240,7 +240,7 @@ void main() {
       },
     );
 
-    test('bancos v2 e v1 reais migram até a v4 pelo mesmo caminho', () async {
+    test('bancos v2 e v1 reais migram até a v5 pelo mesmo caminho', () async {
       for (final version in [2, 1]) {
         await createDatabase(version: version);
         final repository = buildRepository();
@@ -254,7 +254,7 @@ void main() {
     });
 
     test(
-      'instalação nova nasce v4, semeia uma vez e respostas sobrevivem',
+      'instalação nova nasce v5, semeia uma vez e respostas sobrevivem',
       () async {
         final source = _FakeReadyTextsSource(_approvedTexts());
         final repository = buildRepository(source: source);

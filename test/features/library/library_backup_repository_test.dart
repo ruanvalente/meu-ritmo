@@ -46,6 +46,181 @@ void main() {
     databasePath: '${tempDir.path}/$name.db',
   );
 
+  test(
+    'restaura título de pronto renomeado mesmo sem iniciar leitura',
+    () async {
+      final source = repository('titulo-origem');
+      final draft = (await source.loadReadyTexts()).single;
+      await source.saveImport(draft, 'Meu título para o texto pronto');
+      await source.close();
+
+      final reopened = repository('titulo-origem');
+      addTearDown(reopened.close);
+      final backup = LibraryBackup.parse(
+        (await reopened.exportLibrary()).encode(),
+      );
+      final destination = repository('titulo-destino');
+      addTearDown(destination.close);
+      expect((await destination.loadReadyTexts()).single.title, 'Texto pronto');
+
+      await destination.importLibrary(backup);
+
+      final restored = (await destination.loadLibrary()).readyTexts.single;
+      expect(restored.titulo, 'Meu título para o texto pronto');
+      expect(restored.lastReadAt, isNull);
+      expect(restored.progress.completed, 0);
+      expect((await destination.importLibrary(backup)).appliedTexts, 0);
+    },
+  );
+
+  test(
+    'preserva o título mais novo e combina o progresso dos dois backends',
+    () async {
+      var clock = DateTime.fromMillisecondsSinceEpoch(1000, isUtc: true);
+      final memory = MemoryTextRepository(
+        readyTextsSource: _ReadySource(),
+        clock: () => clock,
+      );
+      final sqlite = repository('titulo-sqlite');
+      addTearDown(sqlite.close);
+      final id = (await memory.loadReadyTexts()).single.readyId!;
+      await memory.saveReadingPosition(
+        textId: id,
+        blockPosition: 1,
+        wordPosition: 0,
+        completedBlocks: 1,
+      );
+      await memory.saveImport(
+        (await memory.loadReadyTexts()).single,
+        'Título antigo',
+      );
+      final oldBackup = LibraryBackup.parse(
+        (await memory.exportLibrary()).encode(),
+      );
+      await sqlite.importLibrary(oldBackup);
+
+      await sqlite.saveReadingPosition(
+        textId: id,
+        blockPosition: 1,
+        wordPosition: 0,
+        completedBlocks: 2,
+      );
+      await sqlite.saveImport(
+        (await sqlite.loadReadyTexts()).single,
+        'Título editado na cópia mais nova',
+      );
+      final newBackup = LibraryBackup.parse(
+        (await sqlite.exportLibrary()).encode(),
+      );
+
+      await memory.importLibrary(newBackup);
+      expect(
+        (await memory.loadLibrary()).readyTexts.single.titulo,
+        'Título editado na cópia mais nova',
+      );
+      expect(
+        (await memory.loadLibrary()).readyTexts.single.progress.completed,
+        2,
+      );
+
+      // O relógio avança para deixar a leitura mais recente do que a edição;
+      // o backup sem esse título novo não pode desfazer a renomeação local.
+      clock = DateTime.fromMillisecondsSinceEpoch(
+        newBackup.texts.single.lastReadAtMs! + 1000,
+        isUtc: true,
+      );
+      final other = MemoryTextRepository(
+        readyTextsSource: _ReadySource(),
+        clock: () => clock,
+      );
+      await other.importLibrary(oldBackup);
+      await other.saveReadingPosition(
+        textId: id,
+        blockPosition: 0,
+        wordPosition: 0,
+        completedBlocks: 0,
+      );
+      final newerPosition = LibraryBackup.parse(
+        (await other.exportLibrary()).encode(),
+      );
+      await sqlite.importLibrary(newerPosition);
+
+      final merged = (await sqlite.loadLibrary()).readyTexts.single;
+      expect(merged.titulo, 'Título editado na cópia mais nova');
+      expect(merged.lastReadAt, clock);
+      expect(merged.progress.completed, 2);
+    },
+  );
+
+  test(
+    'importa v1 sem timestamp de título sem desfazer edição atual',
+    () async {
+      final legacy = repository('v1-origem');
+      addTearDown(legacy.close);
+      final draft = (await legacy.loadReadyTexts()).single;
+      final id = draft.readyId!;
+      await legacy.saveReadingPosition(
+        textId: id,
+        blockPosition: 1,
+        wordPosition: 0,
+        completedBlocks: 1,
+      );
+      final exported = await legacy.exportLibrary();
+      final json = jsonDecode(exported.encode()) as Map<String, dynamic>;
+      final ready = (json['textos'] as List).single as Map<String, dynamic>;
+      ready.remove('tituloAtualizadoEm');
+      final legacyBackup = LibraryBackup.parse(jsonEncode(json));
+
+      final destination = MemoryTextRepository(
+        readyTextsSource: _ReadySource(),
+      );
+      await destination.saveImport(
+        (await destination.loadReadyTexts()).single,
+        'Edição local antes de ler',
+      );
+      await destination.importLibrary(legacyBackup);
+
+      final readyText = (await destination.loadLibrary()).readyTexts.single;
+      expect(readyText.titulo, 'Edição local antes de ler');
+      expect(readyText.progress.completed, 1);
+    },
+  );
+
+  test(
+    'migra título personalizado existente na base v4 sem fabricar leitura',
+    () async {
+      final legacy = repository('base-v4');
+      final draft = (await legacy.loadReadyTexts()).single;
+      await legacy.saveImport(draft, 'Edição feita na base antiga');
+      await legacy.close();
+
+      final raw = await databaseFactoryFfi.openDatabase(
+        '${tempDir.path}/base-v4.db',
+      );
+      // Reconstitui o esquema anterior; a migração de produção é só aditiva.
+      await raw.execute('ALTER TABLE textos DROP COLUMN titulo_atualizado_em');
+      await raw.execute('PRAGMA user_version = 4');
+      await raw.close();
+
+      final migrated = repository('base-v4');
+      addTearDown(migrated.close);
+      final backup = LibraryBackup.parse(
+        (await migrated.exportLibrary()).encode(),
+      );
+      expect(backup.texts.single.titleUpdatedAtMs, isPositive);
+      expect(backup.texts.single.lastReadAtMs, isNull);
+
+      final destination = MemoryTextRepository(
+        readyTextsSource: _ReadySource(),
+      );
+      await destination.importLibrary(backup);
+      final text = (await destination.loadLibrary()).readyTexts.single;
+      expect(text.titulo, 'Edição feita na base antiga');
+      expect(text.lastReadAt, isNull);
+      expect(text.progress.completed, 0);
+    },
+  );
+
   test('exportar e importar em perfil limpo restaura textos, progresso, '
       'sessões e respostas, inclusive texto pronto', () async {
     final origin = repository('origem');

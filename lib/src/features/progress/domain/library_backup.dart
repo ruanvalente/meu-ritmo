@@ -44,6 +44,7 @@ class BackupText {
     required this.wordPosition,
     required this.completedBlocks,
     required this.lastReadAtMs,
+    this.titleUpdatedAtMs,
   });
 
   final String id;
@@ -52,19 +53,30 @@ class BackupText {
   final List<String> blocks;
   final int createdAtMs;
 
-  /// Última mudança da pessoa neste texto: última leitura, ou a
-  /// criação para texto importado nunca lido. Texto pronto nunca
-  /// lido vale 0 — a semeadura local não é mudança da pessoa e
-  /// não pode vencer o progresso vindo de outro navegador.
+  /// Relógio da posição de leitura, independente do título.
+  /// Um pronto nunca lido usa zero para não vencer progresso remoto.
   final int updatedAtMs;
   final int blockPosition;
   final int wordPosition;
   final int completedBlocks;
   final int? lastReadAtMs;
+  final int? titleUpdatedAtMs;
 
   bool get inProgress => completedBlocks > 0 && completedBlocks < blocks.length;
 
   bool winsOver(BackupText existing) => updatedAtMs > existing.updatedAtMs;
+
+  BackupText titleWinnerAgainst(BackupText existing) {
+    if (origin == TextOrigin.ready && existing.origin == TextOrigin.ready) {
+      final incoming = titleUpdatedAtMs;
+      final local = existing.titleUpdatedAtMs;
+      if (incoming != null || local != null) {
+        return (incoming ?? 0) > (local ?? 0) ? this : existing;
+      }
+    }
+    // Backups v1 anteriores não guardavam o relógio do título.
+    return winsOver(existing) ? this : existing;
+  }
 }
 
 class BackupSession {
@@ -177,6 +189,8 @@ class LibraryBackup {
             'origem': text.origin.dbValue,
             'criadoEm': text.createdAtMs,
             'atualizadoEm': text.updatedAtMs,
+            if (text.titleUpdatedAtMs != null)
+              'tituloAtualizadoEm': text.titleUpdatedAtMs,
             'posicaoBloco': text.blockPosition,
             'posicaoPalavra': text.wordPosition,
             'maiorPosicaoBloco': text.completedBlocks,
@@ -314,6 +328,7 @@ List<BackupText> _texts(List<Object?> rows) {
         wordPosition: _boundedInt(map, 'posicaoPalavra', _maxWordPosition),
         completedBlocks: completed,
         lastReadAtMs: lastReadAt,
+        titleUpdatedAtMs: _nullableTimestamp(map, 'tituloAtualizadoEm'),
       ),
     );
   }
