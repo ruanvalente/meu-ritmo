@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -198,6 +200,75 @@ void main() {
     expect(
       tester.widget<TextField>(title).controller?.text,
       'Meu título escolhido',
+    );
+  });
+
+  testWidgets('colagem atrasada não sobrescreve a prévia do PDF', (
+    tester,
+  ) async {
+    final clipboard = Completer<Map<String, String>>();
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async =>
+          call.method == 'Clipboard.getData' ? clipboard.future : null,
+    );
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+
+    await mount(tester, FakeImportFiles(pdf: () async => 'Texto do arquivo.'));
+    await chooseSource(tester, 'Colar texto');
+    await chooseSource(tester, 'Abrir PDF');
+
+    final title = find.byType(TextField);
+    expect(tester.widget<TextField>(title).controller?.text, 'Texto do PDF');
+    expect(find.text('Texto do arquivo.'), findsOneWidget);
+
+    clipboard.complete({'text': 'Texto atrasado da área de transferência.'});
+    await tester.pumpAndSettle();
+
+    expect(title, findsOneWidget);
+    expect(tester.widget<TextField>(title).controller?.text, 'Texto do PDF');
+    expect(find.text('Texto do arquivo.'), findsOneWidget);
+  });
+
+  testWidgets('só a colagem mais recente pode atualizar o formulário', (
+    tester,
+  ) async {
+    final firstRead = Completer<Map<String, String>>();
+    final secondRead = Completer<Map<String, String>>();
+    var reads = 0;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method != 'Clipboard.getData') return null;
+      return ++reads == 1 ? firstRead.future : secondRead.future;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+
+    await mount(tester, FakeImportFiles());
+    await chooseSource(tester, 'Colar texto');
+    await choose(tester, 'Continuar');
+    expect(reads, 2);
+
+    secondRead.complete({'text': 'Texto mais recente.'});
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.first, 'Meu título');
+    await tester.pump();
+
+    firstRead.complete({'text': 'Conteúdo antigo.'});
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<TextField>(fields.first).controller?.text,
+      'Meu título',
+    );
+    expect(
+      tester.widget<TextField>(fields.last).controller?.text,
+      'Texto mais recente.',
     );
   });
 

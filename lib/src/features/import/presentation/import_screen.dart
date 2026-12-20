@@ -46,6 +46,7 @@ class _ImportScreenState extends State<ImportScreen> {
   bool _paste = false;
   bool _catalog = false;
   bool _titleEdited = false;
+  int _clipboardRequestId = 0;
 
   @override
   void initState() {
@@ -61,15 +62,22 @@ class _ImportScreenState extends State<ImportScreen> {
     super.dispose();
   }
 
+  void _selectSource(_ImportSource source) {
+    _clipboardRequestId++;
+    setState(() => _selected = source);
+  }
+
   Future<void> _pasteText() async {
-    final String body;
+    final requestId = ++_clipboardRequestId;
+    String body;
     try {
       body = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
     } on PlatformException {
-      if (mounted && !_model.busy) _showPaste('');
-      return;
+      body = '';
     }
-    if (mounted && !_model.busy) _showPaste(body);
+    if (mounted && requestId == _clipboardRequestId && !_model.busy) {
+      _showPaste(body);
+    }
   }
 
   void _showPaste(String body) {
@@ -93,8 +101,9 @@ class _ImportScreenState extends State<ImportScreen> {
     _ImportSource source,
     Future<bool> Function() read,
   ) async {
+    if (_model.busy) return;
     FocusScope.of(context).unfocus();
-    setState(() => _selected = source);
+    _selectSource(source);
     final selected = await read();
     if (!mounted || !selected) return;
     setState(() {
@@ -111,6 +120,8 @@ class _ImportScreenState extends State<ImportScreen> {
       _readFile(_ImportSource.pdf, () => _model.importDroppedPdf(bytes));
 
   void _droppedPdfTooLarge() {
+    if (_model.busy) return;
+    _clipboardRequestId++;
     FocusScope.of(context).unfocus();
     setState(() {
       _selected = _ImportSource.pdf;
@@ -308,7 +319,7 @@ class _ImportScreenState extends State<ImportScreen> {
       title: 'Colar texto',
       subtitle: 'Colar um texto copiado',
       selected: _selected == _ImportSource.paste,
-      onPressed: () => setState(() => _selected = _ImportSource.paste),
+      onPressed: () => _selectSource(_ImportSource.paste),
     ),
     _SourceCard(
       icon: Icons.description_outlined,
@@ -317,7 +328,7 @@ class _ImportScreenState extends State<ImportScreen> {
           ? 'Um arquivo do computador'
           : 'Um arquivo do aparelho',
       selected: _selected == _ImportSource.pdf,
-      onPressed: () => setState(() => _selected = _ImportSource.pdf),
+      onPressed: () => _selectSource(_ImportSource.pdf),
     ),
     if (widget.isWeb &&
         MediaQuery.sizeOf(context).width >= ResponsiveLayout.desktopBreakpoint)
@@ -329,16 +340,14 @@ class _ImportScreenState extends State<ImportScreen> {
           ? 'Foto da página por enquanto só no aplicativo do celular.'
           : 'Fotografar uma página',
       selected: _selected == _ImportSource.photo,
-      onPressed: widget.isWeb
-          ? null
-          : () => setState(() => _selected = _ImportSource.photo),
+      onPressed: widget.isWeb ? null : () => _selectSource(_ImportSource.photo),
     ),
     _SourceCard(
       icon: Icons.menu_book_outlined,
       title: 'Texto pronto',
       subtitle: 'Um dos textos do app',
       selected: _selected == _ImportSource.ready,
-      onPressed: () => setState(() => _selected = _ImportSource.ready),
+      onPressed: () => _selectSource(_ImportSource.ready),
     ),
     Padding(
       padding: const EdgeInsets.only(top: AppSpacing.grid),
