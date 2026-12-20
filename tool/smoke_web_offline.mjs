@@ -118,13 +118,15 @@ try {
       throw error;
     }
   };
-  const findVisible = (name, doc = '[aria-label], flt-semantics') =>
-    `[...document.querySelectorAll(${JSON.stringify(doc)})].find(el =>
-      ((el.getAttribute('aria-label') || el.textContent || '').trim().startsWith(${JSON.stringify(name)}))
-      && el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible')`;
-  const click = async (name, selector = 'flt-semantics[role="button"], flt-semantics [role="button"]') => {
+  const findVisible = (name, doc = '[aria-label], flt-semantics', exact = false) =>
+    `[...document.querySelectorAll(${JSON.stringify(doc)})].find(el => {
+      const label = (el.getAttribute('aria-label') || el.textContent || '').trim();
+      const matches = ${exact ? `label === ${JSON.stringify(name)}` : `label.startsWith(${JSON.stringify(name)})`};
+      return matches && el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible';
+    })`;
+  const click = async (name, selector = 'flt-semantics[role="button"], flt-semantics [role="button"]', { exact = false } = {}) => {
     await until(name, () => evaluate(`(() => {
-      const el = ${findVisible(name, selector)};
+      const el = ${findVisible(name, selector, exact)};
       if (!el) return false;
       el.click();
       return true;
@@ -151,7 +153,8 @@ try {
   await until('rota /web/', () => evaluate(`location.href === ${JSON.stringify(web.href)}`, { tolerateNavigation: true }));
   await enableSemantics();
   phase = 'sair do onboarding e abrir a biblioteca';
-  await click('Pular');
+  // The splash has a different button labeled “Pular abertura”.
+  await click('Pular', undefined, { exact: true });
   await until('biblioteca após onboarding', () => evaluate(`!!(${findVisible('O caminho da água')})`));
 
   phase = 'confirmar service worker ativo e arquivos no precache';
