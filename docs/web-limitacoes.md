@@ -6,7 +6,7 @@ a biblioteca da versão web fica guardada no próprio navegador.
 ## Onde os dados ficam
 
 - Textos, progresso, sessões e respostas ficam num banco SQLite
-  local do navegador (WebAssembly + IndexedDB), o mesmo esquema v4
+  local do navegador (WebAssembly + IndexedDB), o mesmo esquema v5
   do aplicativo do celular. Fechar e reabrir o navegador mantém a
   biblioteca, no mesmo perfil.
 - Nome da saudação e preferências ficam no armazenamento local do
@@ -21,7 +21,8 @@ Em Progresso, na web:
 
 - **Exportar minha biblioteca** baixa um único arquivo
   `meu-ritmo-biblioteca-AAAA-MM-DD.json` (formato versionado,
-  versão 1) com textos, trechos, progresso, sessões e respostas —
+  versão 1) com textos, títulos personalizados, trechos, progresso,
+  sessões e respostas —
   sem nome e sem preferências. O arquivo tem os textos da pessoa:
   guardar com cuidado.
 - **Importar biblioteca** valida o arquivo inteiro antes de tocar
@@ -51,9 +52,5 @@ Em Progresso, na web:
 - **Safari/iOS tem limites próprios** de PWA e de armazenamento:
   o sistema pode apagar dados de sites pouco usados, e a instalação
   é pelo menu de compartilhar. Exportar a cópia vale ainda mais lá.
-- Renomear um texto sem relê-lo depois — pronto ou importado —
-  pode não viajar no arquivo exportado (não há instante de
-  renomeação guardado); o progresso e os textos importados viajam
-  sempre.
 - Cada navegador/perfil tem a sua biblioteca. Não há sincronização:
   levar a biblioteca para outro lugar é exportar aqui e importar lá.
