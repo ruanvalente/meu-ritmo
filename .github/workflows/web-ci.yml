@@ -1,0 +1,44 @@
+name: Web CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  web-offline:
+    name: Build and smoke test (Chromium offline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: landing/package-lock.json
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+      - name: Build landing and web reader
+        working-directory: landing
+        run: |
+          npm ci
+          npm run build:vercel
+      - name: Read a text with the browser offline
+        run: node tool/smoke_web_offline.mjs
+      - name: Upload web smoke diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-offline-diagnostics
+          path: build/web-smoke/
+          if-no-files-found: ignore
+          retention-days: 7
