@@ -1,0 +1,116 @@
+name: iOS integration benchmark #81
+on:
+  pull_request:
+    branches: [develop]
+    paths: ['.github/workflows/ios-integration-benchmark.yml']
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_CI_VERSION: '3.50.3'
+
+jobs:
+  compare:
+    if: github.head_ref == 'ci/81-ios-build-pilot' && github.event.pull_request.head.repo.full_name == github.repository
+    name: iOS benchmark (${{ matrix.variant }})
+    runs-on: macos-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [control, combined]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # Antes do boot (e do Flutter): se a regra de seleção ou a do
+      # gate de prontidão quebrar, o job falha em segundos, sem
+      # subir simulador nenhum.
+      - name: Test simulator scripts
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_CI_VERSION }}
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # Seleção determinística (maior runtime iOS, modelo por lista
+      # de preferência, fallback alfabético): ver o script e o
+      # ADR-0011. O nome escolhido sai no log do job.
+      - name: Boot iPhone simulator
+        timeout-minutes: 5
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 .github/scripts/select_ios_simulator.py)
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+
+      # Bootado no simctl não basta: o simulador precisa estar
+      # registrado como destino disponível do Xcode, senão o
+      # primeiro launch do flutter test falha no loading. O gate
+      # espera o registro (poll de 5s, prazo de 180s) e, se ele não
+      # vier, falha aqui com diagnóstico — sem retry de teste.
+      - name: Wait for simulator Xcode destination
+        timeout-minutes: 5
+        run: python3 .github/scripts/wait_ios_destination.py "$SIMULATOR_UDID" --timeout-seconds 180 --poll-seconds 5
+
+      - name: Prepare combined entry point
+        if: matrix.variant == 'combined'
+        run: |
+          cat > integration_test/ci_ios_combined_test.dart <<'DART'
+          import 'app_smoke_test.dart' as smoke;
+          import 'fluxo_principal_test.dart' as fluxo;
+
+          void main() {
+            smoke.main();
+            fluxo.main();
+          }
+          DART
+
+      - name: Run and time the existing five scenarios
+        env:
+          VARIANT: ${{ matrix.variant }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          target=integration_test
+          if [[ "$VARIANT" == combined ]]; then
+            target=integration_test/ci_ios_combined_test.dart
+          fi
+          start=$SECONDS
+          log="$RUNNER_TEMP/ios-integration-positive.log"
+          flutter test "$target" -d "$SIMULATOR_UDID" 2>&1 | tee "$log"
+          grep -F '5 tests passed.' "$log"
+          builds=$(grep -c 'Xcode build done' "$log" || true)
+          if [[ "$VARIANT" == combined ]]; then
+            test "$builds" -eq 1
+          fi
+          printf '%s suite: %ss; Xcode builds: %s\n' "$VARIANT" "$((SECONDS - start))" "$builds" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify a real failing assertion propagates nonzero status
+        if: matrix.variant == 'combined' && github.run_attempt == 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("integration_test/app_smoke_test.dart")
+          src = path.read_text()
+          needle = "    expect(find.text('Trecho 1 de 3'), findsNothing);"
+          assert src.count(needle) == 1
+          path.write_text(src.replace(needle, needle + "\n    expect(false, isTrue, reason: 'CI_IOS_BENCHMARK_SENTINEL');"))
+          PY
+          log="$RUNNER_TEMP/ios-integration-negative.log"
+          if flutter test integration_test/ci_ios_combined_test.dart -d "$SIMULATOR_UDID" >"$log" 2>&1; then
+            echo 'The intentionally false assertion did not fail the test command.'
+            exit 1
+          fi
+          cat "$log"
+          grep -F 'CI_IOS_BENCHMARK_SENTINEL' "$log"
