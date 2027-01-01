@@ -269,7 +269,7 @@ flutter test integration_test -d emulator-5554   # Android
 flutter test integration_test -d <udid>          # iOS (udid de `xcrun simctl list devices available`)
 ```
 
-Limitações honestas: emulador e simulador não provam aparelho real — a voz TTS do sistema não é afirmada (o smoke não a verifica e os fluxos leem sem voz), câmera, seletor de PDF e folha de partilha reais ficam fora, e um único perfil por plataforma não cobre a variedade de telas e versões. Sem emulador/simulador local, quem prova a suíte é a CI.
+Limitações honestas: emulador e simulador não provam aparelho real — a voz TTS do sistema não é afirmada (o smoke não a verifica e os fluxos leem sem voz), câmera, seletor de PDF e folha de partilha reais ficam fora, e um único perfil por plataforma não cobre a variedade de telas e versões. Sem emulador Android local, quem prova a suíte Android é a CI; a suíte iOS, por ora, só roda localmente (pausa temporária na CI, ver [Qualidade](#qualidade)).
 
 Executar o aplicativo em um dispositivo ou emulador conectado:
 
@@ -357,8 +357,9 @@ assunto por commit facilita a revisão e o histórico.
 Antes de pedir revisão, confira:
 
 - `flutter analyze` sem warnings e `flutter test` passando — o CI no
-  GitHub Actions roda análise, testes e os builds de Android e iOS a cada
-  push e pull request para `develop` e `main`;
+  GitHub Actions roda análise, testes e os builds de Android e Web a cada
+  push e pull request para `develop` e `main` (os jobs de iOS estão em
+  pausa temporária na CI desde 2026-12-24);
 - **acessibilidade e baixa estimulação:** contraste AA, alvos de toque de
   pelo menos 48dp, fonte dinâmica respeitada, suporte a leitor de tela e
   nenhum elemento novo competindo pela atenção durante a leitura;
@@ -373,9 +374,13 @@ A integração contínua no GitHub Actions cobre:
 - análise estática e testes (`flutter analyze` e `flutter test`);
 - build de APK debug;
 - build de APK e AAB release;
-- build release de iOS sem assinatura de código (`no codesign`);
 - testes de integração em emulador Android API 35 (perfil Pixel 6, animações desligadas), sem retry nem `continue-on-error`, com a duração no resumo do job;
-- testes de integração em simulador iOS escolhido de forma determinística (`.github/scripts/select_ios_simulator.py`: maior runtime iOS disponível, modelo por lista de preferência iPhone 16, 15, 14…, fallback alfabético; os testes da regra de seleção rodam antes do boot do simulador), sem retry nem `continue-on-error`, com a duração no resumo do job.
+- build da landing e do leitor web, com smoke test em Chromium offline (`web-ci.yml`).
+
+Os jobs de iOS (build release sem assinatura de código e testes de
+integração em simulador) estão em pausa temporária na CI desde
+2026-12-24: os alvos atuais da integração contínua são Android e Web. O
+código `ios/` e as instruções locais acima continuam válidos.
 
 Os releases são publicados a partir de tags no padrão `v*.*.*`: o fluxo
 gera um GitHub Release com `meu-ritmo.apk`, `meu-ritmo.aab` e o arquivo

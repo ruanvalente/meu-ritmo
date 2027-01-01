@@ -13,6 +13,10 @@ on:
   push:
     branches: [develop, main]
 
+# Pausa temporária (decisão do Ruan, 2026-12-24): jobs iOS/macOS
+# (build-ios, integration-ios) fora da CI; alvos atuais Android +
+# Web (web-ci.yml). Código ios/ e scripts do simulador ficam.
+
 jobs:
   analyze-test:
     name: Analyze & test
@@ -92,32 +96,6 @@ jobs:
           path: build/app/outputs/bundle/release/app-release.aab
           retention-days: 14
 
-  build-ios:
-    name: Build release iOS (no codesign)
-    runs-on: macos-latest
-    needs: analyze-test
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build release iOS app (no codesign)
-        run: flutter build ios --release --no-codesign
-
-      - name: Upload release iOS app
-        uses: actions/upload-artifact@v4
-        with:
-          name: meu-ritmo-release-ios-app
-          path: build/ios/iphoneos/Runner.app
-          retention-days: 14
-
   # Issue #47: testes de integração no app real (ADR-0011). Sem
   # continue-on-error e sem retry: falha aqui é falha do PR. A
   # duração sai no resumo do job para acompanhar o custo de CI.
@@ -134,7 +112,7 @@ jobs:
 
       # Antes do boot (e do Flutter): se a regra do gate de
       # prontidão quebrar, o job falha em segundos, sem subir
-      # emulador nenhum. Mesmo padrão do job integration-ios.
+      # emulador nenhum.
       - name: Test emulator scripts
         run: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
 
@@ -214,57 +192,3 @@ jobs:
           # inteira vive no script versionado (gate de prontidão,
           # timeout interno, diagnóstico e resumo).
           script: sh .github/scripts/run_android_integration.sh
-
-  integration-ios:
-    name: Integration tests (iOS simulator)
-    runs-on: macos-latest
-    # No artifacts or inputs from analyze-test: run in parallel.
-    # Analyze & test remains an independent check for this workflow.
-    timeout-minutes: 40
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      # Antes do boot (e do Flutter): se a regra de seleção ou a do
-      # gate de prontidão quebrar, o job falha em segundos, sem
-      # subir simulador nenhum.
-      - name: Test simulator scripts
-        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      # Seleção determinística (maior runtime iOS, modelo por lista
-      # de preferência, fallback alfabético): ver o script e o
-      # ADR-0011. O nome escolhido sai no log do job.
-      - name: Boot iPhone simulator
-        timeout-minutes: 5
-        run: |
-          udid=$(xcrun simctl list devices available -j | python3 .github/scripts/select_ios_simulator.py)
-          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
-          xcrun simctl boot "$udid" || true
-          xcrun simctl bootstatus "$udid" -b
-
-      # Bootado no simctl não basta: o simulador precisa estar
-      # registrado como destino disponível do Xcode, senão o
-      # primeiro launch do flutter test falha no loading. O gate
-      # espera o registro (poll de 5s, prazo de 180s) e, se ele não
-      # vier, falha aqui com diagnóstico — sem retry de teste.
-      - name: Wait for simulator Xcode destination
-        timeout-minutes: 5
-        run: python3 .github/scripts/wait_ios_destination.py "$SIMULATOR_UDID" --timeout-seconds 180 --poll-seconds 5
-
-      - name: Run integration tests
-        run: |
-          start=$SECONDS
-          status=0
-          flutter test integration_test -d "$SIMULATOR_UDID" || status=$?
-          echo "Integration tests (iOS simulator): $((SECONDS - start))s" >> "$GITHUB_STEP_SUMMARY"
-          exit $status
