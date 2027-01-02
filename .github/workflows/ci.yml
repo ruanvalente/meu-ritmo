@@ -9,16 +9,21 @@ name: CI
 
 on:
   pull_request:
-    branches: [develop, main]
-  push:
-    branches: [develop, main]
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 # Pausa temporária (decisão do Ruan, 2026-12-24): jobs iOS/macOS
 # (build-ios, integration-ios) fora da CI; alvos atuais Android +
 # Web (web-ci.yml). Código ios/ e scripts do simulador ficam.
 
 jobs:
+  promotion:
+    uses: ./.github/workflows/promotion-gate.yml
+    permissions: {}
+
   analyze-test:
+    needs: promotion
+    if: needs.promotion.outputs.eligible == 'true'
     name: Analyze & test
     runs-on: ubuntu-latest
     steps:

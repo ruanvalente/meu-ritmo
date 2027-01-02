@@ -1,0 +1,33 @@
+name: Promotion gate
+
+on:
+  workflow_call:
+    outputs:
+      eligible:
+        value: ${{ jobs.check.outputs.eligible }}
+
+permissions: {}
+
+jobs:
+  check:
+    # Job-level if avoids allocating a runner for non-promotion PRs.
+    if: >-
+      ${{ github.event_name == 'pull_request' && github.base_ref == 'main' &&
+          github.head_ref == 'develop' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          toJSON(github.event.pull_request.draft) == 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    outputs:
+      eligible: ${{ steps.eligible.outputs.eligible }}
+    steps:
+      - id: eligible
+        # Expression equality is case-insensitive; verify exact refs before
+        # enabling quality jobs, even if a future case-variant branch exists.
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$HEAD_REF" = develop ] && [ "$BASE_REF" = main ]; then
+            echo "eligible=true" >> "$GITHUB_OUTPUT"
+          fi

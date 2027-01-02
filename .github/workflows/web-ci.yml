@@ -2,15 +2,20 @@ name: Web CI
 
 on:
   pull_request:
-    branches: [develop, main]
-  push:
-    branches: [develop, main]
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
 
 jobs:
+  promotion:
+    uses: ./.github/workflows/promotion-gate.yml
+    permissions: {}
+
   web-offline:
+    needs: promotion
+    if: needs.promotion.outputs.eligible == 'true'
     name: Build and smoke test (Chromium offline)
     runs-on: ubuntu-latest
     timeout-minutes: 20
