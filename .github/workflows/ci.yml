@@ -17,12 +17,13 @@ on:
 # Web (web-ci.yml). Código ios/ e scripts do simulador ficam.
 
 jobs:
+  promotion:
+    uses: ./.github/workflows/promotion-gate.yml
+    permissions: {}
+
   analyze-test:
-    if: >-
-      ${{ github.event_name == 'pull_request' && github.base_ref == 'main' &&
-          github.head_ref == 'develop' &&
-          github.event.pull_request.head.repo.full_name == github.repository &&
-          github.event.pull_request.draft == false }}
+    needs: promotion
+    if: needs.promotion.outputs.eligible == 'true'
     name: Analyze & test
     runs-on: ubuntu-latest
     steps:
@@ -44,11 +45,6 @@ jobs:
         run: flutter test
 
   build-debug:
-    if: >-
-      ${{ github.event_name == 'pull_request' && github.base_ref == 'main' &&
-          github.head_ref == 'develop' &&
-          github.event.pull_request.head.repo.full_name == github.repository &&
-          github.event.pull_request.draft == false }}
     name: Build debug APK
     runs-on: ubuntu-latest
     needs: analyze-test
@@ -68,11 +64,6 @@ jobs:
         run: flutter build apk --debug
 
   build-android:
-    if: >-
-      ${{ github.event_name == 'pull_request' && github.base_ref == 'main' &&
-          github.head_ref == 'develop' &&
-          github.event.pull_request.head.repo.full_name == github.repository &&
-          github.event.pull_request.draft == false }}
     name: Build release APK & App Bundle
     runs-on: ubuntu-latest
     needs: analyze-test
@@ -114,11 +105,6 @@ jobs:
   # continue-on-error e sem retry: falha aqui é falha do PR. A
   # duração sai no resumo do job para acompanhar o custo de CI.
   integration-android:
-    if: >-
-      ${{ github.event_name == 'pull_request' && github.base_ref == 'main' &&
-          github.head_ref == 'develop' &&
-          github.event.pull_request.head.repo.full_name == github.repository &&
-          github.event.pull_request.draft == false }}
     name: Integration tests (Android emulator)
     runs-on: ubuntu-latest
     needs: analyze-test
