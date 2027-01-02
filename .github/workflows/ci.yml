@@ -9,9 +9,8 @@ name: CI
 
 on:
   pull_request:
-    branches: [develop, main]
-  push:
-    branches: [develop, main]
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 # Pausa temporária (decisão do Ruan, 2026-12-24): jobs iOS/macOS
 # (build-ios, integration-ios) fora da CI; alvos atuais Android +
@@ -19,6 +18,11 @@ on:
 
 jobs:
   analyze-test:
+    if: >-
+      ${{ github.event_name == 'pull_request' && github.base_ref == 'main' &&
+          github.head_ref == 'develop' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.draft == false }}
     name: Analyze & test
     runs-on: ubuntu-latest
     steps:
@@ -40,6 +44,11 @@ jobs:
         run: flutter test
 
   build-debug:
+    if: >-
+      ${{ github.event_name == 'pull_request' && github.base_ref == 'main' &&
+          github.head_ref == 'develop' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.draft == false }}
     name: Build debug APK
     runs-on: ubuntu-latest
     needs: analyze-test
@@ -59,6 +68,11 @@ jobs:
         run: flutter build apk --debug
 
   build-android:
+    if: >-
+      ${{ github.event_name == 'pull_request' && github.base_ref == 'main' &&
+          github.head_ref == 'develop' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.draft == false }}
     name: Build release APK & App Bundle
     runs-on: ubuntu-latest
     needs: analyze-test
@@ -100,6 +114,11 @@ jobs:
   # continue-on-error e sem retry: falha aqui é falha do PR. A
   # duração sai no resumo do job para acompanhar o custo de CI.
   integration-android:
+    if: >-
+      ${{ github.event_name == 'pull_request' && github.base_ref == 'main' &&
+          github.head_ref == 'develop' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.draft == false }}
     name: Integration tests (Android emulator)
     runs-on: ubuntu-latest
     needs: analyze-test
